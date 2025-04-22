@@ -15,8 +15,8 @@
               v-model="treeHeight"
               class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border appearance-none pr-10"
             >
-              <option v-for="height in treeHeightOptions" :key="height" :value="height">
-                {{ height }}
+              <option v-for="height in treeHeightOptions" :key="height.value" :value="height.value">
+                {{ height.label }}
               </option>
             </select>
             <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -183,17 +183,22 @@ import { createWallet as createQRLWallet, encryptWallet } from '@/services/qrlli
 const router = useRouter()
 
 // Tree height options (8-16 are common values)
-const treeHeightOptions = [8, 10, 12, 14, 16]
+const treeHeightOptions = [
+  { value: 8, label: 'Tree Height: 8, Signatures: 256' },
+  { value: 10, label: 'Tree Height: 10, Signatures: 1,024' },
+  { value: 12, label: 'Tree Height: 12, Signatures: 4,096' },
+  { value: 14, label: 'Tree Height: 14, Signatures: 16,384' },
+  { value: 16, label: 'Tree Height: 16, Signatures: 65,536' }
+]
 const treeHeight = ref(8)
 
 // Hash function options
 const hashFunctionOptions = [
-  { value: 'sha2_256', label: 'SHA2-256' },
-  { value: 'sha2_512', label: 'SHA2-512' },
-  { value: 'shake128', label: 'SHAKE128' },
-  { value: 'shake256', label: 'SHAKE256' }
+  { value: 'SHAKE_128', label: 'SHAKE-128' },
+  { value: 'SHAKE_256', label: 'SHAKE-256' },
+  { value: 'SHA2_256', label: 'SHA2-256' }
 ]
-const hashFunction = ref('sha2_256')
+const hashFunction = ref('SHA2_256')
 
 // Password for encryption
 const password = ref('')
