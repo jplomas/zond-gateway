@@ -1,20 +1,32 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref, computed } from 'vue'
 
 export const useThemeStore = defineStore('theme', () => {
   // Theme state
   const theme = ref<'light' | 'dark' | 'system'>('system')
 
+  const isDarkMode = computed(() => {
+    if (theme.value === 'system') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
+    }
+    return theme.value === 'dark'
+  })
+
   // Function to set the theme
-  function setTheme(newTheme: 'light' | 'dark' | 'system') {
+  const setTheme = (newTheme: 'light' | 'dark' | 'system') => {
     theme.value = newTheme
     applyTheme()
     // Save to localStorage for persistence
     localStorage.setItem('qrl-wallet-theme', newTheme)
   }
 
+  const toggleTheme = () => {
+    theme.value = isDarkMode.value ? 'light' : 'dark'
+    applyTheme()
+  }
+
   // Function to apply the theme based on current state
-  function applyTheme() {
+  const applyTheme = () => {
     const root = document.documentElement
 
     if (theme.value === 'system') {
@@ -61,7 +73,9 @@ export const useThemeStore = defineStore('theme', () => {
 
   return {
     theme,
+    isDarkMode,
     setTheme,
+    toggleTheme,
     applyTheme,
   }
 })

@@ -2,17 +2,35 @@
   <div class="flex flex-col h-full">
     <div class="flex-1 p-6">
       <div class="flex justify-between items-start mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-text-primary mb-2">{{ wallet?.name || 'Unnamed Wallet' }}</h1>
-          <div class="flex items-center gap-2">
-            <p class="text-text-secondary break-all">{{ wallet?.address }}</p>
-            <button 
-              @click="copyToClipboard(wallet?.address, 'address')"
-              class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 active:text-text-primary/60 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
-              title="Copy to clipboard"
-            >
-              <Copy class="w-4 h-4" />
-            </button>
+        <div class="flex items-start gap-4">
+          <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center space-x-4">
+              <WalletIcon
+                :address="wallet?.address || ''"
+                :size="48"
+                :show-sidebar-identifier="true"
+                :show-qr-code="settingsStore.showWalletQrCode"
+                @qr-code-click="showQrCodeModal = true"
+              />
+              <div class="flex flex-col">
+                <h1 class="text-2xl font-bold text-text-primary mb-2">{{ wallet?.name || 'Unnamed Wallet' }}</h1>
+                <div class="flex items-center gap-2">
+                  <p class="text-text-secondary break-all">{{ wallet?.address }}</p>
+                  <button 
+                    @click="copyToClipboard(wallet?.address, 'address')"
+                    class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 active:text-text-primary/60 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+                    title="Copy to clipboard"
+                  >
+                    <Copy class="w-4 h-4" />
+                  </button>
+                </div>
+                <ColoredIdentifier 
+                  v-if="settingsStore.showColoredWalletIds" 
+                  :address="wallet?.address || ''" 
+                  class="mt-2"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -208,6 +226,46 @@
       </div>
     </div>
     
+    <!-- QR Code Modal -->
+    <div v-if="showQrCodeModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Wallet QR Code</h2>
+          <button 
+            @click="showQrCodeModal = false" 
+            class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <div class="flex justify-center mb-4">
+          <svg 
+            width="256" 
+            height="258" 
+            viewBox="0 0 33.6 34.6" 
+            class="rounded-lg border border-border-color"
+          >
+            <!-- QR Code area -->
+            <rect
+              x="8.4"
+              y="8.4"
+              width="16.8"
+              height="16.8"
+              fill="white"
+              rx="1"
+            />
+
+            <!-- QR Code -->
+            <g v-html="qrCodeSvg" transform="scale(0.66) translate(1,2)"></g>
+          </svg>
+        </div>
+        <div class="text-center">
+          <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Scan this QR code to receive QRL</p>
+          <p class="text-text-secondary text-sm break-all">{{ wallet?.address }}</p>
+        </div>
+      </div>
+    </div>
+    
     <!-- Message -->
     <Message 
       :show="showMessage"
@@ -219,76 +277,189 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted } from 'vue'
+import { ref, onMounted, watch, onUnmounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Send, History, Edit, Download, Trash2, X, MoreVertical, Copy } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
 import Message from '@/components/Message.vue'
+import WalletIcon from '@/components/WalletIcon.vue'
+import { useSettingsStore } from '@/stores/settings'
+import QRCode from 'qrcode'
+import ColoredIdentifier from '@/components/ColoredIdentifier.vue'
 
-interface WalletData {
+interface WalletItem {
   id: string
   name: string
   address: string
-  balance: string
+  balance: number
   seedPhrase?: string
   otsKeysUsed?: number[]
 }
 
+interface WalletDetails {
+  id: string
+  name: string
+  address: string
+  balance: number
+  seedPhrase?: string
+  otsKeysUsed?: number[]
+  isEncrypted?: boolean
+}
+
 const route = useRoute()
 const router = useRouter()
-const wallet = ref<WalletData | null>(null)
-
-// Modal states
+const settingsStore = useSettingsStore()
+const wallet = ref<WalletItem | null>(null)
+const qrCodeSvg = ref('')
+const walletDetails = ref<WalletDetails | null>(null)
+const showToolsMenu = ref(false)
 const showRenameModal = ref(false)
 const showBackupModal = ref(false)
 const showDeleteModal = ref(false)
+const showQrCodeModal = ref(false)
+const showMessage = ref(false)
 const newWalletName = ref('')
 const confirmDelete = ref(false)
-
-// Add tools menu state
-const showToolsMenu = ref(false)
-
-// Message state
-const showMessage = ref(false)
 const message = ref('')
 const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
 
-// Close tools menu when clicking outside
-const handleClickOutside = (event: MouseEvent) => {
-  const target = event.target as HTMLElement
-  if (!target.closest('.relative')) {
-    showToolsMenu.value = false
+// Get the parent layout component
+const layout = inject('layout') as any
+
+// Generate QR code for the modal
+const generateQrCode = async (address: string) => {
+  try {
+    const qrCode = await QRCode.toString(address, {
+      type: 'svg',
+      margin: 0,
+      width: 24,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#000000',
+        light: '#ffffff'
+      }
+    })
+    
+    // Extract the SVG content
+    const svgContent = qrCode
+      .replace(/<svg[^>]*>/, '') // Remove SVG opening tag
+      .replace(/<\/svg>/, '') // Remove SVG closing tag
+      .replace(/width="[^"]*"/, '') // Remove width attribute
+      .replace(/height="[^"]*"/, '') // Remove height attribute
+      .replace(/viewBox="[^"]*"/, '') // Remove viewBox attribute
+    
+    qrCodeSvg.value = svgContent
+  } catch (err) {
+    console.error('Failed to generate QR code:', err)
   }
 }
 
-onMounted(() => {
-  // Load wallet details from local storage
+// Load wallet details
+const loadWalletDetails = () => {
+  const walletId = route.params.walletId as string
+  if (!walletId) {
+    router.push('/wallets')
+    return
+  }
+
+  // Try to get wallet from layout first
+  if (layout?.wallets) {
+    const foundWallet = layout.wallets.value.find((w: WalletItem) => w.id === walletId)
+    if (foundWallet) {
+      wallet.value = foundWallet
+      walletDetails.value = {
+        id: foundWallet.id,
+        name: foundWallet.name,
+        address: foundWallet.address,
+        balance: foundWallet.balance,
+        seedPhrase: foundWallet.seedPhrase,
+        otsKeysUsed: foundWallet.otsKeysUsed
+      }
+      generateQrCode(foundWallet.address)
+      return
+    }
+  }
+
+  // Fallback to localStorage
   const savedWallets = localStorage.getItem('qrl-wallets')
   if (savedWallets) {
     try {
       const wallets = JSON.parse(savedWallets)
-      const foundWallet = wallets.find((w: WalletData) => w.id === route.params.walletId)
+      const foundWallet = wallets.find((w: WalletItem) => w.id === walletId)
       if (foundWallet) {
         wallet.value = foundWallet
-        newWalletName.value = foundWallet.name
-      } else {
-        console.error('Wallet not found')
-        router.push('/wallets')
+        walletDetails.value = {
+          id: foundWallet.id,
+          name: foundWallet.name,
+          address: foundWallet.address,
+          balance: foundWallet.balance,
+          seedPhrase: foundWallet.seedPhrase,
+          otsKeysUsed: foundWallet.otsKeysUsed
+        }
+        generateQrCode(foundWallet.address)
+        return
       }
     } catch (e) {
       console.error('Failed to parse saved wallets:', e)
-      router.push('/wallets')
     }
-  } else {
-    router.push('/wallets')
   }
+
+  // If wallet not found, redirect to wallets screen
+  router.push('/wallets')
+}
+
+// Watch for changes in the layout's wallets
+watch(() => layout?.wallets, (newWallets) => {
+  if (newWallets) {
+    loadWalletDetails()
+  }
+}, { immediate: true })
+
+// Update wallet name
+const updateWalletName = (newName: string) => {
+  if (layout?.updateWallet && walletDetails.value) {
+    layout.updateWallet(walletDetails.value.id, { name: newName })
+    walletDetails.value.name = newName
+  }
+}
+
+// Expose methods to child components
+defineExpose({
+  updateWalletName,
+  walletDetails
+})
+
+// Load settings when component mounts
+onMounted(() => {
+  // Load settings
+  settingsStore.loadSettings()
+  
+  // Load wallet details
+  loadWalletDetails()
   
   // Check if there's an action parameter in the URL
   checkForActionParameter()
   
   // Add click outside listener
   document.addEventListener('click', handleClickOutside)
+  // Add keyboard event listener
+  document.addEventListener('keydown', handleKeydown)
 })
+
+// Watch for settings changes
+watch(() => settingsStore.showWalletQrCode, (newValue) => {
+  if (wallet.value?.address && newValue) {
+    generateQrCode(wallet.value.address)
+  }
+}, { immediate: true })
+
+// Watch for settings changes
+watch(() => settingsStore.showColoredWalletIds, () => {
+  // Force re-render of WalletIcon when colored IDs setting changes
+  if (wallet.value) {
+    wallet.value = { ...wallet.value }
+  }
+}, { immediate: true })
 
 // Watch for route changes to handle action parameters
 watch(() => route.query.action, (newAction) => {
@@ -300,26 +471,7 @@ watch(() => route.query.action, (newAction) => {
 // Watch for route changes to update wallet data
 watch(() => route.params.walletId, (newWalletId) => {
   if (newWalletId) {
-    // Load wallet details from local storage
-    const savedWallets = localStorage.getItem('qrl-wallets')
-    if (savedWallets) {
-      try {
-        const wallets = JSON.parse(savedWallets)
-        const foundWallet = wallets.find((w: WalletData) => w.id === newWalletId)
-        if (foundWallet) {
-          wallet.value = foundWallet
-          newWalletName.value = foundWallet.name
-        } else {
-          console.error('Wallet not found')
-          router.push('/wallets')
-        }
-      } catch (e) {
-        console.error('Failed to parse saved wallets:', e)
-        router.push('/wallets')
-      }
-    } else {
-      router.push('/wallets')
-    }
+    loadWalletDetails()
   }
 }, { immediate: true })
 
@@ -356,7 +508,7 @@ const renameWallet = () => {
       try {
         const wallets = JSON.parse(savedWallets)
         // Find and update the wallet
-        const updatedWallets = wallets.map((w: WalletData) => {
+        const updatedWallets = wallets.map((w: WalletItem) => {
           if (w.id === wallet.value?.id) {
             return { ...w, name: newWalletName.value.trim() }
           }
@@ -366,6 +518,14 @@ const renameWallet = () => {
         localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
         // Update the local wallet reference
         wallet.value.name = newWalletName.value.trim()
+        
+        // Emit event to update parent component (WalletLayout)
+        window.dispatchEvent(new CustomEvent('wallet-updated', {
+          detail: {
+            id: wallet.value.id,
+            name: newWalletName.value.trim()
+          }
+        }))
       } catch (e) {
         console.error('Failed to update wallet name in storage:', e)
       }
@@ -388,7 +548,7 @@ const deleteWallet = () => {
       try {
         const wallets = JSON.parse(savedWallets)
         // Filter out the wallet to be deleted
-        const updatedWallets = wallets.filter((w: WalletData) => w.id !== wallet.value?.id)
+        const updatedWallets = wallets.filter((w: WalletItem) => w.id !== wallet.value?.id)
         // Save back to local storage
         localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
       } catch (e) {
@@ -418,8 +578,28 @@ const copyToClipboard = async (text: string | undefined, type: 'address' | 'mnem
   }
 }
 
-// Clean up event listener
+// Close tools menu when clicking outside
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (!target.closest('.relative')) {
+    showToolsMenu.value = false
+  }
+}
+
+// Add keyboard event handler
+const handleKeydown = (event: KeyboardEvent) => {
+  if (showRenameModal.value) {
+    if (event.key === 'Enter') {
+      renameWallet()
+    } else if (event.key === 'Escape') {
+      showRenameModal.value = false
+    }
+  }
+}
+
+// Clean up event listeners
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleKeydown)
 })
 </script> 

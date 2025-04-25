@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, inject, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Wallet, Send, PlusCircle, MoreVertical, Edit, Download, Trash2 } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
@@ -123,8 +123,8 @@ interface WalletItem {
   id: string
   name: string
   address: string
-  shortAddress: string
-  balance: string
+  balance: number
+  seedPhrase?: string
   otsKeysUsed?: number[]
 }
 
@@ -132,6 +132,16 @@ const router = useRouter()
 const wallets = ref<WalletItem[]>([])
 const showOptionsModal = ref(false)
 const selectedWallet = ref<WalletItem | null>(null)
+
+// Get the parent layout component
+const layout = inject('layout') as any
+
+// Watch for changes in the layout's wallets
+watch(() => layout?.wallets, (newWallets) => {
+  if (newWallets) {
+    wallets.value = newWallets
+  }
+}, { immediate: true })
 
 onMounted(() => {
   // Load wallets from local storage
@@ -185,4 +195,25 @@ const deleteSelectedWallet = () => {
     showOptionsModal.value = false
   }
 }
+
+// Add a new wallet
+const addWallet = (wallet: WalletItem) => {
+  if (layout?.addWallet) {
+    layout.addWallet(wallet)
+  }
+}
+
+// Update a wallet
+const updateWallet = (id: string, updates: Partial<WalletItem>) => {
+  if (layout?.updateWallet) {
+    layout.updateWallet(id, updates)
+  }
+}
+
+// Expose methods to child components
+defineExpose({
+  addWallet,
+  updateWallet,
+  wallets
+})
 </script> 

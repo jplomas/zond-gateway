@@ -134,15 +134,21 @@
               @click.prevent="navigateAndClose(`/wallet/${wallet.id}`)"
               class="w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-sm"
               :class="[
-                $route.params.id === wallet.id
+                $route.params.walletId === wallet.id
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
               ]"
             >
               <Wallet class="w-4 h-4" />
-              <div>
+              <div class="flex-1">
                 <p class="text-text-primary font-medium">{{ wallet.name || 'Unnamed Wallet' }}</p>
                 <p class="text-text-secondary text-sm">{{ shortenAddress(wallet.address, 16) }}</p>
+                <WalletIcon 
+                  :address="wallet.address" 
+                  :show-sidebar-identifier="true"
+                  :show-qr-code="false"
+                  class="mt-1"
+                />
               </div>
             </a>
           </div>
@@ -161,10 +167,11 @@
 
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, onUnmounted, provide } from 'vue'
 import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { shortenAddress } from '@/helpers/address'
+import WalletIcon from '@/components/WalletIcon.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -200,34 +207,61 @@ interface WalletItem {
   id: string
   name: string
   address: string
-  shortAddress: string
-  balance: string
+  balance: number
+  seedPhrase?: string
+  otsKeysUsed?: number[]
 }
 
 // Wallets state
-const wallets = ref<WalletItem[]>([
-  {
-    id: 'wallet-1',
-    name: 'My Wallet',
-    address: 'Q0105001234567890abcdef',
-    shortAddress: shortenAddress('Q0105001234567890abcdef'),
-    balance: '100.5'
-  }
-])
+const wallets = ref<WalletItem[]>([])
 
-onMounted(() => {
-  // Apply theme on component mount
-  themeStore.applyTheme()
-  
-  // Load wallets from localStorage
+// Load wallets from localStorage
+const loadWallets = () => {
   const savedWallets = localStorage.getItem('qrl-wallets')
   if (savedWallets) {
     try {
       wallets.value = JSON.parse(savedWallets)
     } catch (e) {
       console.error('Failed to parse saved wallets:', e)
+      wallets.value = []
     }
+  } else {
+    wallets.value = []
   }
+}
+
+// Define custom event type
+interface WalletUpdateEvent extends CustomEvent {
+  detail: {
+    id: string
+    name: string
+  }
+}
+
+onMounted(() => {
+  // Apply theme on component mount
+  themeStore.applyTheme()
+  
+  // Load wallets
+  loadWallets()
+
+  // Add event listener for wallet updates
+  window.addEventListener('wallet-updated', handleWalletUpdate)
+})
+
+// Handle wallet update event
+const handleWalletUpdate = (event: Event) => {
+  const { id, name } = (event as WalletUpdateEvent).detail
+  const index = wallets.value.findIndex(w => w.id === id)
+  if (index !== -1) {
+    wallets.value[index].name = name
+    saveWallets()
+  }
+}
+
+// Clean up event listener
+onUnmounted(() => {
+  window.removeEventListener('wallet-updated', handleWalletUpdate)
 })
 
 // Save wallets to localStorage
@@ -250,11 +284,11 @@ const updateWallet = (id: string, updates: Partial<WalletItem>) => {
   }
 }
 
-// Expose methods to child components
-defineExpose({
+// Provide layout data to child components
+provide('layout', {
+  wallets,
   addWallet,
-  updateWallet,
-  wallets
+  updateWallet
 })
 </script>
 
