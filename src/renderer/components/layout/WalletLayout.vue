@@ -134,13 +134,16 @@
               @click.prevent="navigateAndClose(`/wallet/${wallet.id}`)"
               class="w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-sm"
               :class="[
-                $route.params.walletId === wallet.id
+                $route.params.id === wallet.id
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
               ]"
             >
               <Wallet class="w-4 h-4" />
-              <span class="truncate">{{ wallet.name || wallet.shortAddress }}</span>
+              <div>
+                <p class="text-text-primary font-medium">{{ wallet.name || 'Unnamed Wallet' }}</p>
+                <p class="text-text-secondary text-sm">{{ shortenAddress(wallet.address, 16) }}</p>
+              </div>
             </a>
           </div>
         </div>
@@ -161,6 +164,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { onMounted, ref, watch } from 'vue'
 import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
+import { shortenAddress } from '@/helpers/address'
 
 const router = useRouter()
 const route = useRoute()
@@ -176,11 +180,9 @@ const toggleSidebar = () => {
 
 // Navigate and close sidebar
 const navigateAndClose = (path: string) => {
-  console.log('Navigating to:', path)
   router.push(path)
   // Force close sidebar on mobile regardless of width check
   if (window.innerWidth < 1024) {
-    console.log('Closing sidebar on mobile')
     sidebarOpen.value = false
   }
 }
@@ -208,7 +210,7 @@ const wallets = ref<WalletItem[]>([
     id: 'wallet-1',
     name: 'My Wallet',
     address: 'Q0105001234567890abcdef',
-    shortAddress: 'Q0105...90abcdef',
+    shortAddress: shortenAddress('Q0105001234567890abcdef'),
     balance: '100.5'
   }
 ])
@@ -268,37 +270,50 @@ defineExpose({
   }
 }
 
-/* Ensure sidebar has a solid background */
+/* Sidebar base styles */
 .fixed.w-64 {
-  background-color: var(--bg-secondary) !important;
+  background-color: var(--bg-secondary);
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.3s ease, transform 0.3s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
 }
 
-/* Add a solid background to the sidebar in light mode */
-:root[data-theme="light"] .fixed.w-64 {
-  background-color: #ffffff !important;
+/* Ensure the entire sidebar content has the correct background */
+.fixed.w-64 > * {
+  background-color: inherit;
 }
 
-/* Add a solid background to the sidebar in dark mode */
-:root[data-theme="dark"] .fixed.w-64 {
-  background-color: #1a1a1a !important;
-}
-
-/* Style for the mobile menu button */
+/* Mobile menu button styles */
 .lg\:hidden.fixed.bottom-6.left-6 {
-  background-color: var(--bg-primary) !important;
+  background-color: var(--bg-primary);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: background-color 0.3s ease;
 }
 
-/* Light mode button */
-:root[data-theme="light"] .lg\:hidden.fixed.bottom-6.left-6 {
-  background-color: #ffffff !important;
-  border: 1px solid #e5e7eb;
+/* Light mode styles */
+:root[data-theme="light"] {
+  .fixed.w-64 {
+    background-color: var(--bg-secondary);
+  }
+  
+  .lg\:hidden.fixed.bottom-6.left-6 {
+    background-color: var(--bg-primary);
+    border: 1px solid #e5e7eb;
+  }
 }
 
-/* Dark mode button */
-:root[data-theme="dark"] .lg\:hidden.fixed.bottom-6.left-6 {
-  background-color: #1a1a1a !important;
-  border: 1px solid #333333;
+/* Dark mode styles */
+:root[data-theme="dark"] {
+  .fixed.w-64 {
+    background-color: var(--bg-secondary);
+  }
+  
+  .lg\:hidden.fixed.bottom-6.left-6 {
+    background-color: var(--bg-primary);
+    border: 1px solid #333333;
+  }
 }
 </style> 

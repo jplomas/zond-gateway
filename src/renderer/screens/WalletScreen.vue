@@ -41,7 +41,7 @@
               </div>
               <div>
                 <h3 class="text-text-primary font-medium">{{ wallet.name || 'Unnamed Wallet' }}</h3>
-                <p class="text-text-secondary text-sm">{{ wallet.shortAddress }}</p>
+                <p class="text-text-secondary text-sm">{{ shortenAddress(wallet.address, 20) }}</p>
               </div>
             </div>
             <div class="text-right">
@@ -117,6 +117,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Wallet, Send, PlusCircle, MoreVertical, Edit, Download, Trash2 } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
+import { shortenAddress } from '@/helpers/address'
 
 interface WalletItem {
   id: string
@@ -133,53 +134,19 @@ const showOptionsModal = ref(false)
 const selectedWallet = ref<WalletItem | null>(null)
 
 onMounted(() => {
-  // In a real application, you would fetch this data from your wallet management system
-  // For now, we'll just use placeholder data
-  wallets.value = [
-    {
-      id: 'wallet-1',
-      name: 'My Wallet',
-      address: 'Q0105001234567890abcdef',
-      shortAddress: 'Q0105...90abcdef',
-      balance: '100.50',
-      otsKeysUsed: generateOtsKeysUsage(256, 15, 5)
-    },
-    {
-      id: 'wallet-2',
-      name: 'Savings',
-      address: 'Q010500abcdef1234567890',
-      shortAddress: 'Q0105...1234567890',
-      balance: '250.75',
-      otsKeysUsed: generateOtsKeysUsage(256, 8, 2)
+  // Load wallets from local storage
+  const savedWallets = localStorage.getItem('qrl-wallets')
+  if (savedWallets) {
+    try {
+      wallets.value = JSON.parse(savedWallets)
+    } catch (e) {
+      console.error('Failed to parse saved wallets:', e)
+      wallets.value = []
     }
-  ]
-})
-
-// Helper function to generate OTS keys usage data
-function generateOtsKeysUsage(totalKeys: number, usedKeys: number, criticalKeys: number): number[] {
-  const otsKeysUsed = Array(totalKeys).fill(0)
-  
-  // Set some keys as used with random percentages
-  for (let i = 0; i < usedKeys; i++) {
-    const keyIndex = Math.floor(Math.random() * totalKeys)
-    // Make sure we don't overwrite existing keys
-    if (otsKeysUsed[keyIndex] === 0) {
-      // For critical keys, set high usage (>80%)
-      if (i < criticalKeys) {
-        otsKeysUsed[keyIndex] = 80 + Math.floor(Math.random() * 20)
-      } 
-      // For other used keys, set moderate usage (50-80%)
-      else {
-        otsKeysUsed[keyIndex] = 50 + Math.floor(Math.random() * 30)
-      }
-    } else {
-      // If we already set this key, try again
-      i--
-    }
+  } else {
+    wallets.value = []
   }
-  
-  return otsKeysUsed
-}
+})
 
 const navigateToNewWallet = () => {
   router.push('/new-wallet')

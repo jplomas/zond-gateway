@@ -86,6 +86,21 @@
         </button>
       </div>
     </div>
+
+    <!-- Success Message -->
+    <SuccessMessage 
+      v-if="showSuccessMessage"
+      :message="successMessage"
+      @close="showSuccessMessage = false"
+    />
+
+    <!-- Message -->
+    <Message 
+      :show="showMessage"
+      :message="message"
+      :type="messageType"
+      @close="showMessage = false"
+    />
   </div>
 
   <!-- Loading Overlay -->
@@ -124,8 +139,8 @@
               <div class="flex items-center gap-2">
                 <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ walletAddress }}</code>
                 <button 
-                  @click="copyToClipboard(walletAddress)"
-                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+                  @click="copyToClipboard(walletAddress, 'address')"
+                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
                   title="Copy to clipboard"
                 >
                   <Copy class="w-5 h-5" />
@@ -138,8 +153,8 @@
               <div class="flex items-center gap-2">
                 <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ seedPhrase }}</code>
                 <button 
-                  @click="copyToClipboard(seedPhrase)"
-                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+                  @click="copyToClipboard(seedPhrase, 'mnemonic')"
+                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
                   title="Copy to clipboard"
                 >
                   <Copy class="w-5 h-5" />
@@ -179,6 +194,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, ChevronDown } from 'lucide-vue-next'
 import { createWallet as createQRLWallet, encryptWallet } from '@/services/qrllib'
+import Message from '@/components/Message.vue'
 
 const router = useRouter()
 
@@ -208,6 +224,10 @@ const isCreating = ref(false)
 const walletCreated = ref(false)
 const walletAddress = ref('')
 const seedPhrase = ref('')
+
+const showMessage = ref(false)
+const message = ref('')
+const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
 
 declare global {
   interface Window {
@@ -249,6 +269,29 @@ const handleCreateWallet = async () => {
     walletAddress.value = wallet.address
     seedPhrase.value = wallet.mnemonic
     walletCreated.value = true
+
+    // Save wallet to local storage
+    const walletItem = {
+      id: `wallet-${Date.now()}`, // Generate unique ID
+      name: 'New Wallet', // Default name
+      address: wallet.address,
+      shortAddress: `${wallet.address.slice(0, 6)}...${wallet.address.slice(-6)}`,
+      balance: '0.00', // Initial balance
+      otsKeysUsed: Array(2 ** wallet.treeHeight).fill(0), // Initialize OTS keys as unused (2^treeHeight)
+      treeHeight: wallet.treeHeight,
+      hashFunction: wallet.hashFunction,
+      createdAt: wallet.createdAt
+    }
+
+    // Get existing wallets from local storage
+    const existingWallets = localStorage.getItem('qrl-wallets')
+    const wallets = existingWallets ? JSON.parse(existingWallets) : []
+    
+    // Add new wallet
+    wallets.push(walletItem)
+    
+    // Save back to local storage
+    localStorage.setItem('qrl-wallets', JSON.stringify(wallets))
   } catch (error) {
     console.error('Error creating wallet:', error)
     // TODO: Show error message to user
@@ -258,15 +301,18 @@ const handleCreateWallet = async () => {
 }
 
 // Copy to clipboard function
-const copyToClipboard = (text: string) => {
-  navigator.clipboard.writeText(text)
-    .then(() => {
-      // Show success message
-      console.log('Copied to clipboard')
-    })
-    .catch(err => {
-      console.error('Failed to copy: ', err)
-    })
+const copyToClipboard = async (text: string, type: 'address' | 'mnemonic') => {
+  try {
+    await navigator.clipboard.writeText(text)
+    message.value = `${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`
+    messageType.value = 'success'
+    showMessage.value = true
+  } catch (err) {
+    console.error('Failed to copy: ', err)
+    message.value = `Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`
+    messageType.value = 'error'
+    showMessage.value = true
+  }
 }
 
 // Close modal function
@@ -276,7 +322,23 @@ const closeModal = () => {
 
 // Navigate to wallet screen
 const goToWallet = () => {
-  router.push('/')
+  // Get the ID of the newly created wallet from local storage
+  const savedWallets = localStorage.getItem('qrl-wallets')
+  if (savedWallets) {
+    try {
+      const wallets = JSON.parse(savedWallets)
+      // Find the most recently created wallet (should be the one we just created)
+      const newestWallet = wallets[wallets.length - 1]
+      if (newestWallet) {
+        router.push(`/wallet/${newestWallet.id}`)
+        return
+      }
+    } catch (e) {
+      console.error('Failed to find newly created wallet:', e)
+    }
+  }
+  // Fallback to wallets screen if something goes wrong
+  router.push('/wallets')
 }
 </script>
 

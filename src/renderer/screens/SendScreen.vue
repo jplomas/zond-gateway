@@ -107,76 +107,6 @@ const address = ref('')
 const selectedWalletId = ref('')
 const wallets = ref<WalletItem[]>([])
 
-// Example wallet data
-const exampleWallets: WalletItem[] = [
-  {
-    id: 'wallet-1',
-    name: 'Main Wallet',
-    address: 'Q0105001234567890abcdef1234567890abcdef1234567890abcdef1234567890',
-    shortAddress: 'Q0105...7890',
-    balance: '1250.75',
-    otsKeysUsed: generateOtsKeysUsage(256, 15, 5)
-  },
-  {
-    id: 'wallet-2',
-    name: 'Savings',
-    address: 'Q010500abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234',
-    shortAddress: 'Q0105...1234',
-    balance: '5000.00',
-    otsKeysUsed: generateOtsKeysUsage(256, 8, 2)
-  },
-  {
-    id: 'wallet-3',
-    name: 'Trading',
-    address: 'Q0105007890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
-    shortAddress: 'Q0105...cdef',
-    balance: '350.25',
-    otsKeysUsed: generateOtsKeysUsage(256, 25, 10)
-  },
-  {
-    id: 'wallet-4',
-    name: 'Staking',
-    address: 'Q010500cdef1234567890abcdef1234567890abcdef1234567890abcdef123456',
-    shortAddress: 'Q0105...3456',
-    balance: '10000.00',
-    otsKeysUsed: generateOtsKeysUsage(256, 5, 1)
-  },
-  {
-    id: 'wallet-5',
-    name: 'Cold Storage',
-    address: 'Q01050034567890abcdef1234567890abcdef1234567890abcdef1234567890ab',
-    shortAddress: 'Q0105...90ab',
-    balance: '25000.00',
-    otsKeysUsed: generateOtsKeysUsage(256, 3, 0)
-  }
-]
-
-// Helper function to generate OTS keys usage data
-function generateOtsKeysUsage(totalKeys: number, usedKeys: number, criticalKeys: number): number[] {
-  const otsKeysUsed = Array(totalKeys).fill(0)
-  
-  // Set some keys as used with random percentages
-  for (let i = 0; i < usedKeys; i++) {
-    const keyIndex = Math.floor(Math.random() * totalKeys)
-    // Make sure we don't overwrite existing keys
-    if (otsKeysUsed[keyIndex] === 0) {
-      // For critical keys, set high usage (>80%)
-      if (i < criticalKeys) {
-        otsKeysUsed[keyIndex] = 80 + Math.floor(Math.random() * 20)
-      } 
-      // For other used keys, set moderate usage (50-80%)
-      else {
-        otsKeysUsed[keyIndex] = 50 + Math.floor(Math.random() * 30)
-      }
-    } else {
-      // If we already set this key, try again
-      i--
-    }
-  }
-  
-  return otsKeysUsed
-}
-
 // Computed property to get the selected wallet
 const selectedWallet = computed(() => {
   return wallets.value.find(wallet => wallet.id === selectedWalletId.value)
@@ -184,36 +114,17 @@ const selectedWallet = computed(() => {
 
 // Load wallets from localStorage or use example data
 onMounted(() => {
+  // Load wallets from local storage
   const savedWallets = localStorage.getItem('qrl-wallets')
   if (savedWallets) {
     try {
-      const parsedWallets = JSON.parse(savedWallets)
-      // Add OTS keys usage data if not present
-      wallets.value = parsedWallets.map((wallet: WalletItem) => {
-        if (!wallet.otsKeysUsed) {
-          // Generate random usage percentages for demonstration
-          const totalKeys = 256
-          const usedKeys = Math.floor(Math.random() * 20) // Random number of used keys
-          const otsKeysUsed = Array(totalKeys).fill(0)
-          
-          // Set some keys as used with random percentages
-          for (let i = 0; i < usedKeys; i++) {
-            const keyIndex = Math.floor(Math.random() * totalKeys)
-            otsKeysUsed[keyIndex] = Math.floor(Math.random() * 100)
-          }
-          
-          return { ...wallet, otsKeysUsed }
-        }
-        return wallet
-      })
+      wallets.value = JSON.parse(savedWallets)
     } catch (e) {
       console.error('Failed to parse saved wallets:', e)
-      // Use example wallets if parsing fails
-      wallets.value = exampleWallets
+      wallets.value = []
     }
   } else {
-    // Use example wallets if none are saved
-    wallets.value = exampleWallets
+    wallets.value = []
   }
   
   // Select the first wallet by default if available

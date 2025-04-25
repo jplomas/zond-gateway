@@ -4,30 +4,16 @@
       <div class="flex justify-between items-start mb-6">
         <div>
           <h1 class="text-2xl font-bold text-text-primary mb-2">{{ wallet?.name || 'Unnamed Wallet' }}</h1>
-          <p class="text-text-secondary">{{ wallet?.address }}</p>
-        </div>
-        <div class="flex space-x-2">
-          <button 
-            @click="showRenameModal = true" 
-            class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
-          >
-            <Edit class="w-5 h-5" />
-            <span>Rename</span>
-          </button>
-          <button 
-            @click="showBackupModal = true" 
-            class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
-          >
-            <Download class="w-5 h-5" />
-            <span>Backup</span>
-          </button>
-          <button 
-            @click="showDeleteModal = true" 
-            class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
-          >
-            <Trash2 class="w-5 h-5" />
-            <span>Delete</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <p class="text-text-secondary break-all">{{ wallet?.address }}</p>
+            <button 
+              @click="copyToClipboard(wallet?.address, 'address')"
+              class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 active:text-text-primary/60 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+              title="Copy to clipboard"
+            >
+              <Copy class="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
       
@@ -42,20 +28,62 @@
         <OtsKeysDisplay :ots-keys-used="wallet.otsKeysUsed" />
       </div>
       
-      <div class="flex space-x-4">
-        <button 
-          @click="navigateToSend" 
-          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded flex items-center gap-2"
-        >
-          <Send class="w-5 h-5" />
-          <span>Send</span>
-        </button>
+      <div class="flex justify-between items-center">
         <button 
           @click="navigateToHistory" 
-          class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
+          class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color cursor-pointer"
         >
           <History class="w-5 h-5" />
-          <span>History</span>
+          <span class="hidden sm:inline">History</span>
+        </button>
+
+        <!-- Tools Menu Button -->
+        <div class="relative">
+          <button 
+            @click="showToolsMenu = !showToolsMenu" 
+            class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color cursor-pointer"
+          >
+            <MoreVertical class="w-5 h-5" />
+            <span class="hidden sm:inline">Tools</span>
+          </button>
+          
+          <!-- Tools Menu Popover -->
+          <div 
+            v-if="showToolsMenu" 
+            class="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-border-color z-50"
+          >
+            <div class="py-1">
+              <button 
+                @click="showRenameModal = true; showToolsMenu = false" 
+                class="w-full flex items-center gap-3 px-4 py-2 text-left text-text-primary dark:text-text-primary hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              >
+                <Edit class="w-5 h-5" />
+                <span>Rename Wallet</span>
+              </button>
+              <button 
+                @click="showBackupModal = true; showToolsMenu = false" 
+                class="w-full flex items-center gap-3 px-4 py-2 text-left text-text-primary dark:text-text-primary hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              >
+                <Download class="w-5 h-5" />
+                <span>Backup Wallet</span>
+              </button>
+              <button 
+                @click="showDeleteModal = true; showToolsMenu = false" 
+                class="w-full flex items-center gap-3 px-4 py-2 text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+              >
+                <Trash2 class="w-5 h-5" />
+                <span>Remove Wallet</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <button 
+          @click="navigateToSend" 
+          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded flex items-center gap-2 cursor-pointer"
+        >
+          <Send class="w-5 h-5" />
+          <span class="hidden sm:inline">Send</span>
         </button>
       </div>
     </div>
@@ -179,14 +207,23 @@
         </div>
       </div>
     </div>
+    
+    <!-- Message -->
+    <Message 
+      :show="showMessage"
+      :message="message"
+      :type="messageType"
+      @close="showMessage = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Send, History, Edit, Download, Trash2, X } from 'lucide-vue-next'
+import { Send, History, Edit, Download, Trash2, X, MoreVertical, Copy } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
+import Message from '@/components/Message.vue'
 
 interface WalletData {
   id: string
@@ -208,50 +245,50 @@ const showDeleteModal = ref(false)
 const newWalletName = ref('')
 const confirmDelete = ref(false)
 
-onMounted(() => {
-  // In a real application, you would fetch the wallet details from your wallet management system
-  // For now, we'll just use a placeholder
-  wallet.value = {
-    id: route.params.walletId as string,
-    name: 'My Wallet',
-    address: 'Q010500...',
-    balance: '100.00',
-    seedPhrase: 'word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12',
-    otsKeysUsed: generateOtsKeysUsage(256, 15, 5)
+// Add tools menu state
+const showToolsMenu = ref(false)
+
+// Message state
+const showMessage = ref(false)
+const message = ref('')
+const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
+
+// Close tools menu when clicking outside
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (!target.closest('.relative')) {
+    showToolsMenu.value = false
   }
-  
-  // Initialize the new wallet name with the current name
-  newWalletName.value = wallet.value.name
+}
+
+onMounted(() => {
+  // Load wallet details from local storage
+  const savedWallets = localStorage.getItem('qrl-wallets')
+  if (savedWallets) {
+    try {
+      const wallets = JSON.parse(savedWallets)
+      const foundWallet = wallets.find((w: WalletData) => w.id === route.params.walletId)
+      if (foundWallet) {
+        wallet.value = foundWallet
+        newWalletName.value = foundWallet.name
+      } else {
+        console.error('Wallet not found')
+        router.push('/wallets')
+      }
+    } catch (e) {
+      console.error('Failed to parse saved wallets:', e)
+      router.push('/wallets')
+    }
+  } else {
+    router.push('/wallets')
+  }
   
   // Check if there's an action parameter in the URL
   checkForActionParameter()
+  
+  // Add click outside listener
+  document.addEventListener('click', handleClickOutside)
 })
-
-// Helper function to generate OTS keys usage data
-function generateOtsKeysUsage(totalKeys: number, usedKeys: number, criticalKeys: number): number[] {
-  const otsKeysUsed = Array(totalKeys).fill(0)
-  
-  // Set some keys as used with random percentages
-  for (let i = 0; i < usedKeys; i++) {
-    const keyIndex = Math.floor(Math.random() * totalKeys)
-    // Make sure we don't overwrite existing keys
-    if (otsKeysUsed[keyIndex] === 0) {
-      // For critical keys, set high usage (>80%)
-      if (i < criticalKeys) {
-        otsKeysUsed[keyIndex] = 80 + Math.floor(Math.random() * 20)
-      } 
-      // For other used keys, set moderate usage (50-80%)
-      else {
-        otsKeysUsed[keyIndex] = 50 + Math.floor(Math.random() * 30)
-      }
-    } else {
-      // If we already set this key, try again
-      i--
-    }
-  }
-  
-  return otsKeysUsed
-}
 
 // Watch for route changes to handle action parameters
 watch(() => route.query.action, (newAction) => {
@@ -259,6 +296,32 @@ watch(() => route.query.action, (newAction) => {
     checkForActionParameter()
   }
 })
+
+// Watch for route changes to update wallet data
+watch(() => route.params.walletId, (newWalletId) => {
+  if (newWalletId) {
+    // Load wallet details from local storage
+    const savedWallets = localStorage.getItem('qrl-wallets')
+    if (savedWallets) {
+      try {
+        const wallets = JSON.parse(savedWallets)
+        const foundWallet = wallets.find((w: WalletData) => w.id === newWalletId)
+        if (foundWallet) {
+          wallet.value = foundWallet
+          newWalletName.value = foundWallet.name
+        } else {
+          console.error('Wallet not found')
+          router.push('/wallets')
+        }
+      } catch (e) {
+        console.error('Failed to parse saved wallets:', e)
+        router.push('/wallets')
+      }
+    } else {
+      router.push('/wallets')
+    }
+  }
+}, { immediate: true })
 
 // Check for action parameter in the URL and open the corresponding modal
 const checkForActionParameter = () => {
@@ -287,31 +350,76 @@ const navigateToHistory = () => {
 
 const renameWallet = () => {
   if (wallet.value && newWalletName.value.trim()) {
-    // In a real application, you would update the wallet name in your wallet management system
-    wallet.value.name = newWalletName.value.trim()
+    // Get existing wallets from local storage
+    const savedWallets = localStorage.getItem('qrl-wallets')
+    if (savedWallets) {
+      try {
+        const wallets = JSON.parse(savedWallets)
+        // Find and update the wallet
+        const updatedWallets = wallets.map((w: WalletData) => {
+          if (w.id === wallet.value?.id) {
+            return { ...w, name: newWalletName.value.trim() }
+          }
+          return w
+        })
+        // Save back to local storage
+        localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
+        // Update the local wallet reference
+        wallet.value.name = newWalletName.value.trim()
+      } catch (e) {
+        console.error('Failed to update wallet name in storage:', e)
+      }
+    }
     showRenameModal.value = false
   }
 }
 
 const copySeedPhrase = () => {
   if (wallet.value?.seedPhrase) {
-    navigator.clipboard.writeText(wallet.value.seedPhrase)
-      .then(() => {
-        // Show success message
-        console.log('Seed phrase copied to clipboard')
-      })
-      .catch(err => {
-        console.error('Failed to copy seed phrase: ', err)
-      })
+    copyToClipboard(wallet.value.seedPhrase, 'mnemonic')
   }
 }
 
 const deleteWallet = () => {
   if (wallet.value && confirmDelete.value) {
-    // In a real application, you would delete the wallet from your wallet management system
-    console.log(`Deleting wallet: ${wallet.value.id}`)
+    // Get existing wallets from local storage
+    const savedWallets = localStorage.getItem('qrl-wallets')
+    if (savedWallets) {
+      try {
+        const wallets = JSON.parse(savedWallets)
+        // Filter out the wallet to be deleted
+        const updatedWallets = wallets.filter((w: WalletData) => w.id !== wallet.value?.id)
+        // Save back to local storage
+        localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
+      } catch (e) {
+        console.error('Failed to update wallets in storage:', e)
+      }
+    }
+    
     showDeleteModal.value = false
-    router.push('/')
+    router.push('/wallets')
   }
 }
+
+// Add copy to clipboard function
+const copyToClipboard = async (text: string | undefined, type: 'address' | 'mnemonic') => {
+  if (!text) return
+  
+  try {
+    await navigator.clipboard.writeText(text)
+    message.value = `${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`
+    messageType.value = 'success'
+    showMessage.value = true
+  } catch (err) {
+    console.error('Failed to copy: ', err)
+    message.value = `Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`
+    messageType.value = 'error'
+    showMessage.value = true
+  }
+}
+
+// Clean up event listener
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
 </script> 

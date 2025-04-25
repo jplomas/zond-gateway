@@ -1,5 +1,5 @@
 <template>
-  <div class="mt-2">
+  <div class="mt-2 relative">
     <div class="flex items-center justify-between mb-1">
       <span class="text-sm text-text-secondary">OTS Keys:</span>
       <span class="text-sm text-text-secondary">
@@ -25,8 +25,8 @@
     <!-- Custom Tooltip -->
     <div 
       v-if="tooltipVisible" 
-      class="absolute z-50 bg-white dark:bg-gray-800 text-text-primary px-2 py-1 rounded text-xs shadow-lg border border-border-color"
-      :style="{ left: tooltipPosition.x + 'px', top: tooltipPosition.y + 'px' }"
+      class="fixed z-50 bg-white dark:bg-gray-800 text-text-primary px-2 py-1 rounded text-xs shadow-lg border border-border-color"
+      :style="tooltipStyle"
     >
       OTS Key {{ tooltipIndex + 1 }}: {{ otsKeysUsed[tooltipIndex] > 0 ? 'used' : 'available' }}
     </div>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 // Define props
 const props = defineProps<{
@@ -46,12 +46,19 @@ const tooltipVisible = ref(false)
 const tooltipIndex = ref(0)
 const tooltipPosition = ref({ x: 0, y: 0 })
 
+// Computed style for tooltip
+const tooltipStyle = computed(() => ({
+  left: `${tooltipPosition.value.x}px`,
+  top: `${tooltipPosition.value.y}px`,
+  transform: 'translate(10px, 10px)'
+}))
+
 // Show tooltip on hover
 const showTooltip = (index: number, event: MouseEvent) => {
   tooltipIndex.value = index
   tooltipPosition.value = {
-    x: event.clientX + 10,
-    y: event.clientY + 10
+    x: event.pageX,
+    y: event.pageY
   }
   tooltipVisible.value = true
 }
