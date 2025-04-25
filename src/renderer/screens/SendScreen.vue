@@ -17,7 +17,7 @@
             >
               <option value="" disabled>Select a wallet</option>
               <option 
-                v-for="wallet in wallets" 
+                v-for="wallet in walletStore.wallets" 
                 :key="wallet.id" 
                 :value="wallet.id"
               >
@@ -31,7 +31,7 @@
           
           <!-- OTS Keys Status -->
           <div v-if="selectedWallet" class="mt-2">
-            <OtsKeysDisplay :ots-keys-used="selectedWallet.otsKeysUsed" />
+            <OtsKeysDisplay :ots-keys-used="selectedWallet.otsKeysUsed || []" />
           </div>
         </div>
 
@@ -91,45 +91,25 @@
 import { ref, computed, onMounted } from 'vue'
 import { Send as SendIcon, ChevronDown } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
-
-// Define wallet interface
-interface WalletItem {
-  id: string
-  name: string
-  address: string
-  shortAddress: string
-  balance: string
-  otsKeysUsed: number[] // Percentage of usage for each OTS key (0-100)
-}
+import { useWalletStore } from '@/stores/wallet'
 
 const amount = ref('')
 const address = ref('')
 const selectedWalletId = ref('')
-const wallets = ref<WalletItem[]>([])
+const walletStore = useWalletStore()
 
 // Computed property to get the selected wallet
 const selectedWallet = computed(() => {
-  return wallets.value.find(wallet => wallet.id === selectedWalletId.value)
+  return walletStore.wallets.find(wallet => wallet.id === selectedWalletId.value)
 })
 
-// Load wallets from localStorage or use example data
+// Load wallets from store
 onMounted(() => {
-  // Load wallets from local storage
-  const savedWallets = localStorage.getItem('qrl-wallets')
-  if (savedWallets) {
-    try {
-      wallets.value = JSON.parse(savedWallets)
-    } catch (e) {
-      console.error('Failed to parse saved wallets:', e)
-      wallets.value = []
-    }
-  } else {
-    wallets.value = []
-  }
+  walletStore.loadWallets()
   
   // Select the first wallet by default if available
-  if (wallets.value.length > 0) {
-    selectedWalletId.value = wallets.value[0].id
+  if (walletStore.wallets.length > 0) {
+    selectedWalletId.value = walletStore.wallets[0].id
   }
 })
 

@@ -58,6 +58,23 @@
           </p>
         </div>
 
+        <!-- Wallet Title -->
+        <div>
+          <label for="walletTitle" class="block text-sm font-medium text-text-secondary mb-2">
+            Wallet Title (Optional)
+          </label>
+          <input
+            id="walletTitle"
+            v-model="walletTitle"
+            type="text"
+            class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border"
+            placeholder="New Wallet"
+          />
+          <p class="mt-1 text-sm text-text-secondary">
+            A friendly name for your wallet. If left blank, it will be named "New Wallet".
+          </p>
+        </div>
+
         <!-- Password Protection -->
         <div>
           <label for="password" class="block text-sm font-medium text-text-secondary mb-2">
@@ -86,13 +103,6 @@
         </button>
       </div>
     </div>
-
-    <!-- Success Message -->
-    <SuccessMessage 
-      v-if="showSuccessMessage"
-      :message="successMessage"
-      @close="showSuccessMessage = false"
-    />
 
     <!-- Message -->
     <Message 
@@ -195,8 +205,10 @@ import { useRouter } from 'vue-router'
 import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, ChevronDown } from 'lucide-vue-next'
 import { createWallet as createQRLWallet, encryptWallet } from '@/services/qrllib'
 import Message from '@/components/Message.vue'
+import { useWalletStore } from '@/stores/wallet'
 
 const router = useRouter()
+const walletStore = useWalletStore()
 
 // Tree height options (8-16 are common values)
 const treeHeightOptions = [
@@ -207,6 +219,9 @@ const treeHeightOptions = [
   { value: 16, label: 'Tree Height: 16, Signatures: 65,536' }
 ]
 const treeHeight = ref(8)
+
+// Wallet title
+const walletTitle = ref('')
 
 // Hash function options
 const hashFunctionOptions = [
@@ -270,31 +285,26 @@ const handleCreateWallet = async () => {
     seedPhrase.value = wallet.mnemonic
     walletCreated.value = true
 
-    // Save wallet to local storage
+    // Save wallet to store
     const walletItem = {
       id: `wallet-${Date.now()}`, // Generate unique ID
-      name: 'New Wallet', // Default name
+      name: walletTitle.value.trim() || 'New Wallet', // Use provided title or default
       address: wallet.address,
       shortAddress: `${wallet.address.slice(0, 6)}...${wallet.address.slice(-6)}`,
-      balance: '0.00', // Initial balance
+      balance: 0, // Initial balance
+      seedPhrase: wallet.mnemonic, // Store the seed phrase
       otsKeysUsed: Array(2 ** wallet.treeHeight).fill(0), // Initialize OTS keys as unused (2^treeHeight)
       treeHeight: wallet.treeHeight,
       hashFunction: wallet.hashFunction,
-      createdAt: wallet.createdAt
+      createdAt: Date.now()
     }
 
-    // Get existing wallets from local storage
-    const existingWallets = localStorage.getItem('qrl-wallets')
-    const wallets = existingWallets ? JSON.parse(existingWallets) : []
-    
-    // Add new wallet
-    wallets.push(walletItem)
-    
-    // Save back to local storage
-    localStorage.setItem('qrl-wallets', JSON.stringify(wallets))
+    walletStore.addWallet(walletItem)
   } catch (error) {
-    console.error('Error creating wallet:', error)
-    // TODO: Show error message to user
+    console.error('Failed to create wallet:', error)
+    showMessage.value = true
+    message.value = 'Failed to create wallet. Please try again.'
+    messageType.value = 'error'
   } finally {
     isCreating.value = false
   }

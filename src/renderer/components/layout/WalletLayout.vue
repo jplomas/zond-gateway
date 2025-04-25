@@ -23,8 +23,8 @@
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       ]"
     >
-      <div class="mb-8 flex flex-col items-center">
-        <div class="mb-4">
+      <div class="mb-4 flex flex-col items-center">
+        <div class="mb-2">
           <img 
             src="@/assets/logo/black.svg" 
             alt="QRL Logo" 
@@ -36,95 +36,27 @@
             class="h-24 w-auto hidden dark:block"
           />
         </div>
-        <h1 class="text-2xl font-bold text-text-primary">XMSSential</h1>
+        <h1 class="mb-5 text-2xl font-bold text-text-primary">XMSSential</h1>
       </div>
       <nav>
         <a 
+          v-for="item in navItems" 
+          :key="item.path"
           href="#" 
-          @click.prevent="navigateAndClose('/')"
+          @click.prevent="navigateAndClose(item.path)"
           class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
           :class="[
-            $route.path === '/'
+            $route.path === item.path
               ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
               : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
           ]"
         >
-          <Home class="w-6 h-6" />
-          <span>Home</span>
-        </a>
-        
-        <a 
-          href="#" 
-          @click.prevent="navigateAndClose('/wallets')"
-          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
-          :class="[
-            $route.path === '/wallets'
-              ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-              : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
-          ]"
-        >
-          <Wallet class="w-6 h-6" />
-          <span>Wallets</span>
-        </a>
-        
-        <a 
-          href="#" 
-          @click.prevent="navigateAndClose('/new-wallet')"
-          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
-          :class="[
-            $route.path === '/new-wallet'
-              ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-              : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
-          ]"
-        >
-          <PlusCircle class="w-6 h-6" />
-          <span>New Wallet</span>
-        </a>
-        
-        <a 
-          href="#" 
-          @click.prevent="navigateAndClose('/send')"
-          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
-          :class="[
-            $route.path === '/send'
-              ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-              : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
-          ]"
-        >
-          <Send class="w-6 h-6" />
-          <span>Send</span>
-        </a>
-        
-        <a 
-          href="#" 
-          @click.prevent="navigateAndClose('/history')"
-          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
-          :class="[
-            $route.path === '/history'
-              ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-              : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
-          ]"
-        >
-          <History class="w-6 h-6" />
-          <span>History</span>
-        </a>
-        
-        <a 
-          href="#" 
-          @click.prevent="navigateAndClose('/settings')"
-          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition-colors"
-          :class="[
-            $route.path === '/settings'
-              ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-              : 'text-[var(--qrl-dark)] dark:text-white hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]'
-          ]"
-        >
-          <Settings class="w-6 h-6" />
-          <span>Settings</span>
+          <component :is="item.icon" class="w-6 h-6" />
+          <span>{{ item.label }}</span>
         </a>
         
         <!-- Wallets Submenu -->
-        <div v-if="wallets.length > 0" class="mt-4 mb-2">
+        <div v-if="wallets.length > 0 && !passwordStore.isLocked" class="mt-4 mb-2">
           <div class="px-4 py-2 text-sm font-medium text-[var(--qrl-dark)] dark:text-white">Your Wallets</div>
           <div class="space-y-1">
             <a
@@ -167,18 +99,42 @@
 
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
-import { onMounted, ref, watch, onUnmounted, provide } from 'vue'
+import { onMounted, ref, watch, onUnmounted, provide, computed } from 'vue'
 import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
+import { usePasswordStore } from '@/stores/password'
+import { useWalletStore } from '@/stores/wallet'
 import { shortenAddress } from '@/helpers/address'
 import WalletIcon from '@/components/WalletIcon.vue'
 
 const router = useRouter()
 const route = useRoute()
 const themeStore = useThemeStore()
+const passwordStore = usePasswordStore()
+const walletStore = useWalletStore()
 
 // Sidebar state
 const sidebarOpen = ref(false)
+
+// Navigation items
+const navItems = computed(() => {
+  if (passwordStore.isLocked) {
+    return [
+      { icon: Home, label: 'Home', path: '/' }
+    ]
+  }
+  return [
+    { icon: Home, label: 'Home', path: '/' },
+    { icon: Wallet, label: 'Wallets', path: '/wallets' },
+    { icon: PlusCircle, label: 'New Wallet', path: '/new-wallet' },
+    { icon: Send, label: 'Send', path: '/send' },
+    { icon: History, label: 'History', path: '/history' },
+    { icon: Settings, label: 'Settings', path: '/settings' }
+  ]
+})
+
+// Wallets state
+const wallets = computed(() => walletStore.wallets)
 
 // Toggle sidebar
 const toggleSidebar = () => {
@@ -212,83 +168,21 @@ interface WalletItem {
   otsKeysUsed?: number[]
 }
 
-// Wallets state
-const wallets = ref<WalletItem[]>([])
-
-// Load wallets from localStorage
-const loadWallets = () => {
-  const savedWallets = localStorage.getItem('qrl-wallets')
-  if (savedWallets) {
-    try {
-      wallets.value = JSON.parse(savedWallets)
-    } catch (e) {
-      console.error('Failed to parse saved wallets:', e)
-      wallets.value = []
-    }
-  } else {
-    wallets.value = []
-  }
-}
-
-// Define custom event type
-interface WalletUpdateEvent extends CustomEvent {
-  detail: {
-    id: string
-    name: string
-  }
-}
-
+// Load wallets on mount
 onMounted(() => {
   // Apply theme on component mount
   themeStore.applyTheme()
   
   // Load wallets
-  loadWallets()
-
-  // Add event listener for wallet updates
-  window.addEventListener('wallet-updated', handleWalletUpdate)
+  walletStore.loadWallets()
 })
-
-// Handle wallet update event
-const handleWalletUpdate = (event: Event) => {
-  const { id, name } = (event as WalletUpdateEvent).detail
-  const index = wallets.value.findIndex(w => w.id === id)
-  if (index !== -1) {
-    wallets.value[index].name = name
-    saveWallets()
-  }
-}
-
-// Clean up event listener
-onUnmounted(() => {
-  window.removeEventListener('wallet-updated', handleWalletUpdate)
-})
-
-// Save wallets to localStorage
-const saveWallets = () => {
-  localStorage.setItem('qrl-wallets', JSON.stringify(wallets.value))
-}
-
-// Add a new wallet
-const addWallet = (wallet: WalletItem) => {
-  wallets.value.push(wallet)
-  saveWallets()
-}
-
-// Update a wallet
-const updateWallet = (id: string, updates: Partial<WalletItem>) => {
-  const index = wallets.value.findIndex(w => w.id === id)
-  if (index !== -1) {
-    wallets.value[index] = { ...wallets.value[index], ...updates }
-    saveWallets()
-  }
-}
 
 // Provide layout data to child components
 provide('layout', {
-  wallets,
-  addWallet,
-  updateWallet
+  wallets: computed(() => walletStore.wallets),
+  addWallet: (wallet: WalletItem) => walletStore.addWallet(wallet),
+  updateWallet: (id: string, updates: Partial<WalletItem>) => walletStore.updateWallet(id, updates),
+  deleteWallet: (id: string) => walletStore.deleteWallet(id)
 })
 </script>
 
@@ -321,33 +215,13 @@ provide('layout', {
 }
 
 /* Mobile menu button styles */
-.lg\:hidden.fixed.bottom-6.left-6 {
-  background-color: var(--bg-primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: background-color 0.3s ease;
-}
-
-/* Light mode styles */
-:root[data-theme="light"] {
+@media (max-width: 1023px) {
   .fixed.w-64 {
-    background-color: var(--bg-secondary);
+    transform: translateX(-100%);
   }
   
-  .lg\:hidden.fixed.bottom-6.left-6 {
-    background-color: var(--bg-primary);
-    border: 1px solid #e5e7eb;
-  }
-}
-
-/* Dark mode styles */
-:root[data-theme="dark"] {
-  .fixed.w-64 {
-    background-color: var(--bg-secondary);
-  }
-  
-  .lg\:hidden.fixed.bottom-6.left-6 {
-    background-color: var(--bg-primary);
-    border: 1px solid #333333;
+  .fixed.w-64.sidebar-open {
+    transform: translateX(0);
   }
 }
 </style> 

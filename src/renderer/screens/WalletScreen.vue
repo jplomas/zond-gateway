@@ -5,7 +5,7 @@
         <h1 class="text-2xl font-bold text-text-primary">Your Wallets</h1>
         <button 
           @click="navigateToNewWallet" 
-          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded flex items-center gap-2"
+          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded-lg flex items-center gap-2"
         >
           <PlusCircle class="w-5 h-5" />
           <span>New Wallet</span>
@@ -20,7 +20,7 @@
         <p class="text-text-secondary mb-6">Create your first wallet to start managing your QRL.</p>
         <button 
           @click="navigateToNewWallet" 
-          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-6 rounded flex items-center gap-2 mx-auto"
+          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-6 rounded-lg flex items-center gap-2 mx-auto"
         >
           <PlusCircle class="w-5 h-5" />
           <span>Create Wallet</span>
@@ -55,14 +55,14 @@
           <div class="flex justify-end space-x-2 mt-4">
             <button 
               @click.stop="navigateToSend(wallet.id)" 
-              class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] text-sm font-medium py-1 px-3 rounded flex items-center gap-1"
+              class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] text-sm font-medium py-1 px-3 rounded-lg flex items-center gap-1"
             >
               <Send class="w-4 h-4" />
               <span>Send</span>
             </button>
             <button 
               @click.stop="showWalletOptions(wallet)" 
-              class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium py-1 px-3 rounded flex items-center gap-1"
+              class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium py-1 px-3 rounded-lg flex items-center gap-1"
             >
               <MoreVertical class="w-4 h-4" />
               <span>Options</span>
@@ -113,11 +113,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, inject, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Wallet, Send, PlusCircle, MoreVertical, Edit, Download, Trash2 } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
 import { shortenAddress } from '@/helpers/address'
+import { useWalletStore } from '@/stores/wallet'
 
 interface WalletItem {
   id: string
@@ -132,30 +133,16 @@ const router = useRouter()
 const wallets = ref<WalletItem[]>([])
 const showOptionsModal = ref(false)
 const selectedWallet = ref<WalletItem | null>(null)
+const walletStore = useWalletStore()
 
-// Get the parent layout component
-const layout = inject('layout') as any
-
-// Watch for changes in the layout's wallets
-watch(() => layout?.wallets, (newWallets) => {
-  if (newWallets) {
-    wallets.value = newWallets
-  }
+// Watch for changes in the wallet store
+watch(() => walletStore.wallets, (newWallets) => {
+  wallets.value = newWallets
 }, { immediate: true })
 
 onMounted(() => {
-  // Load wallets from local storage
-  const savedWallets = localStorage.getItem('qrl-wallets')
-  if (savedWallets) {
-    try {
-      wallets.value = JSON.parse(savedWallets)
-    } catch (e) {
-      console.error('Failed to parse saved wallets:', e)
-      wallets.value = []
-    }
-  } else {
-    wallets.value = []
-  }
+  // Load wallets from store
+  walletStore.loadWallets()
 })
 
 const navigateToNewWallet = () => {
@@ -198,22 +185,24 @@ const deleteSelectedWallet = () => {
 
 // Add a new wallet
 const addWallet = (wallet: WalletItem) => {
-  if (layout?.addWallet) {
-    layout.addWallet(wallet)
-  }
+  walletStore.addWallet(wallet)
 }
 
 // Update a wallet
-const updateWallet = (id: string, updates: Partial<WalletItem>) => {
-  if (layout?.updateWallet) {
-    layout.updateWallet(id, updates)
-  }
+const updateWallet = (wallet: WalletItem) => {
+  walletStore.updateWallet(wallet.id, wallet)
+}
+
+// Delete a wallet
+const deleteWallet = (wallet: WalletItem) => {
+  walletStore.deleteWallet(wallet.id)
 }
 
 // Expose methods to child components
 defineExpose({
   addWallet,
   updateWallet,
+  deleteWallet,
   wallets
 })
 </script> 

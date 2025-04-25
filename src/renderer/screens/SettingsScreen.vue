@@ -104,22 +104,88 @@
           </div>
         </div>
 
+        <div v-for="setting in settings" :key="setting.title">
+          <button
+            v-if="setting.title !== 'DEBUG' || showDebugSettings"
+            @click="handleSettingClick(setting.title)"
+            class="w-full bg-bg-secondary rounded-lg p-4 flex flex-col hover:bg-accent-secondary/10 transition-colors border border-border-color"
+          >
+            <div class="flex items-center justify-between w-full">
+              <div class="flex items-center gap-4">
+                <div class="p-2 bg-accent-color rounded-lg">
+                  <component :is="setting.icon" class="w-5 h-5 text-button-primary-text" />
+                </div>
+                <div class="text-left">
+                  <div class="text-text-primary font-medium">{{ setting.title }}</div>
+                  <div class="text-text-secondary text-sm">{{ setting.description }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="text-accent-secondary">{{ setting.action }}</div>
+                <ChevronDown 
+                  v-if="setting.title === 'Security'"
+                  class="w-4 h-4 text-accent-secondary transition-transform duration-200"
+                  :class="{ 'rotate-180': isSecurityExpanded }"
+                />
+              </div>
+            </div>
+
+            <div v-if="isSecurityExpanded && setting.title === 'Security'" class="mt-4 space-y-6">
+              <div class="flex justify-between items-center w-full pl-12">
+                <div class="flex items-center gap-4">
+                  <div class="p-2 bg-accent-color/50 rounded-lg">
+                    <Lock class="w-4 h-4 text-button-primary-text" />
+                  </div>
+                  <div class="text-left">
+                    <div class="text-text-primary font-medium text-sm">Password Protection</div>
+                    <div class="text-text-secondary text-xs">Set or change your wallet password</div>
+                  </div>
+                </div>
+                <button
+                  @click.stop="showPasswordModal = true"
+                  class="px-4 py-2 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] transition-colors text-sm whitespace-nowrap ml-8"
+                >
+                  {{ passwordStore.hasPassword ? 'Change Password' : 'Set Password' }}
+                </button>
+              </div>
+
+              <div v-if="passwordStore.hasPassword" class="border-t border-border-color pt-6">
+                <div class="flex justify-between items-center w-full pl-12">
+                  <div class="flex items-center gap-4">
+                    <div class="p-2 bg-accent-color/50 rounded-lg">
+                      <Lock class="w-4 h-4 text-button-primary-text" />
+                    </div>
+                    <div class="text-left">
+                      <div class="text-text-primary font-medium text-sm">Clear Password</div>
+                      <div class="text-text-secondary text-xs">Remove password protection from your wallet</div>
+                    </div>
+                  </div>
+                  <button
+                    @click.stop="showClearPasswordModal = true"
+                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap ml-8"
+                  >
+                    Clear Password
+                  </button>
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
+
         <button
-          v-for="setting in settings"
-          :key="setting.title"
-          @click="handleSettingClick(setting.title)"
+          @click="handleSettingClick('Clear All Data')"
           class="w-full bg-bg-secondary rounded-lg p-4 flex items-center justify-between hover:bg-accent-secondary/10 transition-colors border border-border-color"
         >
           <div class="flex items-center gap-4">
             <div class="p-2 bg-accent-color rounded-lg">
-              <component :is="setting.icon" class="w-5 h-5 text-button-primary-text" />
+              <Trash2 class="w-5 h-5 text-button-primary-text" />
             </div>
             <div class="text-left">
-              <div class="text-text-primary font-medium">{{ setting.title }}</div>
-              <div class="text-text-secondary text-sm">{{ setting.description }}</div>
+              <div class="text-text-primary font-medium">Clear All Data</div>
+              <div class="text-text-secondary text-sm">Delete all wallets, settings, and passwords</div>
             </div>
           </div>
-          <div class="text-accent-secondary">{{ setting.action }}</div>
+          <div class="text-red-500 hover:text-red-600 transition-colors">Clear</div>
         </button>
       </div>
 
@@ -130,14 +196,234 @@
         </div>
       </div>
     </div>
+
+    <!-- Clear Data Confirmation Modal -->
+    <div v-if="showClearDataModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Clear All Data</h2>
+          <button
+            @click="showClearDataModal = false"
+            class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <div class="mb-4">
+          <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-2">This action will permanently delete:</p>
+          <ul class="list-disc list-inside text-[var(--qrl-dark)] dark:text-text-secondary mb-4">
+            <li>All wallets and their balances</li>
+            <li>Transaction history</li>
+            <li>Settings and preferences</li>
+            <li>Saved passwords</li>
+          </ul>
+          <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-4">Please enter the following code to confirm:</p>
+          <div class="text-2xl font-bold text-center mb-4 bg-gray-100 dark:bg-gray-800 p-4 rounded-lg font-mono tracking-wider text-gray-900 dark:text-white">
+            {{ generatedCode }}
+          </div>
+          <input
+            ref="confirmationInput"
+            v-model="confirmationCode"
+            type="text"
+            placeholder="Enter 6-digit code"
+            class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+            maxlength="6"
+            @keydown.enter="handleEnterKey"
+          />
+          <div v-if="passwordStore.hasPassword" class="mt-4">
+            <label for="passwordConfirmation" class="block text-sm font-medium text-text-primary mb-1">Enter your password to confirm</label>
+            <input
+              id="passwordConfirmation"
+              v-model="passwordConfirmation"
+              type="password"
+              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+              placeholder="Enter your password"
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-4">
+          <button 
+            @click="showClearDataModal = false" 
+            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            @click="handleClearData" 
+            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="!canClearData"
+          >
+            Clear All Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Password Management Modal -->
+    <div v-if="showPasswordModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Manage Password</h2>
+          <button
+            @click="showPasswordModal = false"
+            class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        
+        <div class="space-y-4">
+          <div v-if="!passwordStore.hasPassword">
+            <label for="newPassword" class="block text-sm font-medium text-text-primary mb-1">New Password</label>
+            <input
+              id="newPassword"
+              v-model="newPassword"
+              type="password"
+              class="w-full px-4 py-2 rounded-lg border border-border-color bg-bg-primary text-text-primary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              placeholder="Enter new password"
+              @keydown.enter="isValidPassword && handlePasswordChange()"
+            />
+            <div class="mt-1 text-sm">
+              <p :class="newPassword.length >= 8 ? 'text-green-500' : 'text-red-500'">
+                • Password must be at least 8 characters
+              </p>
+              <p :class="newPassword === confirmPassword && newPassword.length > 0 ? 'text-green-500' : 'text-red-500'">
+                • Passwords must match
+              </p>
+            </div>
+          </div>
+          <div v-else>
+            <label for="currentPassword" class="block text-sm font-medium text-text-primary mb-1">Current Password</label>
+            <input
+              id="currentPassword"
+              v-model="currentPassword"
+              type="password"
+              class="w-full px-4 py-2 rounded-lg border border-border-color bg-bg-primary text-text-primary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              placeholder="Enter current password"
+              @keydown.enter="isValidPassword && handlePasswordChange()"
+            />
+            <label for="newPassword" class="block text-sm font-medium text-text-primary mb-1 mt-4">New Password</label>
+            <input
+              id="newPassword"
+              v-model="newPassword"
+              type="password"
+              class="w-full px-4 py-2 rounded-lg border border-border-color bg-bg-primary text-text-primary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              placeholder="Enter new password"
+              @keydown.enter="isValidPassword && handlePasswordChange()"
+            />
+            <div class="mt-1 text-sm">
+              <p :class="newPassword.length >= 8 ? 'text-green-500' : 'text-red-500'">
+                • Password must be at least 8 characters
+              </p>
+              <p :class="newPassword === confirmPassword && newPassword.length > 0 ? 'text-green-500' : 'text-red-500'">
+                • Passwords must match
+              </p>
+            </div>
+          </div>
+          
+          <div>
+            <label for="confirmPassword" class="block text-sm font-medium text-text-primary mb-1">Confirm Password</label>
+            <input
+              id="confirmPassword"
+              v-model="confirmPassword"
+              type="password"
+              class="w-full px-4 py-2 rounded-lg border border-border-color bg-bg-primary text-text-primary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              placeholder="Confirm password"
+              @keydown.enter="isValidPassword && handlePasswordChange()"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-4 mt-6">
+          <button
+            @click="showPasswordModal = false"
+            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            @click="handlePasswordChange"
+            class="px-4 py-2 rounded-lg bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] hover:bg-[var(--button-hover-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="!isValidPassword"
+          >
+            {{ passwordStore.hasPassword ? 'Change Password' : 'Set Password' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clear Password Confirmation Modal -->
+    <div v-if="showClearPasswordModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Clear Password</h2>
+          <button
+            @click="showClearPasswordModal = false"
+            class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <div class="mb-4">
+          <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-4">
+            This will remove password protection from your wallet. Anyone with access to your device will be able to access your funds.
+          </p>
+          <div v-if="passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil" class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 rounded-lg">
+            <p class="text-red-600 dark:text-red-400">
+              Account is temporarily locked due to too many failed attempts. Please try again later.
+            </p>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label for="clearPassword" class="block text-sm font-medium text-text-primary mb-1">Enter Current Password</label>
+              <input
+                id="clearPassword"
+                v-model="clearPassword"
+                type="password"
+                class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+                placeholder="Enter your current password"
+              />
+            </div>
+            <div class="flex items-center space-x-3">
+              <input
+                type="checkbox"
+                id="confirmClear"
+                v-model="confirmClear"
+                class="w-4 h-4 text-[var(--qrl-dark)] border-border-color rounded focus:ring-[var(--qrl-dark)]"
+              />
+              <label for="confirmClear" class="text-text-primary">
+                I understand that removing password protection will make my wallet less secure
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-4">
+          <button 
+            @click="showClearPasswordModal = false" 
+            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            @click="handleClearPassword" 
+            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="!canClearPassword"
+          >
+            Clear Password
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode } from 'lucide-vue-next'
+import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
+import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2 } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
+import { usePasswordStore } from '@/stores/password'
+import { useRouter, useRoute } from 'vue-router'
 
 interface SettingSection {
   icon: any
@@ -171,13 +457,81 @@ const settings: SettingSection[] = [
     description: 'Check for wallet updates',
     action: 'Check',
   },
+  {
+    icon: Trash2,
+    title: 'DEBUG',
+    description: 'Reset app to initial state',
+    action: 'Reset',
+  },
 ]
 
 const selectedSetting = ref<string | null>(null)
+const isSecurityExpanded = ref(false)
+const showDebugSettings = ref(false)
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
+const passwordStore = usePasswordStore()
 const selectedTheme = ref<'light' | 'dark' | 'system'>(themeStore.theme)
 const appVersion = ref('0.0.0')
+const showClearDataModal = ref(false)
+const confirmationCode = ref('')
+const generatedCode = ref('')
+const confirmationInput = ref<HTMLInputElement | null>(null)
+const showPasswordModal = ref(false)
+const currentPassword = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const passwordConfirmation = ref('')
+const showClearPasswordModal = ref(false)
+const clearPassword = ref('')
+const confirmClear = ref(false)
+
+const router = useRouter()
+const route = useRoute()
+
+const isValidPassword = computed(() => {
+  console.log('Checking password validity:')
+  console.log('- hasPassword:', passwordStore.hasPassword)
+  console.log('- newPassword length:', newPassword.value.length)
+  console.log('- passwords match:', newPassword.value === confirmPassword.value)
+  
+  if (!passwordStore.hasPassword) {
+    const isValid = newPassword.value.length >= 8 && newPassword.value === confirmPassword.value
+    console.log('- isValid (new password):', isValid)
+    return isValid
+  }
+  const isValid = currentPassword.value && newPassword.value.length >= 8 && newPassword.value === confirmPassword.value
+  console.log('- isValid (change password):', isValid)
+  return isValid
+})
+
+const canClearData = computed(() => {
+  if (confirmationCode.value !== generatedCode.value) return false
+  if (passwordStore.hasPassword) {
+    return passwordStore.validatePassword(passwordConfirmation.value)
+  }
+  return true
+})
+
+const canClearPassword = computed(() => {
+  console.log('Checking clear password conditions:')
+  console.log('- Password state:', passwordStore.passwordState)
+  console.log('- Clear password value:', clearPassword.value)
+  console.log('- Confirmation checked:', confirmClear.value)
+  
+  // Only check if account is locked
+  if (passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil) {
+    return false
+  }
+  
+  // Button is enabled as long as we have a password and confirmation is checked
+  return clearPassword.value.length > 0 && confirmClear.value
+})
+
+// Generate a random 6-digit code
+const generateConfirmationCode = () => {
+  generatedCode.value = Math.floor(100000 + Math.random() * 900000).toString()
+}
 
 onMounted(() => {
   // Initialize theme from store
@@ -185,6 +539,25 @@ onMounted(() => {
   // Load settings
   settingsStore.loadSettings()
   fetchAppVersion()
+  // Add keyboard event listener
+  window.addEventListener('keydown', handleKeydown)
+
+  // Check for setPassword query parameter
+  const urlParams = new URLSearchParams(window.location.search)
+  console.log('URL Search params:', urlParams.toString())
+  console.log('setPassword param:', urlParams.get('setPassword'))
+  
+  if (urlParams.get('setPassword') === 'true') {
+    console.log('Should show password modal')
+    isSecurityExpanded.value = true
+    selectedSetting.value = 'Security'
+    // Show password modal after a short delay
+    setTimeout(() => {
+      console.log('Setting showPasswordModal to true')
+      showPasswordModal.value = true
+      console.log('showPasswordModal is now:', showPasswordModal.value)
+    }, 100)
+  }
 })
 
 // Watch for theme changes from other components
@@ -192,10 +565,82 @@ watch(() => themeStore.theme, (newTheme) => {
   selectedTheme.value = newTheme
 })
 
+// Watch for password state changes
+watch(() => passwordStore.hasPassword, (newValue) => {
+  console.log('Password state changed:', newValue)
+  console.log('Password store state:', passwordStore.passwordState)
+}, { immediate: true })
+
+// Watch for password store state changes
+watch(() => passwordStore.passwordState, (newState) => {
+  console.log('Password store state changed:', newState)
+  console.log('hasPassword:', passwordStore.hasPassword)
+}, { deep: true, immediate: true })
+
+// Add a watcher for showPasswordModal
+watch(showPasswordModal, (newVal) => {
+  console.log('showPasswordModal changed to:', newVal)
+})
+
+// Watch for route changes
+watch(() => route.query, (query) => {
+  console.log('Route query changed:', query)
+  if (query.setPassword === 'true') {
+    console.log('Should show password modal from route change')
+    isSecurityExpanded.value = true
+    selectedSetting.value = 'Security'
+    showPasswordModal.value = true
+  }
+}, { immediate: true })
+
 const handleSettingClick = (title: string) => {
-  selectedSetting.value = title
-  // TODO: Implement actual settings functionality
-  console.log('Selected setting:', title)
+  if (title === 'Security') {
+    isSecurityExpanded.value = !isSecurityExpanded.value
+    selectedSetting.value = isSecurityExpanded.value ? 'Security' : null
+  } else if (title === 'Clear All Data') {
+    // Clear password state first
+    passwordStore.clearPassword()
+    // Clear localStorage
+    localStorage.clear()
+    // Reset settings
+    settingsStore.hasChosenNoPassword = false
+    settingsStore.showColoredWalletIds = false
+    settingsStore.showWalletQrCode = true
+    settingsStore.saveSettings()
+    
+    generateConfirmationCode()
+    showClearDataModal.value = true
+    // Use setTimeout to ensure the modal is rendered before focusing
+    setTimeout(() => {
+      confirmationInput.value?.focus()
+    }, 0)
+  } else if (title === 'DEBUG') {
+    // Reset app to initial state
+    passwordStore.clearPassword()
+    localStorage.clear()
+    settingsStore.hasChosenNoPassword = false
+    settingsStore.showColoredWalletIds = false
+    settingsStore.showWalletQrCode = true
+    settingsStore.saveSettings()
+    
+    // Redirect to home screen which will show the initial setup
+    router.push('/')
+  } else {
+    // TODO: Implement actual settings functionality
+    console.log('Selected setting:', title)
+  }
+}
+
+const handleClearData = () => {
+  if (!canClearData.value) return
+
+  // Close modal and reset form
+  showClearDataModal.value = false
+  confirmationCode.value = ''
+  passwordConfirmation.value = ''
+  
+  // Redirect to home screen which will show the initial setup
+  router.push('/')
 }
 
 const handleThemeChange = () => {
@@ -206,6 +651,128 @@ const handleThemeChange = () => {
 const fetchAppVersion = async () => {
   appVersion.value = await window.App.getAppVersion()
 }
+
+// Add keyboard event handler
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && showPasswordModal.value) {
+    showPasswordModal.value = false
+  }
+}
+
+const handleEnterKey = (e: KeyboardEvent) => {
+  e.preventDefault() // Prevent form submission
+  if (confirmationCode.value === generatedCode.value) {
+    handleClearData()
+  }
+}
+
+const handlePasswordChange = () => {
+  console.log('handlePasswordChange called')
+  console.log('isValidPassword:', isValidPassword.value)
+  console.log('newPassword:', newPassword.value)
+  console.log('hasPassword before change:', passwordStore.hasPassword)
+  console.log('passwordState before change:', passwordStore.passwordState)
+
+  if (!isValidPassword.value) {
+    console.log('Password is not valid')
+    return
+  }
+
+  try {
+    if (!passwordStore.hasPassword) {
+      console.log('Setting initial password')
+      passwordStore.setPassword(newPassword.value)
+      console.log('Password set, updating settings')
+      settingsStore.setNoPasswordChoice(false)
+      console.log('Settings updated')
+    } else {
+      console.log('Changing existing password')
+      if (!passwordStore.validatePassword(currentPassword.value)) {
+        console.log('Current password is incorrect')
+        return
+      }
+      passwordStore.setPassword(newPassword.value)
+    }
+
+    // Reset form and close modal
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+    showPasswordModal.value = false
+    
+    // Force settings to save and reload password state
+    settingsStore.saveSettings()
+    passwordStore.loadPasswordState()
+    
+    console.log('Password change completed successfully')
+    console.log('hasPassword after change:', passwordStore.hasPassword)
+    console.log('passwordState after change:', passwordStore.passwordState)
+
+    // If this was initial setup, redirect back to home
+    if (route.query.isInitialSetup === 'true') {
+      router.push('/')
+    }
+  } catch (error) {
+    console.error('Error in handlePasswordChange:', error)
+  }
+}
+
+const handleClearPassword = () => {
+  console.log('handleClearPassword called')
+  console.log('Password state before clear:', passwordStore.passwordState)
+  console.log('hasPassword before clear:', passwordStore.hasPassword)
+  console.log('Clear password value:', clearPassword.value)
+  console.log('Confirmation checked:', confirmClear.value)
+  console.log('canClearPassword:', canClearPassword.value)
+
+  if (!canClearPassword.value) {
+    console.log('Cannot clear password - conditions not met')
+    return
+  }
+
+  // Validate password only when button is clicked
+  if (!passwordStore.validatePassword(clearPassword.value)) {
+    console.log('Password validation failed')
+    // Show error message
+    alert('Incorrect password. Please try again.')
+    return
+  }
+
+  try {
+    console.log('Clearing password...')
+    // Clear password and force state update
+    passwordStore.clearPassword()
+    // Force reload password state
+    passwordStore.loadPasswordState()
+    
+    console.log('Password state after clear:', passwordStore.passwordState)
+    console.log('hasPassword after clear:', passwordStore.hasPassword)
+    
+    // Update settings
+    settingsStore.setNoPasswordChoice(true)
+    settingsStore.saveSettings()
+    
+    // Reset form and close modal
+    clearPassword.value = ''
+    confirmClear.value = false
+    showClearPasswordModal.value = false
+    
+    // Force UI update by toggling security section
+    isSecurityExpanded.value = false
+    setTimeout(() => {
+      isSecurityExpanded.value = true
+    }, 0)
+    
+    console.log('Password cleared successfully')
+  } catch (error) {
+    console.error('Error clearing password:', error)
+  }
+}
+
+// Clean up event listener
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <style>

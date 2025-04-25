@@ -7,6 +7,7 @@ import SendScreen from '@/screens/SendScreen.vue'
 import HistoryScreen from '@/screens/HistoryScreen.vue'
 import SettingsScreen from '@/screens/SettingsScreen.vue'
 import NewWalletScreen from '@/screens/NewWalletScreen.vue'
+import { usePasswordStore } from '@/stores/password'
 
 const routes = [
   {
@@ -55,4 +56,22 @@ const routes = [
 export const router = createRouter({
   history: createWebHashHistory(),
   routes,
+})
+
+// Add navigation guard
+router.beforeEach((to, from, next) => {
+  const passwordStore = usePasswordStore()
+
+  // If the wallet is locked and trying to access any route other than home
+  if (
+    passwordStore.hasPassword &&
+    passwordStore.isLocked &&
+    to.name !== 'home'
+  ) {
+    // Redirect to home screen
+    next({ name: 'home' })
+  } else {
+    // Allow navigation
+    next()
+  }
 })

@@ -13,7 +13,16 @@
                 @qr-code-click="showQrCodeModal = true"
               />
               <div class="flex flex-col">
-                <h1 class="text-2xl font-bold text-text-primary mb-2">{{ wallet?.name || 'Unnamed Wallet' }}</h1>
+                <div class="flex items-center gap-2">
+                  <h1 class="text-2xl font-bold text-text-primary">{{ wallet?.name || 'Unnamed Wallet' }}</h1>
+                  <button 
+                    @click="() => { newWalletName = wallet?.name || ''; showRenameModal = true; }"
+                    class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 hover:scale-110 transition-all duration-150 focus:outline-none"
+                    title="Rename wallet"
+                  >
+                    <Edit class="w-4 h-4" />
+                  </button>
+                </div>
                 <div class="flex items-center gap-2">
                   <p class="text-text-secondary break-all">{{ wallet?.address }}</p>
                   <button 
@@ -122,6 +131,7 @@
           <label for="wallet-name" class="block text-sm font-medium text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Wallet Name</label>
           <input 
             id="wallet-name" 
+            ref="renameInputRef"
             v-model="newWalletName" 
             type="text" 
             class="w-full bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border"
@@ -163,7 +173,16 @@
           Write it down and store it in a secure location.
         </p>
         <div class="bg-white dark:bg-input-bg p-4 rounded border border-input-border mb-4">
-          <p class="text-[var(--qrl-dark)] dark:text-input-text font-mono text-sm break-all">{{ wallet?.seedPhrase }}</p>
+          <div class="flex items-center justify-between">
+            <p class="text-[var(--qrl-dark)] dark:text-input-text font-mono text-sm break-all">{{ walletDetails?.seedPhrase || wallet?.seedPhrase }}</p>
+            <button 
+              @click="copySeedPhrase" 
+              class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 active:text-text-primary/60 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+              title="Copy to clipboard"
+            >
+              <Copy class="w-4 h-4" />
+            </button>
+          </div>
         </div>
         <div class="flex justify-end space-x-3">
           <button 
@@ -171,12 +190,6 @@
             class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-[var(--qrl-dark)] dark:text-text-primary font-semibold py-2 px-4 rounded border border-border-color"
           >
             Close
-          </button>
-          <button 
-            @click="copySeedPhrase" 
-            class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded"
-          >
-            Copy to Clipboard
           </button>
         </div>
       </div>
@@ -277,7 +290,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted, inject } from 'vue'
+import { ref, onMounted, watch, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Send, History, Edit, Download, Trash2, X, MoreVertical, Copy } from 'lucide-vue-next'
 import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
@@ -286,6 +299,7 @@ import WalletIcon from '@/components/WalletIcon.vue'
 import { useSettingsStore } from '@/stores/settings'
 import QRCode from 'qrcode'
 import ColoredIdentifier from '@/components/ColoredIdentifier.vue'
+import { useWalletStore } from '@/stores/wallet'
 
 interface WalletItem {
   id: string
@@ -309,6 +323,7 @@ interface WalletDetails {
 const route = useRoute()
 const router = useRouter()
 const settingsStore = useSettingsStore()
+const walletStore = useWalletStore()
 const wallet = ref<WalletItem | null>(null)
 const qrCodeSvg = ref('')
 const walletDetails = ref<WalletDetails | null>(null)
@@ -322,9 +337,7 @@ const newWalletName = ref('')
 const confirmDelete = ref(false)
 const message = ref('')
 const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
-
-// Get the parent layout component
-const layout = inject('layout') as any
+const renameInputRef = ref<HTMLInputElement | null>(null)
 
 // Generate QR code for the modal
 const generateQrCode = async (address: string) => {
@@ -362,63 +375,38 @@ const loadWalletDetails = () => {
     return
   }
 
-  // Try to get wallet from layout first
-  if (layout?.wallets) {
-    const foundWallet = layout.wallets.value.find((w: WalletItem) => w.id === walletId)
-    if (foundWallet) {
-      wallet.value = foundWallet
-      walletDetails.value = {
-        id: foundWallet.id,
-        name: foundWallet.name,
-        address: foundWallet.address,
-        balance: foundWallet.balance,
-        seedPhrase: foundWallet.seedPhrase,
-        otsKeysUsed: foundWallet.otsKeysUsed
-      }
-      generateQrCode(foundWallet.address)
-      return
+  console.log('Loading wallet details for ID:', walletId)
+
+  const foundWallet = walletStore.getWallet(walletId)
+  if (foundWallet) {
+    console.log('Found wallet:', foundWallet)
+    wallet.value = foundWallet
+    walletDetails.value = {
+      id: foundWallet.id,
+      name: foundWallet.name,
+      address: foundWallet.address,
+      balance: foundWallet.balance,
+      seedPhrase: foundWallet.seedPhrase,
+      otsKeysUsed: foundWallet.otsKeysUsed
     }
+    console.log('Wallet details loaded:', walletDetails.value)
+    generateQrCode(foundWallet.address)
+    return
   }
 
-  // Fallback to localStorage
-  const savedWallets = localStorage.getItem('qrl-wallets')
-  if (savedWallets) {
-    try {
-      const wallets = JSON.parse(savedWallets)
-      const foundWallet = wallets.find((w: WalletItem) => w.id === walletId)
-      if (foundWallet) {
-        wallet.value = foundWallet
-        walletDetails.value = {
-          id: foundWallet.id,
-          name: foundWallet.name,
-          address: foundWallet.address,
-          balance: foundWallet.balance,
-          seedPhrase: foundWallet.seedPhrase,
-          otsKeysUsed: foundWallet.otsKeysUsed
-        }
-        generateQrCode(foundWallet.address)
-        return
-      }
-    } catch (e) {
-      console.error('Failed to parse saved wallets:', e)
-    }
-  }
-
-  // If wallet not found, redirect to wallets screen
+  console.log('Wallet not found, redirecting to wallets screen')
   router.push('/wallets')
 }
 
-// Watch for changes in the layout's wallets
-watch(() => layout?.wallets, (newWallets) => {
-  if (newWallets) {
-    loadWalletDetails()
-  }
+// Watch for changes in the wallet store
+watch(() => walletStore.wallets, () => {
+  loadWalletDetails()
 }, { immediate: true })
 
 // Update wallet name
 const updateWalletName = (newName: string) => {
-  if (layout?.updateWallet && walletDetails.value) {
-    layout.updateWallet(walletDetails.value.id, { name: newName })
+  if (walletDetails.value) {
+    walletStore.updateWallet(walletDetails.value.id, { name: newName })
     walletDetails.value.name = newName
   }
 }
@@ -474,6 +462,14 @@ watch(() => route.params.walletId, (newWalletId) => {
     loadWalletDetails()
   }
 }, { immediate: true })
+
+// Watch for modal visibility to focus input
+watch(showRenameModal, async (isVisible) => {
+  if (isVisible) {
+    await nextTick()
+    renameInputRef.value?.focus()
+  }
+})
 
 // Check for action parameter in the URL and open the corresponding modal
 const checkForActionParameter = () => {
@@ -535,8 +531,12 @@ const renameWallet = () => {
 }
 
 const copySeedPhrase = () => {
-  if (wallet.value?.seedPhrase) {
-    copyToClipboard(wallet.value.seedPhrase, 'mnemonic')
+  const seedPhrase = walletDetails.value?.seedPhrase || wallet.value?.seedPhrase
+  console.log('Copying seed phrase:', seedPhrase)
+  if (seedPhrase) {
+    copyToClipboard(seedPhrase, 'mnemonic')
+  } else {
+    console.warn('No seed phrase found to copy')
   }
 }
 
