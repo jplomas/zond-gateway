@@ -7,6 +7,7 @@ import SendScreen from '@/screens/SendScreen.vue'
 import HistoryScreen from '@/screens/HistoryScreen.vue'
 import SettingsScreen from '@/screens/SettingsScreen.vue'
 import NewWalletScreen from '@/screens/NewWalletScreen.vue'
+import ImportWalletScreen from '@/screens/ImportWalletScreen.vue'
 import { usePasswordStore } from '@/stores/password'
 
 const routes = [
@@ -48,6 +49,11 @@ const routes = [
         path: 'new-wallet',
         name: 'new-wallet',
         component: NewWalletScreen,
+      },
+      {
+        path: 'import-wallet',
+        name: 'import-wallet',
+        component: ImportWalletScreen,
       },
     ],
   },

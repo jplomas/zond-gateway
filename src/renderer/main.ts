@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import { router } from './router'
-import { waitForQRLLIB } from './utils/qrllib'
+import { initializeQRLLIB } from './utils/qrllib'
 import './globals.css'
 
 const app = createApp(App)
@@ -13,7 +13,8 @@ app.use(router)
 
 // Initialize QRLLIB and mount the app when ready
 async function startup() {
-  waitForQRLLIB(() => {
+  try {
+    await initializeQRLLIB()
     console.log('QRLLIB initialized successfully, mounting app...')
     app.mount('#app')
     // Hide loading indicator and show app content
@@ -21,25 +22,22 @@ async function startup() {
     const loadedElement = document.getElementById('loaded')
     if (loadingElement) loadingElement.style.display = 'none'
     if (loadedElement) loadedElement.style.display = 'block'
-  })
+  } catch (error) {
+    console.error('Failed to initialize QRLLIB:', error)
+    // Show error message to user
+    const appElement = document.getElementById('app')
+    if (appElement) {
+      appElement.innerHTML = `
+        <div class="flex items-center justify-center min-h-screen bg-bg-primary text-text-primary">
+          <div class="text-center p-8">
+            <h1 class="text-2xl font-bold mb-4">Failed to Initialize</h1>
+            <p class="mb-4">Failed to initialize QRLLIB. Please refresh the page.</p>
+            <p class="text-sm text-text-secondary">Error: ${error instanceof Error ? error.message : 'Unknown error'}</p>
+          </div>
+        </div>
+      `
+    }
+  }
 }
 
-startup().catch(error => {
-  console.error('Failed to initialize app:', error)
-  const loadingElement = document.getElementById('loading')
-  if (loadingElement) {
-    loadingElement.innerHTML = `
-      <div class="text-center p-8">
-        <div class="text-red-500 text-xl font-semibold mb-4">Failed to initialize QRL Wallet</div>
-        <p class="text-text-secondary mb-4">${error.message}</p>
-        <p class="text-text-secondary text-sm mb-6">Please check the console for more details.</p>
-        <button 
-          onclick="window.location.reload()" 
-          class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-        >
-          Retry
-        </button>
-      </div>
-    `
-  }
-})
+startup()

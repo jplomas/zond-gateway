@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between mb-1">
       <span class="text-sm text-text-secondary">OTS Keys:</span>
       <span class="text-sm text-text-secondary">
-        {{ otsKeysUsed.filter(used => used > 0).length }}/{{ otsKeysUsed.length }} used
+        {{ otsKeysUsed.filter(used => used).length }}/{{ otsKeysUsed.length }} used
       </span>
     </div>
     <div class="overflow-x-auto pb-1 max-w-full">
@@ -13,8 +13,8 @@
           :key="index"
           class="relative w-2 h-2 rounded-full flex-shrink-0 cursor-pointer"
           :class="{
-            'bg-red-500': used > 0,
-            'bg-gray-300 dark:bg-gray-700': used === 0
+            'bg-[var(--error-color)]': used,
+            'bg-[var(--border-color)] dark:bg-[var(--border-color)]': !used
           }"
           @mouseenter="showTooltip(index, $event)"
           @mouseleave="hideTooltip"
@@ -25,10 +25,10 @@
     <!-- Custom Tooltip -->
     <div 
       v-if="tooltipVisible" 
-      class="fixed z-50 bg-white dark:bg-gray-800 text-text-primary px-2 py-1 rounded text-xs shadow-lg border border-border-color"
+      class="fixed z-[100] bg-bg-primary text-text-primary px-2 py-1 rounded text-xs shadow-lg border border-border-color"
       :style="tooltipStyle"
     >
-      OTS Key {{ tooltipIndex + 1 }}: {{ otsKeysUsed[tooltipIndex] > 0 ? 'used' : 'available' }}
+      OTS Key {{ tooltipIndex + 1 }}: {{ otsKeysUsed[tooltipIndex] ? 'used' : 'available' }}
     </div>
   </div>
 </template>
@@ -38,7 +38,7 @@ import { ref, computed } from 'vue'
 
 // Define props
 const props = defineProps<{
-  otsKeysUsed: number[]
+  otsKeysUsed: boolean[]
 }>()
 
 // Tooltip state

@@ -99,8 +99,8 @@
 
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
-import { onMounted, ref, watch, onUnmounted, provide, computed } from 'vue'
-import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X } from 'lucide-vue-next'
+import { onMounted, ref, watch, provide, computed } from 'vue'
+import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X, Download } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { usePasswordStore } from '@/stores/password'
 import { useWalletStore } from '@/stores/wallet'
@@ -127,6 +127,7 @@ const navItems = computed(() => {
     { icon: Home, label: 'Home', path: '/' },
     { icon: Wallet, label: 'Wallets', path: '/wallets' },
     { icon: PlusCircle, label: 'New Wallet', path: '/new-wallet' },
+    { icon: Download, label: 'Import Wallet', path: '/import-wallet' },
     { icon: Send, label: 'Send', path: '/send' },
     { icon: History, label: 'History', path: '/history' },
     { icon: Settings, label: 'Settings', path: '/settings' }

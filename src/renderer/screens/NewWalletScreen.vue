@@ -114,15 +114,18 @@
   </div>
 
   <!-- Loading Overlay -->
-  <div v-if="isCreating" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
-      <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary mb-4">Generating QRL Wallet</h2>
-      <div class="flex justify-center mb-4">
-        <div class="spinner"></div>
+  <div v-if="isCreating" class="fixed inset-0 z-[100]">
+    <div class="absolute inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary mb-4">Generating QRL Wallet</h2>
+        <div class="flex justify-center mb-4">
+          <div class="spinner"></div>
+        </div>
+        <p class="text-center text-[var(--qrl-dark)] dark:text-text-secondary">
+          This may take some time, especially for higher tree heights...
+        </p>
       </div>
-      <p class="text-center text-text-secondary">
-        This may take some time, especially for higher tree heights...
-      </p>
     </div>
   </div>
 
@@ -365,7 +368,7 @@ select {
   width: 32px;
   height: 32px;
   border: 3px solid #f3f3f3;
-  border-top: 3px solid #3498db;
+  border-top: 3px solid var(--accent-color);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }

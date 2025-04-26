@@ -34,6 +34,7 @@
   "dependencies": {
     "@noble/hashes": "^1.8.0",
     "@theqrl/qrllib-browserify": "^1.0.0",
+    "@theqrl/validate-qrl-address": "^3.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.344.0",

@@ -4,9 +4,10 @@ export interface WalletItem {
   address: string
   balance: number
   seedPhrase?: string
-  otsKeysUsed?: number[]
+  otsKeysUsed?: boolean[] // Array of booleans indicating which OTS keys have been used
   shortAddress?: string
   treeHeight?: number
   hashFunction?: string
   createdAt?: number
+  xmss?: any // QRLLIB XMSS object
 }
