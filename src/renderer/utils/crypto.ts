@@ -97,8 +97,7 @@ export const aes256 = {
     } catch (err) {
       console.error('Encryption error:', err)
       throw new Error(
-        'Failed to encrypt data: ' +
-          (err instanceof Error ? err.message : String(err))
+        'Failed to encrypt data: ' + (err instanceof Error ? err.message : String(err))
       )
     }
   },
@@ -137,8 +136,7 @@ export const aes256 = {
     } catch (err) {
       console.error('Decryption error:', err)
       throw new Error(
-        'Failed to decrypt data: ' +
-          (err instanceof Error ? err.message : String(err))
+        'Failed to decrypt data: ' + (err instanceof Error ? err.message : String(err))
       )
     }
   },

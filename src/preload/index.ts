@@ -1,8 +1,12 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, app } from 'electron'
 
 declare global {
   interface Window {
     App: typeof API
+    electron: {
+      ipcRenderer: typeof ipcRenderer
+      app: typeof app
+    }
   }
 }
 
@@ -16,6 +20,18 @@ contextBridge.exposeInMainWorld('App', API)
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
-contextBridge.exposeInMainWorld('api', {
-  // Add any methods you want to expose to the renderer process here
+contextBridge.exposeInMainWorld('electron', {
+  ipcRenderer: {
+    on: (channel: string, func: (...args: any[]) => void) => {
+      // Deliberately strip event as it includes `sender`
+      ipcRenderer.on(channel, (event, ...args) => func(...args))
+    },
+    send: (channel: string, ...args: any[]) => {
+      ipcRenderer.send(channel, ...args)
+    },
+    invoke: (channel: string, ...args: any[]) => {
+      return ipcRenderer.invoke(channel, ...args)
+    },
+  },
+  app,
 })

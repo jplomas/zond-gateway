@@ -4,12 +4,42 @@ import App from './App.vue'
 import { router } from './router'
 import { initializeQRLLIB } from './utils/qrllib'
 import './globals.css'
+import { useThemeStore } from './stores/theme'
+import type { IpcRendererEvent } from 'electron'
+import type { Router } from 'vue-router'
+
+declare global {
+  interface Window {
+    __router__: Router
+  }
+}
 
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
+
+// Expose router to window for keyboard shortcuts
+window.__router__ = router
+
+// Handle theme toggle from main process
+window.electron.ipcRenderer.on('theme-toggle', () => {
+  console.log('Theme toggle event received')
+  const themeStore = useThemeStore()
+  themeStore.toggleTheme()
+})
+
+// Handle route changes from main process
+window.electron.ipcRenderer.on(
+  'route-change',
+  (_event: IpcRendererEvent, data: { name: string }) => {
+    console.log('Route change event received:', data)
+    if (data?.name) {
+      router.push({ name: data.name })
+    }
+  }
+)
 
 // Initialize QRLLIB and mount the app when ready
 async function startup() {

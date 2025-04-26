@@ -67,8 +67,6 @@ export const useSettingsStore = defineStore('settings', () => {
     localStorage.removeItem('qrl-wallets')
     // Clear settings
     localStorage.removeItem('qrl-settings')
-    // Clear theme
-    localStorage.removeItem('qrl-wallet-theme')
     // Reset store values
     showColoredWalletIds.value = false
     showWalletQrCode.value = true

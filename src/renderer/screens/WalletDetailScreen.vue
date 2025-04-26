@@ -278,28 +278,28 @@
         </div>
       </div>
     </div>
-    
-    <!-- Message -->
-    <Message 
-      :show="showMessage"
-      :message="message"
-      :type="messageType"
-      @close="showMessage = false"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Send, History, Edit, Download, Trash2, X, MoreVertical, Copy } from 'lucide-vue-next'
-import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
-import Message from '@/components/Message.vue'
-import WalletIcon from '@/components/WalletIcon.vue'
 import { useSettingsStore } from '@/stores/settings'
-import QRCode from 'qrcode'
-import ColoredIdentifier from '@/components/ColoredIdentifier.vue'
 import { useWalletStore } from '@/stores/wallet'
+import QRCode from 'qrcode'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import WalletIcon from '@/components/WalletIcon.vue'
+import ColoredIdentifier from '@/components/ColoredIdentifier.vue'
+import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
+import {
+  Edit,
+  Copy,
+  History,
+  MoreVertical,
+  Download,
+  Trash2,
+  Send,
+  X,
+} from 'lucide-vue-next'
 
 interface WalletItem {
   id: string
@@ -307,7 +307,7 @@ interface WalletItem {
   address: string
   balance: number
   seedPhrase?: string
-  otsKeysUsed?: number[]
+  otsKeysUsed?: boolean[]
 }
 
 interface WalletDetails {
@@ -316,7 +316,7 @@ interface WalletDetails {
   address: string
   balance: number
   seedPhrase?: string
-  otsKeysUsed?: number[]
+  otsKeysUsed?: boolean[]
   isEncrypted?: boolean
 }
 
@@ -349,10 +349,10 @@ const generateQrCode = async (address: string) => {
       errorCorrectionLevel: 'H',
       color: {
         dark: '#000000',
-        light: '#ffffff'
-      }
+        light: '#ffffff',
+      },
     })
-    
+
     // Extract the SVG content
     const svgContent = qrCode
       .replace(/<svg[^>]*>/, '') // Remove SVG opening tag
@@ -360,7 +360,7 @@ const generateQrCode = async (address: string) => {
       .replace(/width="[^"]*"/, '') // Remove width attribute
       .replace(/height="[^"]*"/, '') // Remove height attribute
       .replace(/viewBox="[^"]*"/, '') // Remove viewBox attribute
-    
+
     qrCodeSvg.value = svgContent
   } catch (err) {
     console.error('Failed to generate QR code:', err)
@@ -387,7 +387,7 @@ const loadWalletDetails = () => {
       address: foundWallet.address,
       balance: foundWallet.balance,
       seedPhrase: foundWallet.seedPhrase,
-      otsKeysUsed: foundWallet.otsKeysUsed
+      otsKeysUsed: foundWallet.otsKeysUsed,
     }
     console.log('Wallet details loaded:', walletDetails.value)
     generateQrCode(foundWallet.address)
@@ -399,9 +399,13 @@ const loadWalletDetails = () => {
 }
 
 // Watch for changes in the wallet store
-watch(() => walletStore.wallets, () => {
-  loadWalletDetails()
-}, { immediate: true })
+watch(
+  () => walletStore.wallets,
+  () => {
+    loadWalletDetails()
+  },
+  { immediate: true }
+)
 
 // Update wallet name
 const updateWalletName = (newName: string) => {
@@ -414,20 +418,20 @@ const updateWalletName = (newName: string) => {
 // Expose methods to child components
 defineExpose({
   updateWalletName,
-  walletDetails
+  walletDetails,
 })
 
 // Load settings when component mounts
 onMounted(() => {
   // Load settings
   settingsStore.loadSettings()
-  
+
   // Load wallet details
   loadWalletDetails()
-  
+
   // Check if there's an action parameter in the URL
   checkForActionParameter()
-  
+
   // Add click outside listener
   document.addEventListener('click', handleClickOutside)
   // Add keyboard event listener
@@ -435,36 +439,51 @@ onMounted(() => {
 })
 
 // Watch for settings changes
-watch(() => settingsStore.showWalletQrCode, (newValue) => {
-  if (wallet.value?.address && newValue) {
-    generateQrCode(wallet.value.address)
-  }
-}, { immediate: true })
+watch(
+  () => settingsStore.showWalletQrCode,
+  newValue => {
+    if (wallet.value?.address && newValue) {
+      generateQrCode(wallet.value.address)
+    }
+  },
+  { immediate: true }
+)
 
 // Watch for settings changes
-watch(() => settingsStore.showColoredWalletIds, () => {
-  // Force re-render of WalletIcon when colored IDs setting changes
-  if (wallet.value) {
-    wallet.value = { ...wallet.value }
-  }
-}, { immediate: true })
+watch(
+  () => settingsStore.showColoredWalletIds,
+  () => {
+    // Force re-render of WalletIcon when colored IDs setting changes
+    if (wallet.value) {
+      wallet.value = { ...wallet.value }
+    }
+  },
+  { immediate: true }
+)
 
 // Watch for route changes to handle action parameters
-watch(() => route.query.action, (newAction) => {
-  if (newAction) {
-    checkForActionParameter()
+watch(
+  () => route.query.action,
+  newAction => {
+    if (newAction) {
+      checkForActionParameter()
+    }
   }
-})
+)
 
 // Watch for route changes to update wallet data
-watch(() => route.params.walletId, (newWalletId) => {
-  if (newWalletId) {
-    loadWalletDetails()
-  }
-}, { immediate: true })
+watch(
+  () => route.params.walletId,
+  newWalletId => {
+    if (newWalletId) {
+      loadWalletDetails()
+    }
+  },
+  { immediate: true }
+)
 
 // Watch for modal visibility to focus input
-watch(showRenameModal, async (isVisible) => {
+watch(showRenameModal, async isVisible => {
   if (isVisible) {
     await nextTick()
     renameInputRef.value?.focus()
@@ -474,7 +493,7 @@ watch(showRenameModal, async (isVisible) => {
 // Check for action parameter in the URL and open the corresponding modal
 const checkForActionParameter = () => {
   const action = route.query.action as string
-  
+
   if (action === 'rename') {
     showRenameModal.value = true
     // Remove the action parameter from the URL without triggering a navigation
@@ -514,14 +533,16 @@ const renameWallet = () => {
         localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
         // Update the local wallet reference
         wallet.value.name = newWalletName.value.trim()
-        
+
         // Emit event to update parent component (WalletLayout)
-        window.dispatchEvent(new CustomEvent('wallet-updated', {
-          detail: {
-            id: wallet.value.id,
-            name: newWalletName.value.trim()
-          }
-        }))
+        window.dispatchEvent(
+          new CustomEvent('wallet-updated', {
+            detail: {
+              id: wallet.value.id,
+              name: newWalletName.value.trim(),
+            },
+          })
+        )
       } catch (e) {
         console.error('Failed to update wallet name in storage:', e)
       }
@@ -548,23 +569,28 @@ const deleteWallet = () => {
       try {
         const wallets = JSON.parse(savedWallets)
         // Filter out the wallet to be deleted
-        const updatedWallets = wallets.filter((w: WalletItem) => w.id !== wallet.value?.id)
+        const updatedWallets = wallets.filter(
+          (w: WalletItem) => w.id !== wallet.value?.id
+        )
         // Save back to local storage
         localStorage.setItem('qrl-wallets', JSON.stringify(updatedWallets))
       } catch (e) {
         console.error('Failed to update wallets in storage:', e)
       }
     }
-    
+
     showDeleteModal.value = false
     router.push('/wallets')
   }
 }
 
 // Add copy to clipboard function
-const copyToClipboard = async (text: string | undefined, type: 'address' | 'mnemonic') => {
+const copyToClipboard = async (
+  text: string | undefined,
+  type: 'address' | 'mnemonic'
+) => {
   if (!text) return
-  
+
   try {
     await navigator.clipboard.writeText(text)
     message.value = `${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`

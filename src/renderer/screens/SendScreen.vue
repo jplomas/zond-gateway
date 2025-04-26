@@ -88,10 +88,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { Send as SendIcon, ChevronDown } from 'lucide-vue-next'
-import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
 import { useWalletStore } from '@/stores/wallet'
+import { computed, onMounted, ref } from 'vue'
 
 const amount = ref('')
 const address = ref('')
@@ -100,13 +98,15 @@ const walletStore = useWalletStore()
 
 // Computed property to get the selected wallet
 const selectedWallet = computed(() => {
-  return walletStore.wallets.find(wallet => wallet.id === selectedWalletId.value)
+  return walletStore.wallets.find(
+    wallet => wallet.id === selectedWalletId.value
+  )
 })
 
 // Load wallets from store
 onMounted(() => {
   walletStore.loadWallets()
-  
+
   // Select the first wallet by default if available
   if (walletStore.wallets.length > 0) {
     selectedWalletId.value = walletStore.wallets[0].id
@@ -115,7 +115,14 @@ onMounted(() => {
 
 const handleSend = () => {
   // TODO: Implement actual send functionality
-  console.log('Sending', amount.value, 'QRL to', address.value, 'from wallet', selectedWalletId.value)
+  console.log(
+    'Sending',
+    amount.value,
+    'QRL to',
+    address.value,
+    'from wallet',
+    selectedWalletId.value
+  )
 }
 </script>
 

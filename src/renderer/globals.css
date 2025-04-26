@@ -38,7 +38,7 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  
+
   /* QRL Theme Variables - Light Mode */
   --qrl-yellow: #ffa729;
   --qrl-blue: #4aafff;
@@ -66,7 +66,7 @@
   --error-color: #e53e3e;
   --warning-color: #ed8936;
   --info-color: #4299e1;
-  
+
   /* Interactive Elements - Light Mode */
   --input-focus-border: #ffa729;
   --input-focus-ring: rgba(255, 167, 41, 0.25);
@@ -117,7 +117,7 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
-  
+
   /* QRL Theme Variables - Dark Mode */
   --bg-primary: #0b181e;
   --bg-secondary: #1a2a34;
@@ -130,7 +130,7 @@
   --input-text: #ffffff;
   --button-primary-text: #0b181e;
   --button-secondary-text: #0b181e;
-  
+
   /* Interactive Elements - Dark Mode */
   --input-focus-border: #ffa729;
   --input-focus-ring: rgba(255, 167, 41, 0.25);
@@ -207,26 +207,31 @@
     -webkit-app-region: no-drag;
     -webkit-font-smoothing: antialiased;
   }
-  
+
   /* Interactive Elements */
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  
-  input:focus, select:focus, textarea:focus {
+
+  input:focus,
+  select:focus,
+  textarea:focus {
     border-color: var(--input-focus-border);
     box-shadow: 0 0 0 2px var(--input-focus-ring);
   }
-  
+
   button {
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s
+      ease;
   }
-  
+
   a {
     color: var(--link-color);
     transition: color 0.2s ease;
   }
-  
+
   a:hover {
     color: var(--link-hover-color);
   }

@@ -8,8 +8,11 @@ if (!fs.existsSync(publicDir)) {
 }
 
 // Copy QRLLIB file
-const sourceFile = path.join(__dirname, '../node_modules/@theqrl/qrllib-browserify/dist/qrllib.js')
+const sourceFile = path.join(
+  __dirname,
+  '../node_modules/@theqrl/qrllib-browserify/dist/qrllib.js'
+)
 const destFile = path.join(publicDir, 'qrllib.js')
 
 fs.copyFileSync(sourceFile, destFile)
-console.log('QRLLIB file copied to public directory') 
+console.log('QRLLIB file copied to public directory')

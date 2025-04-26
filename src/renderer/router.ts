@@ -69,11 +69,7 @@ router.beforeEach((to, from, next) => {
   const passwordStore = usePasswordStore()
 
   // If the wallet is locked and trying to access any route other than home
-  if (
-    passwordStore.hasPassword &&
-    passwordStore.isLocked &&
-    to.name !== 'home'
-  ) {
+  if (passwordStore.hasPassword && passwordStore.isLocked && to.name !== 'home') {
     // Redirect to home screen
     next({ name: 'home' })
   } else {

@@ -1,7 +1,7 @@
-import { ref, computed } from 'vue'
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex } from '@noble/hashes/utils'
 import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
 
 interface PasswordState {
   hash: string
@@ -72,10 +72,7 @@ export const usePasswordStore = defineStore('password', () => {
     if (!passwordState.value?.lockedUntil) return 0
     if (passwordState.value.lockedUntil === Number.MAX_SAFE_INTEGER) return 0
     const now = Date.now()
-    const remaining = Math.max(
-      0,
-      Math.ceil((passwordState.value.lockedUntil - now) / 1000)
-    )
+    const remaining = Math.max(0, Math.ceil((passwordState.value.lockedUntil - now) / 1000))
     console.log('Remaining time calculation:', {
       lockedUntil: passwordState.value.lockedUntil,
       now,
@@ -90,10 +87,7 @@ export const usePasswordStore = defineStore('password', () => {
       try {
         const parsed = JSON.parse(saved)
         // Check if lock has expired
-        if (
-          typeof parsed.lockedUntil === 'number' &&
-          parsed.lockedUntil <= Date.now()
-        ) {
+        if (typeof parsed.lockedUntil === 'number' && parsed.lockedUntil <= Date.now()) {
           // Reset lock if time has expired
           parsed.lockedUntil = null
           parsed.attempts = 0
@@ -111,10 +105,7 @@ export const usePasswordStore = defineStore('password', () => {
 
   const savePasswordState = () => {
     if (passwordState.value) {
-      localStorage.setItem(
-        PASSWORD_STORAGE_KEY,
-        JSON.stringify(passwordState.value)
-      )
+      localStorage.setItem(PASSWORD_STORAGE_KEY, JSON.stringify(passwordState.value))
     } else {
       localStorage.removeItem(PASSWORD_STORAGE_KEY)
     }

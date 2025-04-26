@@ -1,5 +1,5 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import { resolve } from 'path'
+import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import tsconfigPaths from 'vite-tsconfig-paths'
@@ -44,11 +44,7 @@ export default defineConfig({
       port: 5173,
     },
 
-    plugins: [
-      tsconfigPathsPlugin,
-      tailwindcss(),
-      vue(),
-    ],
+    plugins: [tsconfigPathsPlugin, tailwindcss(), vue()],
 
     root: resolve(__dirname, 'src/renderer'),
 
@@ -64,6 +60,14 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
         },
+      },
+      assetsInclude: ['**/*.mp4'],
+    },
+
+    resolve: {
+      alias: {
+        '@': resolve(__dirname, 'src/renderer'),
+        '@public': resolve(__dirname, 'public'),
       },
     },
   },

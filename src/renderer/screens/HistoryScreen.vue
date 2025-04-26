@@ -35,7 +35,6 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ArrowUpRight, ArrowDownLeft } from 'lucide-vue-next'
 
 interface Transaction {
   hash: string
@@ -51,14 +50,14 @@ const transactions = ref<Transaction[]>([
     type: 'send',
     amount: '10.5',
     status: 'completed',
-    timestamp: '2024-02-20 14:30:00'
+    timestamp: '2024-02-20 14:30:00',
   },
   {
     hash: '0x8765...4321',
     type: 'receive',
     amount: '5.0',
     status: 'completed',
-    timestamp: '2024-02-20 13:15:00'
-  }
+    timestamp: '2024-02-20 13:15:00',
+  },
 ])
 </script> 

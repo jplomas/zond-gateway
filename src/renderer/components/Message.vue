@@ -21,8 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch, onUnmounted } from 'vue'
-import { Check, AlertTriangle, Info, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, Info, X } from 'lucide-vue-next'
+import { computed, onUnmounted, ref, watch } from 'vue'
 
 type MessageType = 'success' | 'error' | 'warning' | 'info'
 
@@ -33,9 +33,7 @@ const props = defineProps<{
   show?: boolean
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<(e: 'close') => void>()
 
 const internalShow = ref(true)
 const duration = props.duration || 2000
@@ -44,7 +42,7 @@ const messageClasses = {
   success: 'bg-[var(--qrl-blue)]',
   error: 'bg-[var(--error-color)]',
   warning: 'bg-yellow-500',
-  info: 'bg-gray-500'
+  info: 'bg-gray-500',
 }
 
 const icon = computed(() => {
@@ -52,7 +50,7 @@ const icon = computed(() => {
     success: Check,
     error: X,
     warning: AlertTriangle,
-    info: Info
+    info: Info,
   }
   return icons[props.type || 'success']
 })
@@ -71,11 +69,15 @@ const resetMessage = () => {
 }
 
 // Watch for show prop changes
-watch(() => props.show, (newValue) => {
-  if (newValue) {
-    resetMessage()
-  }
-}, { immediate: true })
+watch(
+  () => props.show,
+  newValue => {
+    if (newValue) {
+      resetMessage()
+    }
+  },
+  { immediate: true }
+)
 
 onUnmounted(() => {
   if (timeoutId) {

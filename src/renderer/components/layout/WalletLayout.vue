@@ -74,7 +74,7 @@
               <Wallet class="w-4 h-4" />
               <div class="flex-1">
                 <p class="text-text-primary font-medium">{{ wallet.name || 'Unnamed Wallet' }}</p>
-                <p class="text-text-secondary text-sm">{{ shortenAddress(wallet.address, 16) }}</p>
+                <p class="text-text-secondary text-sm">{{ shortenAddress(wallet.address, 20) }}</p>
                 <WalletIcon 
                   :address="wallet.address" 
                   :show-sidebar-identifier="true"

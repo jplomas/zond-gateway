@@ -27,7 +27,7 @@
         </button>
       </div>
       
-      <div v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div 
           v-for="wallet in wallets" 
           :key="wallet.id" 
@@ -113,12 +113,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { Wallet, Send, PlusCircle, MoreVertical, Edit, Download, Trash2 } from 'lucide-vue-next'
-import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
-import { shortenAddress } from '@/helpers/address'
 import { useWalletStore } from '@/stores/wallet'
+import { onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  PlusCircle,
+  Wallet,
+  Send,
+  MoreVertical,
+  Edit,
+  Download,
+  Trash2,
+} from 'lucide-vue-next'
+import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
 
 interface WalletItem {
   id: string
@@ -126,7 +133,7 @@ interface WalletItem {
   address: string
   balance: number
   seedPhrase?: string
-  otsKeysUsed?: number[]
+  otsKeysUsed?: boolean[]
 }
 
 const router = useRouter()
@@ -135,10 +142,22 @@ const showOptionsModal = ref(false)
 const selectedWallet = ref<WalletItem | null>(null)
 const walletStore = useWalletStore()
 
+// Utility function to shorten address
+const shortenAddress = (address: string, length = 20) => {
+  if (!address) return ''
+  const start = address.slice(0, 6)
+  const end = address.slice(-length)
+  return `${start}...${end}`
+}
+
 // Watch for changes in the wallet store
-watch(() => walletStore.wallets, (newWallets) => {
-  wallets.value = newWallets
-}, { immediate: true })
+watch(
+  () => walletStore.wallets,
+  newWallets => {
+    wallets.value = newWallets
+  },
+  { immediate: true }
+)
 
 onMounted(() => {
   // Load wallets from store
@@ -203,6 +222,6 @@ defineExpose({
   addWallet,
   updateWallet,
   deleteWallet,
-  wallets
+  wallets,
 })
 </script> 

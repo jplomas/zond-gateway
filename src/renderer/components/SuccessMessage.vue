@@ -15,8 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { Check } from 'lucide-vue-next'
+import { onMounted, ref } from 'vue'
 
 const props = defineProps<{
   message: string
