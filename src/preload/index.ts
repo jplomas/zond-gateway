@@ -23,8 +23,8 @@ contextBridge.exposeInMainWorld('App', API)
 contextBridge.exposeInMainWorld('electron', {
   ipcRenderer: {
     on: (channel: string, func: (...args: any[]) => void) => {
-      // Deliberately strip event as it includes `sender`
-      ipcRenderer.on(channel, (event, ...args) => func(...args))
+      // Pass through all arguments including event data
+      ipcRenderer.on(channel, (event, ...args) => func(event, ...args))
     },
     send: (channel: string, ...args: any[]) => {
       ipcRenderer.send(channel, ...args)

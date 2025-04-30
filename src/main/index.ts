@@ -1,7 +1,17 @@
-import { app, BrowserWindow, ipcMain, session, Menu, MenuItemConstructorOptions } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  session,
+  Menu,
+  MenuItemConstructorOptions,
+} from 'electron'
 import { join } from 'node:path'
 import { version } from '../../package.json'
-import { registerKeyboardShortcuts, unregisterKeyboardShortcuts } from './keyboard-shortcuts'
+import {
+  registerKeyboardShortcuts,
+  unregisterKeyboardShortcuts,
+} from './keyboard-shortcuts'
 import { setupIpcHandlers } from './ipc'
 
 function createWindow() {
@@ -57,6 +67,16 @@ function createWindow() {
 function createMenu() {
   const isMac = process.platform === 'darwin'
 
+  // Get main window function
+  const getMainWindow = () => {
+    const windows = BrowserWindow.getAllWindows()
+    console.log('Available windows:', windows.length)
+    if (windows.length > 0) {
+      return windows[0]
+    }
+    return null
+  }
+
   const template: MenuItemConstructorOptions[] = [
     ...(isMac
       ? [
@@ -77,15 +97,130 @@ function createMenu() {
         ]
       : []),
     {
+      label: 'File',
+      submenu: [
+        {
+          label: 'New Wallet',
+          accelerator: 'CmdOrCtrl+N',
+          click: () => {
+            console.log('New Wallet menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for new-wallet')
+              mainWindow.webContents.send('route-change', {
+                name: 'new-wallet',
+              })
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        {
+          label: 'Import Wallet',
+          accelerator: 'CmdOrCtrl+I',
+          click: () => {
+            console.log('Import Wallet menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for import-wallet')
+              mainWindow.webContents.send('route-change', {
+                name: 'import-wallet',
+              })
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        { type: 'separator' as const },
+        { role: 'quit' as const },
+      ],
+    },
+    {
       label: 'View',
       submenu: [
         {
           label: 'Toggle Theme',
           accelerator: 'CmdOrCtrl+M',
           click: () => {
-            const mainWindow = BrowserWindow.getAllWindows()[0]
+            console.log('Toggle Theme menu item clicked')
+            const mainWindow = getMainWindow()
             if (mainWindow) {
+              console.log('Sending theme-toggle event')
               mainWindow.webContents.send('theme-toggle')
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        { type: 'separator' as const },
+        ...(process.env.NODE_ENV === 'development'
+          ? [
+              {
+                label: 'Toggle Developer Tools',
+                accelerator: 'CmdOrCtrl+D',
+                click: () => {
+                  const mainWindow = getMainWindow()
+                  if (mainWindow) {
+                    mainWindow.webContents.toggleDevTools()
+                  }
+                },
+              },
+              { type: 'separator' as const },
+            ]
+          : []),
+        {
+          label: 'History',
+          accelerator: 'CmdOrCtrl+H',
+          click: () => {
+            console.log('History menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for history')
+              mainWindow.webContents.send('route-change', { name: 'history' })
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        {
+          label: 'Wallets',
+          accelerator: 'CmdOrCtrl+W',
+          click: () => {
+            console.log('Wallets menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for wallets')
+              mainWindow.webContents.send('route-change', { name: 'wallets' })
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        {
+          label: 'Send',
+          accelerator: 'CmdOrCtrl+T',
+          click: () => {
+            console.log('Send menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for send')
+              mainWindow.webContents.send('route-change', { name: 'send' })
+            } else {
+              console.log('No main window found')
+            }
+          },
+        },
+        {
+          label: 'Settings',
+          accelerator: 'CmdOrCtrl+.',
+          click: () => {
+            console.log('Settings menu item clicked')
+            const mainWindow = getMainWindow()
+            if (mainWindow) {
+              console.log('Sending route-change event for settings')
+              mainWindow.webContents.send('route-change', { name: 'settings' })
+            } else {
+              console.log('No main window found')
             }
           },
         },

@@ -3,7 +3,7 @@ import { BrowserWindow } from 'electron'
 
 import { createWindow } from 'lib/electron-app/factories/windows/create'
 import { ENVIRONMENT } from 'shared/constants'
-import { displayName } from '~/package.json'
+import { displayName } from '../../package.json'
 
 export async function MainWindow() {
   const window = createWindow({
@@ -16,7 +16,9 @@ export async function MainWindow() {
     movable: true,
     resizable: false,
     alwaysOnTop: true,
-    autoHideMenuBar: true,
+    autoHideMenuBar: false,
+    frame: true,
+    titleBarStyle: 'default',
 
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

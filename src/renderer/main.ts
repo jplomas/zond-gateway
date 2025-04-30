@@ -33,10 +33,13 @@ window.electron.ipcRenderer.on('theme-toggle', () => {
 // Handle route changes from main process
 window.electron.ipcRenderer.on(
   'route-change',
-  (_event: IpcRendererEvent, data: { name: string }) => {
+  (event: IpcRendererEvent, data: { name: string }) => {
     console.log('Route change event received:', data)
     if (data?.name) {
-      router.push({ name: data.name })
+      console.log('Pushing route:', data.name)
+      router.push({ name: data.name }).catch(err => {
+        console.error('Failed to push route:', err)
+      })
     }
   }
 )
