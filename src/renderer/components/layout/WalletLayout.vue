@@ -86,6 +86,24 @@
           </div>
         </div>
       </nav>
+
+      <!-- Network Status -->
+      <div class="mt-auto pt-4 border-t border-border-color">
+        <div class="px-4 py-2">
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2">
+              <Network class="w-4 h-4 text-text-secondary" />
+              <NetworkStatus />
+            </div>
+            <span class="text-sm font-medium text-text-primary capitalize">
+              {{ networkStore.networkType }}
+              <span v-if="networkStore.networkType === 'custom'" class="text-xs text-text-secondary block">
+                {{ networkStore.customEndpoint }}
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Main Content -->
@@ -100,18 +118,22 @@
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
 import { onMounted, ref, watch, provide, computed } from 'vue'
-import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X, Download } from 'lucide-vue-next'
+import { Wallet, Send, History, Settings, PlusCircle, Home, Menu, X, Download, Network } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { usePasswordStore } from '@/stores/password'
 import { useWalletStore } from '@/stores/wallet'
+import { useNetworkStore } from '@/stores/network'
 import { shortenAddress } from '@/helpers/address'
+import type { WalletItem } from '@/types/wallet'
 import WalletIcon from '@/components/WalletIcon.vue'
+import NetworkStatus from '@/components/NetworkStatus.vue'
 
 const router = useRouter()
 const route = useRoute()
 const themeStore = useThemeStore()
 const passwordStore = usePasswordStore()
 const walletStore = useWalletStore()
+const networkStore = useNetworkStore()
 
 // Sidebar state
 const sidebarOpen = ref(false)
@@ -158,16 +180,6 @@ watch(() => route.path, () => {
     sidebarOpen.value = false
   }
 })
-
-// Define wallet interface
-interface WalletItem {
-  id: string
-  name: string
-  address: string
-  balance: number
-  seedPhrase?: string
-  otsKeysUsed?: number[]
-}
 
 // Load wallets on mount
 onMounted(() => {

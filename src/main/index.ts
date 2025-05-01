@@ -31,7 +31,7 @@ function createWindow() {
            object-src 'none';
            form-action 'none';
            base-uri 'none';
-           connect-src 'self' data: blob:;
+           connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org;
            worker-src 'self' blob:;
            frame-src 'none';
            frame-ancestors 'none'`,

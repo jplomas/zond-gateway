@@ -17,14 +17,6 @@
 
     <!-- Content Container with backdrop blur -->
     <div class="relative z-10 bg-white/80 dark:bg-black/10 backdrop-blur-sm rounded-xl p-8 max-w-md w-full">
-      <!-- Debug Button -->
-      <button
-        @click="clearState"
-        class="fixed top-4 right-4 p-2 text-sm text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 z-20"
-      >
-        Debug: Clear State
-      </button>
-
       <div v-if="showWelcomeMessage" class="space-y-6">
         <div class="text-center">
           <h1 class="text-3xl font-bold text-text-primary mb-4">Welcome to XMSSential</h1>
@@ -310,11 +302,6 @@ const formatTime = (seconds: number): string => {
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
-}
-
-const clearState = () => {
-  localStorage.clear()
-  window.location.reload()
 }
 
 // Load wallets from localStorage

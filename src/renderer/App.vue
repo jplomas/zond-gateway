@@ -7,6 +7,7 @@
   </div>
 
   <div id="loaded" class="hidden">
+    <ToastContainer />
     <router-view />
   </div>
 </template>
@@ -14,6 +15,7 @@
 <script setup lang="ts">
 import { useThemeStore } from '@/stores/theme'
 import { onMounted } from 'vue'
+import ToastContainer from '@/components/ToastContainer.vue'
 
 const themeStore = useThemeStore()
 

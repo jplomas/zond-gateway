@@ -6,11 +6,14 @@ export type NetworkType = 'mainnet' | 'testnet' | 'custom'
 interface NetworkState {
   type: NetworkType
   endpoint: string
+  isDebugMode?: boolean
 }
 
 export const useNetworkStore = defineStore('network', () => {
   const networkType = ref<NetworkType>('mainnet')
   const customEndpoint = ref('127.0.0.1')
+  const isDebugMode = ref(false)
+  const debugApiUrl = ref('https://fake-api.example.com') // This will be replaced by the real fake API when needed
 
   // Load network settings from localStorage
   const loadNetworkSettings = () => {
@@ -20,11 +23,13 @@ export const useNetworkStore = defineStore('network', () => {
         const settings = JSON.parse(savedSettings) as NetworkState
         networkType.value = settings.type
         customEndpoint.value = settings.endpoint
+        isDebugMode.value = settings.isDebugMode ?? false
       } catch (e) {
         console.error('Failed to parse saved network settings:', e)
         // Reset to defaults if parsing fails
         networkType.value = 'mainnet'
         customEndpoint.value = '127.0.0.1'
+        isDebugMode.value = false
       }
     }
   }
@@ -36,6 +41,7 @@ export const useNetworkStore = defineStore('network', () => {
       JSON.stringify({
         type: networkType.value,
         endpoint: customEndpoint.value,
+        isDebugMode: isDebugMode.value,
       })
     )
   }
@@ -50,6 +56,21 @@ export const useNetworkStore = defineStore('network', () => {
   const setCustomEndpoint = (endpoint: string) => {
     customEndpoint.value = endpoint
     saveNetworkSettings()
+  }
+
+  // Toggle debug mode
+  const toggleDebugMode = () => {
+    isDebugMode.value = !isDebugMode.value
+    console.log(`🐛 Debug mode ${isDebugMode.value ? 'enabled' : 'disabled'}`)
+    saveNetworkSettings()
+  }
+
+  // Get current API URL based on network type and debug mode
+  const getApiUrl = () => {
+    if (isDebugMode.value) {
+      return debugApiUrl.value
+    }
+    return import.meta.env.VITE_API_URL
   }
 
   // Get current endpoint based on network type
@@ -72,10 +93,13 @@ export const useNetworkStore = defineStore('network', () => {
   return {
     networkType,
     customEndpoint,
+    isDebugMode,
     loadNetworkSettings,
     saveNetworkSettings,
     setNetworkType,
     setCustomEndpoint,
     getCurrentEndpoint,
+    toggleDebugMode,
+    getApiUrl,
   }
 })

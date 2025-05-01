@@ -104,6 +104,68 @@
           </div>
         </div>
 
+        <!-- Debug Settings (Development Only) -->
+        <div v-if="isDev" class="mb-8">
+          <button
+            @click="isDebugExpanded = !isDebugExpanded"
+            class="w-full flex items-center justify-between mb-4"
+          >
+            <h2 class="text-xl font-semibold">Debug Settings</h2>
+            <ChevronDown 
+              class="w-5 h-5 text-accent-secondary transition-transform duration-200"
+              :class="{ 'rotate-180': isDebugExpanded }"
+            />
+          </button>
+          
+          <div v-if="isDebugExpanded" class="space-y-4">
+            <!-- Debug Mode Toggle -->
+            <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color mb-4">
+              <div class="flex items-center gap-4">
+                <div class="p-2 bg-amber-500/20 rounded-lg">
+                  <Bug class="w-5 h-5 text-amber-500" />
+                </div>
+                <div class="text-left">
+                  <div class="text-text-primary font-medium">Debug Mode</div>
+                  <div class="text-text-secondary text-sm">Toggle API debug mode for testing</div>
+                </div>
+              </div>
+              <button
+                @click="networkStore.toggleDebugMode"
+                class="p-2 text-sm rounded-lg border border-amber-500 hover:bg-amber-500/10 transition-colors"
+                :class="[
+                  networkStore.isDebugMode 
+                    ? 'text-amber-500 bg-amber-500/10' 
+                    : 'text-amber-500'
+                ]"
+              >
+                <span class="flex items-center gap-1">
+                  <Bug class="w-4 h-4" />
+                  {{ networkStore.isDebugMode ? 'Debug Mode: ON' : 'Debug Mode: OFF' }}
+                </span>
+              </button>
+            </div>
+            
+            <!-- Clear State Button -->
+            <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color">
+              <div class="flex items-center gap-4">
+                <div class="p-2 bg-red-500/20 rounded-lg">
+                  <Trash2 class="w-5 h-5 text-red-500" />
+                </div>
+                <div class="text-left">
+                  <div class="text-text-primary font-medium">Clear Application State</div>
+                  <div class="text-text-secondary text-sm">Reset the application to its initial state</div>
+                </div>
+              </div>
+              <button
+                @click="clearState"
+                class="p-2 text-sm text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 border border-red-500 rounded-lg hover:bg-red-500/10"
+              >
+                Clear State
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div v-for="setting in settings" :key="setting.title">
           <button
             v-if="setting.title !== 'DEBUG' || showDebugSettings"
@@ -487,7 +549,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2 } from 'lucide-vue-next'
+import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { usePasswordStore } from '@/stores/password'
@@ -556,6 +618,7 @@ const showClearPasswordModal = ref(false)
 const clearPassword = ref('')
 const confirmClear = ref(false)
 const isNetworkExpanded = ref(false)
+const isDebugExpanded = ref(false)
 
 const router = useRouter()
 const route = useRoute()
@@ -603,6 +666,8 @@ const canClearPassword = computed(() => {
 const generateConfirmationCode = () => {
   generatedCode.value = Math.floor(100000 + Math.random() * 900000).toString()
 }
+
+const isDev = computed(() => import.meta.env.DEV)
 
 onMounted(() => {
   // Initialize theme from store
@@ -682,6 +747,12 @@ const handleSettingClick = (title: string) => {
     settingsStore.showWalletQrCode = true
     settingsStore.saveSettings()
     
+    // Reset network settings
+    networkStore.setNetworkType('mainnet')
+    networkStore.setCustomEndpoint('127.0.0.1')
+    networkStore.isDebugMode = false
+    networkStore.saveNetworkSettings()
+    
     generateConfirmationCode()
     showClearDataModal.value = true
     // Use setTimeout to ensure the modal is rendered before focusing
@@ -707,6 +778,24 @@ const handleSettingClick = (title: string) => {
 
 const handleClearData = () => {
   if (!canClearData.value) return
+
+  // Clear password state first
+  passwordStore.clearPassword()
+  
+  // Clear localStorage
+  localStorage.clear()
+  
+  // Reset settings
+  settingsStore.hasChosenNoPassword = false
+  settingsStore.showColoredWalletIds = false
+  settingsStore.showWalletQrCode = true
+  settingsStore.saveSettings()
+  
+  // Reset network settings
+  networkStore.setNetworkType('mainnet')
+  networkStore.setCustomEndpoint('127.0.0.1')
+  networkStore.isDebugMode = false
+  networkStore.saveNetworkSettings()
 
   // Close modal and reset form
   showClearDataModal.value = false
@@ -841,6 +930,30 @@ const handleClearPassword = () => {
   } catch (error) {
     console.error('Error clearing password:', error)
   }
+}
+
+// Add clearState function
+const clearState = () => {
+  // Clear all localStorage items
+  localStorage.clear()
+  
+  // Reset network store state
+  networkStore.setNetworkType('mainnet')
+  networkStore.setCustomEndpoint('127.0.0.1')
+  networkStore.isDebugMode = false
+  networkStore.saveNetworkSettings()
+  
+  // Reset settings
+  settingsStore.hasChosenNoPassword = false
+  settingsStore.showColoredWalletIds = false
+  settingsStore.showWalletQrCode = true
+  settingsStore.saveSettings()
+  
+  // Clear password state
+  passwordStore.clearPassword()
+  
+  // Reload the page
+  window.location.reload()
 }
 
 // Clean up event listener
