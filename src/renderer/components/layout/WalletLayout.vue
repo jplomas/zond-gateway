@@ -3,7 +3,12 @@
     <!-- Mobile Menu Button - Moved to bottom left -->
     <button 
       @click="toggleSidebar" 
-      class="lg:hidden fixed bottom-6 left-6 z-50 p-3 rounded-full bg-bg-primary text-text-primary hover:bg-[var(--nav-hover-bg)] shadow-lg border border-border-color"
+      class="lg:hidden fixed bottom-6 left-6 z-[60] p-3 rounded-full text-text-primary shadow-lg border border-border-color"
+      :class="[
+        sidebarOpen 
+          ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]' 
+          : 'bg-[var(--bg-secondary)] text-[var(--text-primary)]'
+      ]"
     >
       <Menu v-if="!sidebarOpen" class="w-6 h-6" />
       <X v-else class="w-6 h-6" />
@@ -12,13 +17,13 @@
     <!-- Sidebar Overlay (for mobile) -->
     <div 
       v-if="sidebarOpen" 
-      class="lg:hidden fixed inset-0 bg-black/50 z-40"
+      class="lg:hidden fixed inset-0 bg-black/50 z-[45]"
       @click="sidebarOpen = false"
     ></div>
 
     <!-- Sidebar -->
     <div 
-      class="fixed lg:static w-64 bg-bg-secondary p-4 border-r border-border-color h-full z-40 transition-transform duration-300 ease-in-out shadow-lg"
+      class="fixed lg:static w-64 bg-bg-secondary p-4 border-r border-border-color h-full z-[50] transition-transform duration-300 ease-in-out shadow-lg transform"
       :class="[
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       ]"
@@ -161,6 +166,7 @@ const wallets = computed(() => walletStore.wallets)
 
 // Toggle sidebar
 const toggleSidebar = () => {
+  console.log('Toggling sidebar, current state:', sidebarOpen.value)
   sidebarOpen.value = !sidebarOpen.value
 }
 
@@ -200,14 +206,13 @@ provide('layout', {
 </script>
 
 <style scoped>
-@media (max-width: 719px) {
-  .sidebar-open {
-    transform: translateX(0);
+@media (max-width: 1023px) {
+  .fixed.w-64 {
+    transform: translateX(-100%);
   }
   
-  /* Add padding to the top of the sidebar to avoid hamburger overlap */
-  .fixed.w-64 nav {
-    padding-top: 1rem;
+  .fixed.w-64.translate-x-0 {
+    transform: translateX(0);
   }
 }
 
@@ -215,7 +220,7 @@ provide('layout', {
 .fixed.w-64 {
   background-color: var(--bg-secondary);
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
-  transition: background-color 0.3s ease, transform 0.3s ease-in-out;
+  transition: transform 0.3s ease-in-out;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -233,7 +238,7 @@ provide('layout', {
     transform: translateX(-100%);
   }
   
-  .fixed.w-64.sidebar-open {
+  .fixed.w-64.translate-x-0 {
     transform: translateX(0);
   }
 }

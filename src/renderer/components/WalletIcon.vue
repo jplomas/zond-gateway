@@ -3,8 +3,8 @@
     <!-- QR Code Section (only shown when QR code is enabled) -->
     <div v-if="showQrCodeProp" class="flex-shrink-0">
       <svg 
-        :width="size * 1.4" 
-        :height="size * 1.4" 
+        :width="size * 1.88" 
+        :height="size * 1.88" 
         viewBox="0 0 33.6 33.6" 
         class="rounded-lg border border-border-color cursor-pointer hover:opacity-90 transition-opacity"
         @click="$emit('qr-code-click')"
