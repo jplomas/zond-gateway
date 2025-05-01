@@ -123,9 +123,11 @@
               <div class="flex items-center gap-2">
                 <div class="text-accent-secondary">{{ setting.action }}</div>
                 <ChevronDown 
-                  v-if="setting.title === 'Security'"
+                  v-if="setting.title === 'Security' || setting.title === 'Network Settings'"
                   class="w-4 h-4 text-accent-secondary transition-transform duration-200"
-                  :class="{ 'rotate-180': isSecurityExpanded }"
+                  :class="{ 
+                    'rotate-180': setting.title === 'Security' ? isSecurityExpanded : isNetworkExpanded 
+                  }"
                 />
               </div>
             </div>
@@ -166,6 +168,72 @@
                   >
                     Clear Password
                   </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="isNetworkExpanded && setting.title === 'Network Settings'" class="mt-4 space-y-6">
+              <div class="flex flex-col gap-4 pl-12">
+                <div class="flex items-center gap-4">
+                  <div class="p-2 bg-accent-color/50 rounded-lg">
+                    <Network class="w-4 h-4 text-button-primary-text" />
+                  </div>
+                  <div class="text-left">
+                    <div class="text-text-primary font-medium text-sm">Network Connection</div>
+                    <div class="text-text-secondary text-xs">Choose your preferred network</div>
+                  </div>
+                </div>
+
+                <div class="space-y-4 pl-14" @click.stop>
+                  <div class="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      id="mainnet"
+                      name="network"
+                      value="mainnet"
+                      :checked="networkStore.networkType === 'mainnet'"
+                      @change="networkStore.setNetworkType('mainnet')"
+                      @click.stop
+                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
+                    />
+                    <label for="mainnet" class="text-sm font-medium text-text-primary" @click.stop>Mainnet</label>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      id="testnet"
+                      name="network"
+                      value="testnet"
+                      :checked="networkStore.networkType === 'testnet'"
+                      @change="networkStore.setNetworkType('testnet')"
+                      @click.stop
+                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
+                    />
+                    <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      id="custom"
+                      name="network"
+                      value="custom"
+                      :checked="networkStore.networkType === 'custom'"
+                      @change="networkStore.setNetworkType('custom')"
+                      @click.stop
+                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
+                    />
+                    <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
+                  </div>
+                  <div v-if="networkStore.networkType === 'custom'" class="mt-4" @click.stop>
+                    <input
+                      type="text"
+                      placeholder="127.0.0.1"
+                      :value="networkStore.customEndpoint"
+                      @input="networkStore.setCustomEndpoint(($event.target as HTMLInputElement).value)"
+                      @click.stop
+                      class="w-full px-3 py-2 border border-border-color rounded-md bg-background text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -423,6 +491,7 @@ import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2 }
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { usePasswordStore } from '@/stores/password'
+import { useNetworkStore } from '@/stores/network'
 import { useRouter, useRoute } from 'vue-router'
 
 interface SettingSection {
@@ -471,6 +540,7 @@ const showDebugSettings = ref(false)
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
 const passwordStore = usePasswordStore()
+const networkStore = useNetworkStore()
 const selectedTheme = ref<'light' | 'dark' | 'system'>(themeStore.theme)
 const appVersion = ref('0.0.0')
 const showClearDataModal = ref(false)
@@ -485,6 +555,7 @@ const passwordConfirmation = ref('')
 const showClearPasswordModal = ref(false)
 const clearPassword = ref('')
 const confirmClear = ref(false)
+const isNetworkExpanded = ref(false)
 
 const router = useRouter()
 const route = useRoute()
@@ -597,6 +668,9 @@ const handleSettingClick = (title: string) => {
   if (title === 'Security') {
     isSecurityExpanded.value = !isSecurityExpanded.value
     selectedSetting.value = isSecurityExpanded.value ? 'Security' : null
+  } else if (title === 'Network Settings') {
+    isNetworkExpanded.value = !isNetworkExpanded.value
+    selectedSetting.value = isNetworkExpanded.value ? 'Network Settings' : null
   } else if (title === 'Clear All Data') {
     // Clear password state first
     passwordStore.clearPassword()
