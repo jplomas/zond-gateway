@@ -10,4 +10,5 @@ export interface WalletItem {
   hashFunction?: string
   createdAt?: number
   xmss?: any // QRLLIB XMSS object
+  lastBalanceUpdate?: number
 }

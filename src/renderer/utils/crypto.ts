@@ -43,8 +43,7 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
   } catch (err) {
     console.error('Base64 conversion error:', err)
     throw new Error(
-      'Failed to convert base64 to ArrayBuffer: ' +
-        (err instanceof Error ? err.message : String(err))
+      `Failed to convert base64 to ArrayBuffer: ${err instanceof Error ? err.message : String(err)}`
     )
   }
 }
@@ -97,7 +96,7 @@ export const aes256 = {
     } catch (err) {
       console.error('Encryption error:', err)
       throw new Error(
-        'Failed to encrypt data: ' + (err instanceof Error ? err.message : String(err))
+        `Failed to encrypt data: ${err instanceof Error ? err.message : String(err)}`
       )
     }
   },
@@ -136,8 +135,17 @@ export const aes256 = {
     } catch (err) {
       console.error('Decryption error:', err)
       throw new Error(
-        'Failed to decrypt data: ' + (err instanceof Error ? err.message : String(err))
+        `Failed to decrypt data: ${err instanceof Error ? err.message : String(err)}`
       )
     }
   },
+}
+
+// Utility: Convert decimal to 8-bit binary array (LSB first)
+export function decimalToBinary(decimal: number): number[] {
+  const bin = []
+  for (let i = 0; i < 8; i++) {
+    bin.push((decimal >> i) & 1)
+  }
+  return bin
 }

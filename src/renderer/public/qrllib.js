@@ -14059,7 +14059,7 @@ module.exports = function xor (a, b) {
  * @author   Feross Aboukhadijeh <https://feross.org>
  * @license  MIT
  */
-/* eslint-disable no-proto */
+ 
 
 'use strict'
 
@@ -14377,7 +14377,7 @@ function checked (length) {
 }
 
 function SlowBuffer (length) {
-  if (+length != length) { // eslint-disable-line eqeqeq
+  if (+length != length) {  
     length = 0
   }
   return Buffer.alloc(+length)
@@ -15828,7 +15828,7 @@ function isInstance (obj, type) {
 }
 function numberIsNaN (obj) {
   // For IE11 support
-  return obj !== obj // eslint-disable-line no-self-compare
+  return obj !== obj  
 }
 
 }).call(this)}).call(this,require("buffer").Buffer)
@@ -15986,7 +15986,7 @@ function ECDH (curve) {
       name: curve
     }
   }
-  this.curve = new elliptic.ec(this.curveType.name) // eslint-disable-line new-cap
+  this.curve = new elliptic.ec(this.curveType.name)  
   this.keys = void 0
 }
 
@@ -21514,7 +21514,7 @@ function _addListener(target, type, listener, prepend) {
     if (m > 0 && existing.length > m && !existing.warned) {
       existing.warned = true;
       // No error code for this since it is a Warning
-      // eslint-disable-next-line no-restricted-syntax
+       
       var w = new Error('Possible EventEmitter memory leak detected. ' +
                           existing.length + ' ' + String(type) + ' listeners ' +
                           'added. Use emitter.setMaxListeners() to ' +
@@ -21807,7 +21807,7 @@ function eventTargetAgnosticAddListener(emitter, name, listener, flags) {
 var Buffer = require('safe-buffer').Buffer
 var MD5 = require('md5.js')
 
-/* eslint-disable camelcase */
+ 
 function EVP_BytesToKey (password, salt, keyBits, ivLen) {
   if (!Buffer.isBuffer(password)) password = Buffer.from(password, 'binary')
   if (salt) {
@@ -25490,7 +25490,7 @@ var kBufferMaxLength = safeBuffer.kMaxLength
 var crypto = global.crypto || global.msCrypto
 var kMaxUint32 = Math.pow(2, 32) - 1
 function assertOffset (offset, length) {
-  if (typeof offset !== 'number' || offset !== offset) { // eslint-disable-line no-self-compare
+  if (typeof offset !== 'number' || offset !== offset) {  
     throw new TypeError('offset must be a number')
   }
 
@@ -25504,7 +25504,7 @@ function assertOffset (offset, length) {
 }
 
 function assertSize (size, offset, length) {
-  if (typeof size !== 'number' || size !== size) { // eslint-disable-line no-self-compare
+  if (typeof size !== 'number' || size !== size) {  
     throw new TypeError('size must be a number')
   }
 

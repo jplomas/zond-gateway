@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed top-4 right-4 z-50 flex flex-col gap-2 min-w-[300px] max-w-[500px]">
+  <div class="fixed top-4 right-4 z-[99999] flex flex-col gap-2 min-w-[300px] max-w-[500px]">
     <Message
       v-for="msg in toastStore.messages"
       :key="msg.id"

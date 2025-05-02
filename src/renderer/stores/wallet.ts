@@ -37,6 +37,9 @@ export const useWalletStore = defineStore('wallet', {
     },
 
     addWallet(wallet: WalletItem) {
+      if (!('lastBalanceUpdate' in wallet)) {
+        wallet.lastBalanceUpdate = 0
+      }
       this.wallets.push(wallet)
       this.saveWallets()
     },
@@ -45,6 +48,9 @@ export const useWalletStore = defineStore('wallet', {
       const index = this.wallets.findIndex(w => w.id === id)
       if (index !== -1) {
         this.wallets[index] = { ...this.wallets[index], ...updates }
+        if ('balance' in updates) {
+          this.wallets[index].lastBalanceUpdate = Date.now()
+        }
         this.saveWallets()
       }
     },
@@ -107,14 +113,17 @@ export const useWalletStore = defineStore('wallet', {
           if (typeof qrllibError === 'string') {
             errorMessage = qrllibError
           } else if (window.QRLLIB?.getErrorMessage) {
-            errorMessage = window.QRLLIB.getErrorMessage(qrllibError) || 'Unknown error'
+            errorMessage =
+              window.QRLLIB.getErrorMessage(qrllibError) || 'Unknown error'
           }
           throw new Error(`QRLLIB error: ${errorMessage}`)
         }
 
         // Verify the XMSS object was created successfully
         if (!xmss) {
-          throw new Error('Failed to create XMSS object - returned null/undefined')
+          throw new Error(
+            'Failed to create XMSS object - returned null/undefined'
+          )
         }
 
         // Verify we can get the address and mnemonic
@@ -163,8 +172,13 @@ export const useWalletStore = defineStore('wallet', {
         } else {
           // For mnemonic, ensure all words contain only letters
           const words = normalizedInput.split(' ')
-          if (words.length !== 34 || !words.every(word => /^[a-zA-Z]+$/.test(word))) {
-            throw new Error('Invalid mnemonic: must be 34 words containing only letters')
+          if (
+            words.length !== 34 ||
+            !words.every(word => /^[a-zA-Z]+$/.test(word))
+          ) {
+            throw new Error(
+              'Invalid mnemonic: must be 34 words containing only letters'
+            )
           }
           cleanedSeed = normalizedInput.toLowerCase()
         }
@@ -195,7 +209,10 @@ export const useWalletStore = defineStore('wallet', {
           address,
           balance: 0,
           seedPhrase: cleanedSeed,
-          otsKeysUsed: Array.from({ length: totalOtsKeys }, (_, i) => i < currentOtsKeyIndex),
+          otsKeysUsed: Array.from(
+            { length: totalOtsKeys },
+            (_, i) => i < currentOtsKeyIndex
+          ),
           xmss, // Store the XMSS object
         }
 
@@ -207,6 +224,16 @@ export const useWalletStore = defineStore('wallet', {
         console.error('Error importing wallet:', error)
         throw error
       }
+    },
+
+    shouldUpdateBalance(id: string, force = false) {
+      const wallet = this.wallets.find(w => w.id === id)
+      if (!wallet) return true
+      if (force) return true
+      return (
+        !wallet.lastBalanceUpdate ||
+        Date.now() - wallet.lastBalanceUpdate > 10 * 60 * 1000
+      )
     },
   },
 })

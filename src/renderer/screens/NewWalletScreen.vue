@@ -104,98 +104,90 @@
       </div>
     </div>
 
-    <!-- Message -->
-    <Message 
-      :show="showMessage"
-      :message="message"
-      :type="messageType"
-      @close="showMessage = false"
-    />
-  </div>
-
-  <!-- Loading Overlay -->
-  <div v-if="isCreating" class="fixed inset-0 z-[100]">
-    <div class="absolute inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm"></div>
-    <div class="absolute inset-0 flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
-      <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary mb-4">Generating QRL Wallet</h2>
-      <div class="flex justify-center mb-4">
-        <div class="spinner"></div>
-      </div>
-        <p class="text-center text-[var(--qrl-dark)] dark:text-text-secondary">
-        This may take some time, especially for higher tree heights...
-      </p>
+    <!-- Loading Overlay -->
+    <div v-if="isCreating" class="fixed inset-0 z-[100]">
+      <div class="absolute inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm"></div>
+      <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary mb-4">Generating QRL Wallet</h2>
+        <div class="flex justify-center mb-4">
+          <div class="spinner"></div>
+        </div>
+          <p class="text-center text-[var(--qrl-dark)] dark:text-text-secondary">
+          This may take some time, especially for higher tree heights...
+        </p>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- Full-page Modal for Wallet Details -->
-  <div v-if="walletCreated" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-    <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-2xl w-full shadow-xl">
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Wallet Created Successfully!</h2>
-        <button 
-          @click="closeModal" 
-          class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
-        >
-          <X class="w-5 h-5" />
-        </button>
-      </div>
-      
-      <div class="space-y-6">
-        <div class="p-4 bg-gray-50 dark:bg-bg-secondary rounded-lg border border-border-color">
-          <h3 class="text-lg font-medium text-[var(--qrl-dark)] dark:text-text-primary mb-4">Your New QRL Wallet</h3>
-          
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Address</label>
-              <div class="flex items-center gap-2">
-                <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ walletAddress }}</code>
-                <button 
-                  @click="copyToClipboard(walletAddress, 'address')"
-                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
-                  title="Copy to clipboard"
-                >
-                  <Copy class="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Seed Phrase</label>
-              <div class="flex items-center gap-2">
-                <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ seedPhrase }}</code>
-                <button 
-                  @click="copyToClipboard(seedPhrase, 'mnemonic')"
-                  class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
-                  title="Copy to clipboard"
-                >
-                  <Copy class="w-5 h-5" />
-                </button>
-              </div>
-              <p class="mt-2 text-sm text-[var(--error-color)]">
-                <AlertTriangle class="w-4 h-4 inline mr-1" />
-                Save this seed phrase securely. You will need it to recover your wallet.
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="flex justify-end gap-3">
-          <button
-            @click="closeModal"
-            class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-[var(--qrl-dark)] dark:text-text-primary rounded-lg px-4 py-2 flex items-center gap-2 font-medium border border-border-color transition-colors"
+    <!-- Full-page Modal for Wallet Details -->
+    <div v-if="walletCreated" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-2xl w-full shadow-xl">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Wallet Created Successfully!</h2>
+          <button 
+            @click="closeModal" 
+            class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
           >
             <X class="w-5 h-5" />
-            Close
           </button>
-          <button
-            @click="goToWallet"
-            class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] transition-colors"
-          >
-            <Wallet class="w-5 h-5" />
-            Go to Wallet
-          </button>
+        </div>
+        
+        <div class="space-y-6">
+          <div class="p-4 bg-gray-50 dark:bg-bg-secondary rounded-lg border border-border-color">
+            <h3 class="text-lg font-medium text-[var(--qrl-dark)] dark:text-text-primary mb-4">Your New QRL Wallet</h3>
+            
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Address</label>
+                <div class="flex items-center gap-2">
+                  <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ walletAddress }}</code>
+                  <button 
+                    @click="copyToClipboard(walletAddress, 'address')"
+                    class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+                    title="Copy to clipboard"
+                  >
+                    <Copy class="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-[var(--qrl-dark)] dark:text-text-secondary mb-2">Seed Phrase</label>
+                <div class="flex items-center gap-2">
+                  <code class="flex-1 bg-white dark:bg-input-bg text-[var(--qrl-dark)] dark:text-input-text rounded px-3 py-2 font-mono text-sm break-all border border-input-border">{{ seedPhrase }}</code>
+                  <button 
+                    @click="copyToClipboard(seedPhrase, 'mnemonic')"
+                    class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+                    title="Copy to clipboard"
+                  >
+                    <Copy class="w-5 h-5" />
+                  </button>
+                </div>
+                <p class="mt-2 text-sm text-[var(--error-color)]">
+                  <AlertTriangle class="w-4 h-4 inline mr-1" />
+                  Save this seed phrase securely. You will need it to recover your wallet.
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex justify-end gap-3">
+            <button
+              @click="closeModal"
+              class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-[var(--qrl-dark)] dark:text-text-primary rounded-lg px-4 py-2 flex items-center gap-2 font-medium border border-border-color transition-colors"
+            >
+              <X class="w-5 h-5" />
+              Close
+            </button>
+            <button
+              @click="goToWallet"
+              class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] transition-colors"
+            >
+              <Wallet class="w-5 h-5" />
+              Go to Wallet
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -207,10 +199,12 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, ChevronDown } from 'lucide-vue-next'
 import { createWallet as createQRLWallet, encryptWallet } from '@/services/qrllib'
-import Message from '@/components/Message.vue'
+// import Message from '@/components/Message.vue'
+import { useToastStore } from '@/stores/toast'
 import { useWalletStore } from '@/stores/wallet'
 
 const router = useRouter()
+const toastStore = useToastStore()
 const walletStore = useWalletStore()
 
 // Tree height options (8-16 are common values)
@@ -242,10 +236,7 @@ const isCreating = ref(false)
 const walletCreated = ref(false)
 const walletAddress = ref('')
 const seedPhrase = ref('')
-
-const showMessage = ref(false)
-const message = ref('')
-const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
+const newWalletId = ref('')
 
 declare global {
   interface Window {
@@ -290,24 +281,25 @@ const handleCreateWallet = async () => {
 
     // Save wallet to store
     const walletItem = {
-      id: `wallet-${Date.now()}`, // Generate unique ID
-      name: walletTitle.value.trim() || 'New Wallet', // Use provided title or default
+      id: `wallet-${Date.now()}`,
+      name: walletTitle.value.trim() || 'New Wallet',
       address: wallet.address,
       shortAddress: `${wallet.address.slice(0, 6)}...${wallet.address.slice(-6)}`,
-      balance: 0, // Initial balance
-      seedPhrase: wallet.mnemonic, // Store the seed phrase
-      otsKeysUsed: Array(2 ** wallet.treeHeight).fill(false), // Initialize OTS keys as unused (2^treeHeight)
+      balance: 0,
+      seedPhrase: wallet.mnemonic,
+      otsKeysUsed: Array(2 ** wallet.treeHeight).fill(false),
       treeHeight: wallet.treeHeight,
       hashFunction: wallet.hashFunction,
       createdAt: Date.now()
     }
 
+    // Add wallet to Pinia store (which also saves to localStorage)
     walletStore.addWallet(walletItem)
+    // Store the new wallet's ID for routing
+    newWalletId.value = walletItem.id
   } catch (error) {
     console.error('Failed to create wallet:', error)
-    showMessage.value = true
-    message.value = 'Failed to create wallet. Please try again.'
-    messageType.value = 'error'
+    walletCreated.value = false
   } finally {
     isCreating.value = false
   }
@@ -317,14 +309,10 @@ const handleCreateWallet = async () => {
 const copyToClipboard = async (text: string, type: 'address' | 'mnemonic') => {
   try {
     await navigator.clipboard.writeText(text)
-    message.value = `${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`
-    messageType.value = 'success'
-    showMessage.value = true
+    toastStore.showToast(`${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`, 'success')
   } catch (err) {
     console.error('Failed to copy: ', err)
-    message.value = `Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`
-    messageType.value = 'error'
-    showMessage.value = true
+    toastStore.showToast(`Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`, 'error')
   }
 }
 
@@ -335,23 +323,11 @@ const closeModal = () => {
 
 // Navigate to wallet screen
 const goToWallet = () => {
-  // Get the ID of the newly created wallet from local storage
-  const savedWallets = localStorage.getItem('qrl-wallets')
-  if (savedWallets) {
-    try {
-      const wallets = JSON.parse(savedWallets)
-      // Find the most recently created wallet (should be the one we just created)
-      const newestWallet = wallets[wallets.length - 1]
-      if (newestWallet) {
-        router.push(`/wallet/${newestWallet.id}`)
-        return
-      }
-    } catch (e) {
-      console.error('Failed to find newly created wallet:', e)
-    }
+  if (newWalletId.value) {
+    router.push(`/wallet/${newWalletId.value}`)
+  } else {
+    router.push('/wallets')
   }
-  // Fallback to wallets screen if something goes wrong
-  router.push('/wallets')
 }
 </script>
 

@@ -84,14 +84,25 @@ const checkConnection = async () => {
       return
     }
 
-    // Keep display name capitalized
-    const displayNetwork = networkStore.networkType.charAt(0).toUpperCase() + networkStore.networkType.slice(1)
+    // Keep display name capitalized for known types, but not for custom endpoints
+    const displayNetwork = networkStore.networkType === 'custom'
+      ? networkStore.customEndpoint
+      : networkStore.networkType.charAt(0).toUpperCase() + networkStore.networkType.slice(1)
     // Use lowercase for API URL
     const urlNetwork = networkStore.networkType.toLowerCase()
     
     console.log(`🟡 Network Status: Connecting to ${displayNetwork}...${networkStore.isDebugMode ? ' (Debug Mode)' : ''}`)
 
-    const url = `${networkStore.getApiUrl()}/grpc/${urlNetwork}/GetStats`
+    let url: string
+    if (networkStore.networkType === 'custom') {
+      // Assume customEndpoint is the full base URL, so just append /GetStats if needed
+      url = networkStore.customEndpoint.endsWith('/GetStats')
+        ? networkStore.customEndpoint
+        : `${networkStore.customEndpoint.replace(/\/$/, '')}/GetStats`
+    } else {
+      // Use standard pattern for mainnet/testnet
+      url = `${networkStore.getApiUrl()}/grpc/${urlNetwork}/GetStats`
+    }
     console.log(`📡 Attempting connection to: ${url}`)
     
     const response = await fetch(url, {

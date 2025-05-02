@@ -72,7 +72,10 @@ export const usePasswordStore = defineStore('password', () => {
     if (!passwordState.value?.lockedUntil) return 0
     if (passwordState.value.lockedUntil === Number.MAX_SAFE_INTEGER) return 0
     const now = Date.now()
-    const remaining = Math.max(0, Math.ceil((passwordState.value.lockedUntil - now) / 1000))
+    const remaining = Math.max(
+      0,
+      Math.ceil((passwordState.value.lockedUntil - now) / 1000)
+    )
     console.log('Remaining time calculation:', {
       lockedUntil: passwordState.value.lockedUntil,
       now,
@@ -87,10 +90,21 @@ export const usePasswordStore = defineStore('password', () => {
       try {
         const parsed = JSON.parse(saved)
         // Check if lock has expired
-        if (typeof parsed.lockedUntil === 'number' && parsed.lockedUntil <= Date.now()) {
+        if (
+          typeof parsed.lockedUntil === 'number' &&
+          parsed.lockedUntil <= Date.now()
+        ) {
           // Reset lock if time has expired
           parsed.lockedUntil = null
           parsed.attempts = 0
+        }
+        // If a password is set and wallet is not locked, lock it by default on startup
+        if (
+          parsed.hash &&
+          (parsed.lockedUntil === null ||
+            typeof parsed.lockedUntil === 'undefined')
+        ) {
+          parsed.lockedUntil = Number.MAX_SAFE_INTEGER
         }
         passwordState.value = parsed
         savePasswordState()
@@ -105,7 +119,10 @@ export const usePasswordStore = defineStore('password', () => {
 
   const savePasswordState = () => {
     if (passwordState.value) {
-      localStorage.setItem(PASSWORD_STORAGE_KEY, JSON.stringify(passwordState.value))
+      localStorage.setItem(
+        PASSWORD_STORAGE_KEY,
+        JSON.stringify(passwordState.value)
+      )
     } else {
       localStorage.removeItem(PASSWORD_STORAGE_KEY)
     }

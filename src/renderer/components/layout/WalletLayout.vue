@@ -104,9 +104,6 @@
           </div>
           <span class="text-sm font-medium text-text-primary capitalize">
             {{ networkStore.networkType }}
-            <span v-if="networkStore.networkType === 'custom'" class="text-xs text-text-secondary block">
-              {{ networkStore.customEndpoint }}
-            </span>
           </span>
         </div>
       </div>

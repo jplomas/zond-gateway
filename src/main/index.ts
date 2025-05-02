@@ -1,11 +1,5 @@
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  session,
-  Menu,
-  MenuItemConstructorOptions,
-} from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, ipcMain, session, Menu } from 'electron'
 import { join } from 'node:path'
 import { version } from '../../package.json'
 import {
@@ -13,29 +7,62 @@ import {
   unregisterKeyboardShortcuts,
 } from './keyboard-shortcuts'
 import { setupIpcHandlers } from './ipc'
+import { readFileSync, existsSync } from 'node:fs'
+
+let currentCustomEndpoint = ''
+
+function loadCustomEndpointFromSettings() {
+  try {
+    const settingsPath = join(
+      app.getPath('userData'),
+      'qrl-network-settings.json'
+    )
+    console.log('Reading settings from:', settingsPath)
+    if (existsSync(settingsPath)) {
+      const settings = JSON.parse(readFileSync(settingsPath, 'utf-8'))
+      if (settings.endpoint) {
+        currentCustomEndpoint = settings.endpoint
+        console.log('Loaded custom endpoint:', currentCustomEndpoint)
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load custom endpoint from settings:', e)
+  }
+}
+
+// Listen for updates from renderer
+ipcMain.on('update-csp-endpoint', (event, endpoint) => {
+  currentCustomEndpoint = endpoint
+})
 
 function createWindow() {
   // Set up CSP
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    let csp = `default-src 'self';
+       script-src 'self' 'unsafe-eval' 'unsafe-inline';
+       style-src 'self' 'unsafe-inline';
+       img-src 'self' data: blob:;
+       font-src 'self';
+       media-src 'self' data: blob:;
+       child-src 'none';
+       object-src 'none';
+       form-action 'none';
+       base-uri 'none';
+       connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org`
+    if (currentCustomEndpoint) {
+      try {
+        const url = new URL(currentCustomEndpoint)
+        csp += ` ${url.origin}`
+      } catch (e) {
+        csp += ` ${currentCustomEndpoint}`
+      }
+    }
+    csp += `; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'`
+    // console.log('Setting CSP:', csp)
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        'Content-Security-Policy': [
-          `default-src 'self';
-           script-src 'self' 'unsafe-eval' 'unsafe-inline';
-           style-src 'self' 'unsafe-inline';
-           img-src 'self' data: blob:;
-           font-src 'self';
-           media-src 'self' data: blob:;
-           child-src 'none';
-           object-src 'none';
-           form-action 'none';
-           base-uri 'none';
-           connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org;
-           worker-src 'self' blob:;
-           frame-src 'none';
-           frame-ancestors 'none'`,
-        ],
+        'Content-Security-Policy': [csp],
       },
     })
   })
@@ -96,6 +123,28 @@ function createMenu() {
           },
         ]
       : []),
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' as const },
+        { role: 'redo' as const },
+        { type: 'separator' as const },
+        { role: 'cut' as const },
+        { role: 'copy' as const },
+        { role: 'paste' as const },
+        ...(isMac
+          ? [
+              { role: 'pasteAndMatchStyle' as const },
+              { role: 'delete' as const },
+              { role: 'selectAll' as const },
+            ]
+          : [
+              { role: 'delete' as const },
+              { type: 'separator' as const },
+              { role: 'selectAll' as const },
+            ]),
+      ],
+    },
     {
       label: 'File',
       submenu: [
@@ -260,6 +309,7 @@ function createMenu() {
 }
 
 app.whenReady().then(() => {
+  loadCustomEndpointFromSettings()
   // Setup IPC handlers
   setupIpcHandlers()
 

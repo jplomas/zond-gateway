@@ -550,6 +550,14 @@ const importWallet = async () => {
     error.value = ''
     isLoading.value = true
     
+    // If no file is loaded and no wallet is selected, but the user has entered a valid mnemonic/hexseed, create a selectedWallet object
+    if (!selectedWallet.value && !hasFile.value && isValidInput.value && walletInput.value) {
+      selectedWallet.value = {
+        mnemonic: walletInput.value.trim(),
+        encrypted: false
+      }
+    }
+    
     if (!selectedWallet.value) {
       error.value = 'No wallet selected'
       isLoading.value = false

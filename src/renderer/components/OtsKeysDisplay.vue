@@ -28,18 +28,16 @@
       class="fixed z-[100] bg-bg-primary text-text-primary px-2 py-1 rounded text-xs shadow-lg border border-border-color"
       :style="tooltipStyle"
     >
-      OTS Key {{ tooltipIndex + 1 }}: {{ otsKeysUsed[tooltipIndex] ? 'used' : 'available' }}
+      OTS Key {{ tooltipIndex }}: {{ otsKeysUsed[tooltipIndex] ? 'used' : 'available' }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, defineProps } from 'vue'
 
 // Define props
-const props = defineProps<{
-  otsKeysUsed: boolean[]
-}>()
+defineProps<{ otsKeysUsed: boolean[] }>()
 
 // Tooltip state
 const tooltipVisible = ref(false)
@@ -95,5 +93,17 @@ const hideTooltip = () => {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min-content;
+}
+
+/* Make OTS tooltip background fully opaque */
+.fixed.z-\[100\][class*='bg-bg-primary'] {
+  background-color: #fff !important; /* fallback for light mode */
+  background-color: var(--bg-primary, #fff) !important;
+  opacity: 1 !important;
+}
+.dark .fixed.z-\[100\][class*='bg-bg-primary'] {
+  background-color: #1a2a34 !important; /* fallback for dark mode */
+  background-color: var(--card-bg, #1a2a34) !important;
+  opacity: 1 !important;
 }
 </style> 

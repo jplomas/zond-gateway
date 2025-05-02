@@ -90,6 +90,8 @@
 <script setup lang="ts">
 import { useWalletStore } from '@/stores/wallet'
 import { computed, onMounted, ref } from 'vue'
+import { ChevronDown, Send as SendIcon } from 'lucide-vue-next'
+import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
 
 const amount = ref('')
 const address = ref('')

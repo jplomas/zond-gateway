@@ -1,5 +1,5 @@
 // This file is kept for future keyboard shortcut implementations
-import { app, globalShortcut, BrowserWindow } from 'electron'
+import { globalShortcut, BrowserWindow } from 'electron'
 
 type ShortcutKey =
   | 'CommandOrControl+T'

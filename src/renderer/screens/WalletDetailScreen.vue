@@ -45,14 +45,20 @@
       </div>
       
       <div class="bg-bg-secondary rounded-lg p-6 mb-6 border border-border-color">
-        <h2 class="text-lg font-semibold text-text-primary mb-2">Balance</h2>
-        <p class="text-3xl font-bold text-text-primary">{{ wallet?.balance || '0.00' }} QRL</p>
+        <h2 class="text-lg font-semibold text-text-primary mb-2 flex items-center gap-2">
+          Balance
+          <button @click="fetchWalletBalance(true)" :disabled="isBalanceLoading" class="ml-2 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors">
+            <RefreshCw v-if="!isBalanceLoading" class="w-4 h-4" />
+            <Loader v-else class="w-4 h-4 animate-spin" />
+          </button>
+        </h2>
+        <p class="text-3xl font-bold text-text-primary">{{ walletDetails?.balance ?? '0.00' }} QRL</p>
       </div>
       
       <!-- OTS Keys Display -->
-      <div v-if="wallet?.otsKeysUsed" class="bg-bg-secondary rounded-lg p-6 mb-6 border border-border-color">
+      <div v-if="walletDetails?.otsKeysUsed" class="bg-bg-secondary rounded-lg p-6 mb-6 border border-border-color">
         <h2 class="text-lg font-semibold text-text-primary mb-2">OTS Keys</h2>
-        <OtsKeysDisplay :ots-keys-used="wallet.otsKeysUsed" />
+        <OtsKeysDisplay :ots-keys-used="walletDetails.otsKeysUsed" />
       </div>
       
       <div class="flex justify-between items-center">
@@ -173,14 +179,14 @@
           Write it down and store it in a secure location.
         </p>
         <div class="bg-white dark:bg-input-bg p-4 rounded border border-input-border mb-4">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <p class="text-[var(--qrl-dark)] dark:text-input-text font-mono text-sm break-all">{{ walletDetails?.seedPhrase || wallet?.seedPhrase }}</p>
             <button 
               @click="copySeedPhrase" 
-              class="p-1 text-text-secondary hover:text-text-primary/80 dark:hover:text-text-primary/80 active:text-text-primary/60 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
-              title="Copy to clipboard"
+              class="p-1 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/60 dark:hover:text-text-primary/80 active:text-[var(--qrl-dark)]/40 dark:active:text-text-primary/60 hover:scale-110 active:scale-95 transition-all duration-150"
+              title="Copy mnemonic to clipboard"
             >
-              <Copy class="w-4 h-4" />
+              <Copy class="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -299,7 +305,14 @@ import {
   Trash2,
   Send,
   X,
+  RefreshCw,
+  Loader,
 } from 'lucide-vue-next'
+import { useToastStore } from '@/stores/toast'
+import BigNumber from 'bignumber.js'
+import { useNetworkStore } from '@/stores/network'
+import { decimalToBinary } from '@/utils/crypto'
+import { hexString } from '@theqrl/validate-qrl-address'
 
 interface WalletItem {
   id: string
@@ -318,6 +331,7 @@ interface WalletDetails {
   seedPhrase?: string
   otsKeysUsed?: boolean[]
   isEncrypted?: boolean
+  treeHeight?: number
 }
 
 const route = useRoute()
@@ -332,12 +346,12 @@ const showRenameModal = ref(false)
 const showBackupModal = ref(false)
 const showDeleteModal = ref(false)
 const showQrCodeModal = ref(false)
-const showMessage = ref(false)
 const newWalletName = ref('')
 const confirmDelete = ref(false)
-const message = ref('')
-const messageType = ref<'success' | 'error' | 'warning' | 'info'>('success')
+const toastStore = useToastStore()
 const renameInputRef = ref<HTMLInputElement | null>(null)
+const networkStore = useNetworkStore()
+const isBalanceLoading = ref(false)
 
 // Generate QR code for the modal
 const generateQrCode = async (address: string) => {
@@ -388,6 +402,7 @@ const loadWalletDetails = () => {
       balance: foundWallet.balance,
       seedPhrase: foundWallet.seedPhrase,
       otsKeysUsed: foundWallet.otsKeysUsed,
+      treeHeight: foundWallet.treeHeight,
     }
     console.log('Wallet details loaded:', walletDetails.value)
     generateQrCode(foundWallet.address)
@@ -593,14 +608,10 @@ const copyToClipboard = async (
 
   try {
     await navigator.clipboard.writeText(text)
-    message.value = `${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`
-    messageType.value = 'success'
-    showMessage.value = true
+    toastStore.showToast(`${type === 'address' ? 'Address' : 'Seed phrase'} copied to clipboard`, 'success')
   } catch (err) {
     console.error('Failed to copy: ', err)
-    message.value = `Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`
-    messageType.value = 'error'
-    showMessage.value = true
+    toastStore.showToast(`Failed to copy ${type === 'address' ? 'address' : 'seed phrase'}`, 'error')
   }
 }
 
@@ -628,4 +639,134 @@ onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
   document.removeEventListener('keydown', handleKeydown)
 })
+
+// Update fetchWalletBalance to accept a force parameter (default false)
+const fetchWalletBalance = async (force = false) => {
+  if (!walletDetails.value?.address) return
+  // Only skip if not forced and lastBalanceUpdate is recent
+  const walletId = walletDetails.value.id
+  if (!force && walletStore && typeof walletStore.shouldUpdateBalance === 'function') {
+    if (!walletStore.shouldUpdateBalance(walletId, false)) {
+      return
+    }
+  }
+  isBalanceLoading.value = true
+  try {
+    console.log('[WalletDetail] Fetching wallet balance...')
+    const baseUrl = networkStore.getApiUrl()
+    const isCustom = networkStore.networkType === 'custom'
+    const balanceUrl = isCustom
+      ? `${baseUrl}/GetOptimizedAddressState`
+      : `${baseUrl}/grpc/${networkStore.networkType}/GetOptimizedAddressState`
+    console.log(`[WalletDetail] Fetching from: ${balanceUrl}`)
+    const response = await fetch(balanceUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: walletDetails.value.address })
+    })
+    console.log('[WalletDetail] Response status:', response.status)
+    if (!response.ok) throw new Error('Failed to fetch balance')
+    const data = await response.json()
+    console.log('[WalletDetail] Response data:', data)
+    if (!data.state || typeof data.state.balance === 'undefined') throw new Error('Invalid response from node')
+    // Convert Shor to QRL
+    const balanceQRL = new BigNumber(data.state.balance).dividedBy(1e9).toNumber()
+    walletDetails.value.balance = balanceQRL
+    // Update lastBalanceUpdate in store
+    if (walletStore && typeof walletStore.updateWallet === 'function') {
+      walletStore.updateWallet(walletId, { balance: balanceQRL })
+    }
+    console.log(`[WalletDetail] Balance updated: ${balanceQRL} QRL`)
+    // --- OTS STATUS FETCH ---
+    const otsUrl = isCustom
+      ? `${baseUrl}/GetOTS`
+      : `${baseUrl}/grpc/${networkStore.networkType}/GetOTS`
+    const otsResponse = await fetch(otsUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        address: walletDetails.value.address,
+        page_from: 1,
+        page_count: 1,
+        unused_ots_index_from: 0
+      })
+    })
+    if (!otsResponse.ok) throw new Error('Failed to fetch OTS status')
+    const otsData = await otsResponse.json()
+    // Parse OTS bitfield (first page only)
+    let newOtsBitfield: boolean[] = []
+    let thisOtsBitfield: any[] = []
+    if (otsData.ots_bitfield_by_page && otsData.ots_bitfield_by_page[0]?.ots_bitfield !== undefined) {
+      thisOtsBitfield = otsData.ots_bitfield_by_page[0].ots_bitfield
+    }
+    console.log('OTS bitfield raw:', thisOtsBitfield)
+    // Get tree height from address using hexString
+    let totalSignatures = 0
+    const addressInfo = hexString(walletDetails.value.address)
+    if (walletDetails.value.treeHeight) {
+      totalSignatures = 2 ** walletDetails.value.treeHeight
+    } else if (addressInfo.sig && typeof addressInfo.sig.height === 'number') {
+      totalSignatures = 2 ** addressInfo.sig.height
+    } else {
+      totalSignatures = thisOtsBitfield.length * 8
+    }
+    thisOtsBitfield.forEach((item, index) => {
+      let byte = 0
+      if (typeof item === 'string') {
+        // Try base64 decode, fallback to hex decode
+        try {
+          const bytes = Uint8Array.from(atob(item), c => c.charCodeAt(0))
+          byte = bytes[0]
+        } catch (e) {
+          // Not base64, try hex
+          if (/^[0-9a-fA-F]+$/.test(item) && item.length <= 2) {
+            byte = Number.parseInt(item, 16)
+          } else {
+            byte = 0
+          }
+        }
+      } else if (typeof item === 'number') {
+        byte = item
+      } else if (item instanceof Uint8Array) {
+        byte = item[0]
+      } else if (item && typeof item === 'object' && item.type === 'Buffer' && Array.isArray(item.data)) {
+        byte = item.data[0]
+      } else {
+        byte = 0
+      }
+      const thisBinary = decimalToBinary(byte)
+      const startIndex = index * 8
+      for (let i = 0; i < 8; i += 1) {
+        const thisOtsIndex = startIndex + i
+        if (thisOtsIndex < totalSignatures) {
+          newOtsBitfield[thisOtsIndex] = !!thisBinary[i]
+        }
+      }
+    })
+    if (newOtsBitfield.length > totalSignatures) {
+      newOtsBitfield = newOtsBitfield.slice(0, totalSignatures)
+    }
+    console.log('Parsed OTS boolean array:', newOtsBitfield)
+    walletDetails.value = { ...walletDetails.value, otsKeysUsed: newOtsBitfield }
+    walletStore.updateWallet(walletId, { otsKeysUsed: newOtsBitfield })
+    if (force) {
+      toastStore.showToast('Balance and OTS status updated', 'success')
+    }
+  } catch (err) {
+    toastStore.showToast('Failed to fetch wallet balance or OTS status', 'error')
+    console.error('[WalletDetail] Failed to fetch wallet balance or OTS status:', err)
+  } finally {
+    isBalanceLoading.value = false
+    console.log('[WalletDetail] Fetch wallet balance complete.')
+  }
+}
+
+// Fetch balance on mount and when wallet changes
+watch(
+  () => walletDetails.value?.address,
+  (address) => {
+    if (address) fetchWalletBalance()
+  },
+  { immediate: true }
+)
 </script> 

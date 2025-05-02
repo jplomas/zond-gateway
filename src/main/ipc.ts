@@ -1,4 +1,6 @@
-import { ipcMain, BrowserWindow } from 'electron'
+import { ipcMain, BrowserWindow, app } from 'electron'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 export function setupIpcHandlers() {
   // Handle navigation events
@@ -16,6 +18,23 @@ export function setupIpcHandlers() {
     const mainWindow = BrowserWindow.getAllWindows()[0]
     if (mainWindow) {
       mainWindow.webContents.send('theme-toggle')
+    }
+  })
+
+  // IPC handler to save network settings to userData
+  ipcMain.handle('save-network-settings', (event, settings) => {
+    try {
+      const settingsPath = join(
+        app.getPath('userData'),
+        'qrl-network-settings.json'
+      )
+      writeFileSync(settingsPath, JSON.stringify(settings))
+      return { success: true }
+    } catch (e) {
+      return {
+        success: false,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   })
 }

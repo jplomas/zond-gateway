@@ -23,6 +23,8 @@ export const useThemeStore = defineStore('theme', () => {
   const toggleTheme = () => {
     theme.value = isDarkMode.value ? 'light' : 'dark'
     applyTheme()
+    // Save to localStorage for persistence
+    localStorage.setItem('qrl-wallet-theme', theme.value)
   }
 
   // Function to apply the theme based on current state
