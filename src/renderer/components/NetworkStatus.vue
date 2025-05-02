@@ -17,7 +17,7 @@
     
     <!-- Reconnect button -->
     <button
-      v-if="status !== 'connected'"
+      v-if="status === 'offline'"
       @click="checkConnection"
       class="flex items-center justify-center w-5 h-5"
       :title="getButtonTitle"
@@ -30,11 +30,7 @@
         stroke-width="2" 
         stroke-linecap="round" 
         stroke-linejoin="round" 
-        class="w-4 h-4"
-        :class="{
-          'animate-spin text-amber-500': status === 'connecting',
-          'text-red-500': status === 'offline'
-        }"
+        class="w-4 h-4 text-red-500"
       >
         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
         <path d="M21 3v5h-5" />
@@ -80,7 +76,7 @@ const checkConnection = async () => {
   await new Promise(resolve => setTimeout(resolve, 100))
 
   try {
-    if (!networkStore.networkType || networkStore.networkType === 'custom') {
+    if (!networkStore.networkType) {
       console.log('🔴 Network Status: Offline (No network type selected)')
       status.value = 'offline'
       statusText.value = 'Offline'
@@ -121,16 +117,17 @@ const checkConnection = async () => {
       showErrorMessage(`${displayNetwork} node is not synced`)
     }
   } catch (error) {
-    const displayNetwork = networkStore.networkType?.charAt(0).toUpperCase() + networkStore.networkType?.slice(1)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     
     let userMessage: string
     if (errorMessage.includes('Content Security Policy')) {
-      userMessage = `Unable to connect to ${displayNetwork} API endpoint (CSP violation)`
+      userMessage = `Unable to connect to ${networkStore.networkType === 'custom' ? networkStore.customEndpoint : networkStore.networkType} API endpoint (CSP violation)`
     } else if (error instanceof Error && error.name === 'TimeoutError') {
-      userMessage = `Unable to connect to ${displayNetwork} API endpoint (timeout)`
+      userMessage = `Unable to connect to ${networkStore.networkType === 'custom' ? networkStore.customEndpoint : networkStore.networkType} API endpoint (timeout)`
     } else {
-      userMessage = `Unable to connect to ${displayNetwork} API endpoint`
+      userMessage = networkStore.networkType === 'custom' 
+        ? `Cannot connect to API at ${networkStore.customEndpoint}`
+        : `Unable to connect to ${networkStore.networkType} API endpoint`
     }
     
     console.error('❌ Network connection failed:', {
