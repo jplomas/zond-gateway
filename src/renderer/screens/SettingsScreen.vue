@@ -537,9 +537,9 @@ interface SettingSection {
 const settings: SettingSection[] = [
   {
     icon: Key,
-    title: 'Backup Wallet',
-    description: 'Export your wallet seed phrase',
-    action: 'Backup',
+    title: 'Backup',
+    description: 'Export your address book and settings',
+    action: 'Coming soon',
   },
   {
     icon: Network,

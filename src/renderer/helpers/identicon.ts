@@ -1,4 +1,4 @@
-// QRL v2 (Zond) addresses are "Q" + 40 lowercase hex chars (20 bytes from
+// QRL v2.0 addresses are "Q" + 40 lowercase hex chars (20 bytes from
 // SHAKE-256(descriptor || pk)). The Identicon only needs the hex body to seed
 // its visual hash — it doesn't care about checksum or "Q" prefix.
 

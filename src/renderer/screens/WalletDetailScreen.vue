@@ -86,6 +86,77 @@
           </button>
         </div>
       </div>
+
+      <section class="mt-10">
+        <h2 class="text-sm font-medium uppercase tracking-wide text-text-secondary mb-3">Activity</h2>
+
+        <div v-if="walletTransactions.length === 0" class="rounded-card p-8 text-center border border-border-color">
+          <p class="text-text-secondary text-sm">No transactions for this wallet yet.</p>
+        </div>
+
+        <div v-else class="rounded-card border border-border-color overflow-hidden">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-text-secondary text-xs font-medium uppercase tracking-wide">
+                <th class="text-left py-3 px-4 font-medium">Type</th>
+                <th class="text-left py-3 px-4 font-medium">Date</th>
+                <th class="text-left py-3 px-4 font-medium">Counterparty</th>
+                <th class="text-right py-3 px-4 font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="tx in walletTransactions"
+                :key="tx.hash"
+                class="border-t border-border-color/70 hover:bg-[var(--nav-hover-bg)] transition-colors cursor-pointer"
+                @click="openTxDetails(tx)"
+              >
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-2">
+                    <span
+                      :class="[
+                        'inline-flex items-center justify-center w-6 h-6 rounded-full',
+                        tx.direction === 'receive'
+                          ? 'bg-[var(--color-brand-success-soft)] text-[var(--color-brand-success)]'
+                          : 'bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)]',
+                      ]"
+                    >
+                      <component :is="tx.direction === 'receive' ? ArrowDownLeft : ArrowUpRight" class="w-3.5 h-3.5" />
+                    </span>
+                    <span class="text-text-primary font-medium capitalize">{{ tx.direction }}</span>
+                    <span
+                      v-if="tx.status === 'pending'"
+                      class="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-[var(--color-brand-warning-hover)]"
+                    >
+                      <Loader class="w-3 h-3 animate-spin" />
+                      Pending
+                    </span>
+                    <span
+                      v-else-if="tx.status === 'failed'"
+                      class="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-[var(--color-brand-danger)]"
+                    >
+                      Failed
+                    </span>
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-text-secondary tabular-nums whitespace-nowrap">
+                  {{ formatDate(tx.timestamp) }}
+                </td>
+                <td class="py-3 px-4 text-text-secondary font-mono text-xs tracking-tight">
+                  {{ shortenAddress(tx.counterparty, 16) }}
+                </td>
+                <td
+                  class="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap"
+                  :class="tx.direction === 'receive' ? 'text-[var(--color-brand-success)]' : 'text-text-primary'"
+                >
+                  {{ tx.direction === 'receive' ? '+' : '−' }}{{ tx.amount }}
+                  <span class="text-text-secondary text-xs font-medium">QRL</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
     <div v-if="showRenameModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -158,6 +229,12 @@
         <p class="text-center text-text-secondary text-sm break-all font-mono">{{ wallet?.address }}</p>
       </div>
     </div>
+
+    <TransactionDetailsModal
+      v-model="showTxDetails"
+      :tx="selectedTx"
+      :perspective-address="wallet?.address"
+    />
   </div>
 </template>
 
@@ -174,13 +251,18 @@ import {
   Loader,
   Trash2,
   QrCode,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
 import { useNetworkStore } from '@/stores/network'
+import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import Identicon from '@/components/Identicon.vue'
+import TransactionDetailsModal from '@/components/TransactionDetailsModal.vue'
 import { addressHexBody } from '@/helpers/identicon'
 import { getBalance } from '@/helpers/rpc'
+import { shortenAddress } from '@/helpers/address'
 import type { WalletItem } from '@/types/wallet'
 
 const route = useRoute()
@@ -188,6 +270,7 @@ const router = useRouter()
 const walletStore = useWalletStore()
 const toastStore = useToastStore()
 const networkStore = useNetworkStore()
+const txStore = useTransactionsStore()
 
 const wallet = ref<WalletItem | null>(null)
 const walletDetails = ref<WalletItem | null>(null)
@@ -198,8 +281,36 @@ const showQrCodeModal = ref(false)
 const newWalletName = ref('')
 const renameInputRef = ref<HTMLInputElement | null>(null)
 const isBalanceLoading = ref(false)
+const showTxDetails = ref(false)
+const selectedTx = ref<TxRecord | null>(null)
+
+const openTxDetails = (tx: TxRecord) => {
+  selectedTx.value = tx
+  showTxDetails.value = true
+}
 
 const identiconHex = computed(() => addressHexBody(wallet.value?.address || ''))
+
+const walletTransactions = computed(() => {
+  const address = wallet.value?.address?.toLowerCase()
+  if (!address) return []
+  return txStore.transactions
+    .filter(tx =>
+      tx.from?.toLowerCase() === address || tx.to?.toLowerCase() === address
+    )
+    .map(tx => {
+      const direction: 'send' | 'receive' =
+        tx.from?.toLowerCase() === address ? 'send' : 'receive'
+      const counterparty = direction === 'send' ? tx.to : tx.from
+      return { ...tx, direction, counterparty }
+    })
+})
+
+const formatDate = (ts: number) => {
+  const d = new Date(ts)
+  const pad = (n: number) => n.toString().padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 const generateQrCode = async (address: string) => {
   try {

@@ -1,8 +1,7 @@
-// JSON-RPC 2.0 client for Zond (QRL Ethereum-compatible) nodes.
+// JSON-RPC 2.0 client for QRL v2.0 execution-layer nodes.
 //
-// The execution layer namespace is `qrl_*` (not `eth_*`) and addresses must
-// carry the `Q` prefix when passed to the node. Quantities and block tags
-// follow the standard Ethereum hex encoding.
+// The namespace is `qrl_*` and addresses carry the `Q` prefix. Quantities and
+// block tags use the same hex encoding the broader EVM ecosystem uses (0x…).
 
 let nextId = 1
 
@@ -68,19 +67,26 @@ export function hexToBigInt(hex: string): bigint {
   return BigInt(hex.startsWith('0x') ? hex : `0x${hex}`)
 }
 
-const WEI_PER_QRL = 1_000_000_000n // gqrl uses 9 decimals (gwei-equivalent)
+// QRL v2.0 native balance uses 18 decimals: 1 QRL = 10^18 nShor.
+// (1 Shor = 10^9 nShor, so 1 QRL = 10^9 Shor.)
+// See zond-stack/apps/explorer-backend/src/lib/balance.js.
+const NSHOR_PER_QRL = 1_000_000_000_000_000_000n
+const QRL_DECIMALS = 18
 
-export function shorToQrl(shor: bigint): number {
-  const whole = shor / WEI_PER_QRL
-  const frac = shor % WEI_PER_QRL
-  return Number(whole) + Number(frac) / Number(WEI_PER_QRL)
+export function shorToQrl(nShor: bigint): number {
+  // Split into integer + fractional parts to preserve precision for large balances.
+  const whole = nShor / NSHOR_PER_QRL
+  const frac = nShor % NSHOR_PER_QRL
+  const fracStr = frac.toString().padStart(QRL_DECIMALS, '0')
+  return Number(`${whole}.${fracStr}`)
 }
 
 export function qrlToShor(qrl: string | number): bigint {
   const s = typeof qrl === 'number' ? qrl.toString() : qrl.trim()
+  if (!s) return 0n
   const [whole, frac = ''] = s.split('.')
-  const padded = (frac + '000000000').slice(0, 9)
-  return BigInt(whole || '0') * WEI_PER_QRL + BigInt(padded || '0')
+  const padded = (frac + '0'.repeat(QRL_DECIMALS)).slice(0, QRL_DECIMALS)
+  return BigInt(whole || '0') * NSHOR_PER_QRL + BigInt(padded || '0')
 }
 
 export async function getBalance(url: string, address: string): Promise<number> {
@@ -128,6 +134,23 @@ export async function estimateGas(
 
 export async function sendRawTransaction(url: string, rawTx: string): Promise<string> {
   return jsonRpc<string>(url, 'qrl_sendRawTransaction', [rawTx])
+}
+
+export interface TxReceipt {
+  status: string // '0x1' success, '0x0' failure
+  blockNumber: string
+  blockHash: string
+  transactionHash: string
+  from: string
+  to: string | null
+  gasUsed: string
+}
+
+export async function getTransactionReceipt(
+  url: string,
+  hash: string
+): Promise<TxReceipt | null> {
+  return jsonRpc<TxReceipt | null>(url, 'qrl_getTransactionReceipt', [hash])
 }
 
 export async function isSynced(url: string, signal?: AbortSignal): Promise<boolean> {

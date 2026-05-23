@@ -182,12 +182,21 @@ const navItems = computed(() => {
 
 const wallets = computed(() => walletStore.wallets)
 const hexOf = (address: string) => addressHexBody(address)
+// Truncates toward zero — we never want to show a rounded-up balance the user
+// doesn't actually have (e.g. 94.999999 must read "94.99", not "95.00").
+const truncate = (n: number, decimals: number): string => {
+  const factor = 10 ** decimals
+  const truncated = Math.trunc(n * factor) / factor
+  return truncated.toFixed(decimals)
+}
+
 const formatBalance = (value: number | undefined | null): string => {
-  const n = typeof value === 'number' ? value : 0
-  if (n === 0) return '0'
-  if (n < 0.01) return n.toFixed(4)
-  if (n < 1000) return n.toFixed(2)
-  return Math.round(n).toLocaleString()
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : 0
+  if (n <= 0) return '0'
+  if (n < 0.0001) return '<0.0001'
+  if (n < 1) return truncate(n, 4)
+  if (n < 1000) return truncate(n, 2)
+  return Math.floor(n).toLocaleString()
 }
 
 const toggleSidebar = () => {
