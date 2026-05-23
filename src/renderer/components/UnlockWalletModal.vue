@@ -4,7 +4,7 @@
     class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto"
     @click.self="close"
   >
-    <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-lg w-full shadow-xl">
+    <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-lg w-full shadow-card">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-xl font-semibold text-text-primary">Unlock for Signing</h2>
         <button
@@ -28,7 +28,7 @@
           :key="opt.value"
           type="button"
           @click="mode = opt.value"
-          class="rounded-lg border px-3 py-2 text-sm flex items-center gap-2 transition-colors"
+          class="rounded-button border px-3 py-2 text-sm flex items-center gap-2 transition-colors"
           :class="[
             mode === opt.value
               ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/10 text-text-primary'
@@ -48,7 +48,7 @@
           id="secret"
           name="secret"
           v-model="secret"
-          class="w-full h-28 p-3 rounded-lg border border-border-color bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] font-mono text-sm"
+          class="w-full h-28 p-3 rounded-button border border-border-color bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] font-mono text-sm"
           placeholder="0x… or a mnemonic phrase"
           autocomplete="off"
           spellcheck="false"
@@ -61,7 +61,7 @@
       <div v-else-if="mode === 'file'" class="space-y-3">
         <label class="block text-sm font-medium text-text-secondary">Encrypted wallet file</label>
         <div
-          class="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors"
+          class="border-2 border-dashed rounded-button p-4 text-center cursor-pointer transition-colors"
           :class="[
             fileLoaded
               ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/5'
@@ -88,20 +88,20 @@
           name="filePassword"
           v-model="filePassword"
           type="password"
-          class="w-full p-3 rounded-lg border border-border-color bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+          class="w-full p-3 rounded-button border border-border-color bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
           @keydown.enter.prevent="confirmFile"
         />
       </div>
 
       <div v-else-if="mode === 'ledger'" class="space-y-3">
-        <div class="rounded-lg border border-border-color bg-bg-secondary p-4 text-sm text-text-secondary">
+        <div class="rounded-button border border-border-color bg-bg-secondary p-4 text-sm text-text-secondary">
           Ledger support is in progress. The app will speak to the device over WebUSB once
           the QRL ML-DSA-87 app ships.
         </div>
       </div>
 
       <div v-else-if="mode === 'airgap'" class="space-y-3">
-        <div class="rounded-lg border border-border-color bg-bg-secondary p-4 text-sm text-text-secondary">
+        <div class="rounded-button border border-border-color bg-bg-secondary p-4 text-sm text-text-secondary">
           Offline phone signing (airgapped). The desktop will display the unsigned tx
           as QR frames and read the signed tx back from the phone's camera, using a
           single stop/go QR to advance the phone's pagination. Full flow coming in
@@ -117,7 +117,7 @@
         <button
           type="button"
           @click="close"
-          class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-lg px-4 py-2 font-medium border border-border-color transition-colors"
+          class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-4 py-2 font-medium border border-border-color transition-colors"
         >
           Cancel
         </button>
@@ -126,7 +126,7 @@
           type="button"
           @click="confirmPaste"
           :disabled="!secret.trim()"
-          class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
+          class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
         >
           <Unlock class="w-4 h-4" />
           Unlock
@@ -136,7 +136,7 @@
           type="button"
           @click="confirmFile"
           :disabled="!fileLoaded || !filePassword || isDecrypting"
-          class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
+          class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
         >
           <Unlock class="w-4 h-4" />
           {{ isDecrypting ? 'Decrypting…' : 'Decrypt & Unlock' }}

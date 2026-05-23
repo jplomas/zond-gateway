@@ -1,55 +1,53 @@
 <template>
   <div class="max-w-xl mx-auto">
-    <div class="bg-card-bg rounded-xl p-6 border border-border-color">
-      <h2 class="text-xl font-semibold text-text-primary mb-6">Create New Wallet</h2>
+    <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Create New Wallet</h1>
 
-      <form class="space-y-6" @submit.prevent="handleCreateWallet">
-        <div>
-          <label for="walletTitle" class="block text-sm font-medium text-text-secondary mb-2">
-            Wallet Name (optional)
-          </label>
-          <input
-            id="walletTitle"
-            name="walletTitle"
-            v-model="walletTitle"
-            type="text"
-            class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
-            placeholder="New Wallet"
-          />
-          <p class="mt-1 text-sm text-text-secondary">
-            Defaults to "New Wallet" if blank.
-          </p>
-        </div>
+    <form class="space-y-6" @submit.prevent="handleCreateWallet">
+      <div>
+        <label for="walletTitle" class="block text-sm font-medium text-text-secondary mb-2">
+          Wallet Name <span class="text-text-secondary/70 font-normal">(optional)</span>
+        </label>
+        <input
+          id="walletTitle"
+          name="walletTitle"
+          v-model="walletTitle"
+          type="text"
+          class="w-full bg-input-bg text-input-text rounded-button px-4 py-2.5 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
+          placeholder="New Wallet"
+        />
+        <p class="mt-1.5 text-xs text-text-secondary">
+          Defaults to "New Wallet" if blank.
+        </p>
+      </div>
 
-        <div class="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
-          <AlertTriangle class="w-5 h-5 mt-0.5 flex-shrink-0" />
-          <span>
-            This app does <strong>not</strong> store your seed or mnemonic. The address is
-            added to your address book; the secrets are shown once for you to back up.
-            Lose the backup and the wallet is gone.
-          </span>
-        </div>
+      <div class="rounded-card border border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] p-4 text-sm text-[var(--color-brand-warning-hover)] flex items-start gap-2.5">
+        <AlertTriangle class="w-4 h-4 mt-0.5 flex-shrink-0" />
+        <span class="text-pretty">
+          This app does <strong class="font-semibold">not</strong> store your seed or mnemonic. The address is
+          added to your address book; the secrets are shown once for you to back up.
+          Lose the backup and the wallet is gone.
+        </span>
+      </div>
 
-        <button
-          type="submit"
-          :disabled="isCreating"
-          class="w-full bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-3 flex items-center justify-center gap-2 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--button-hover-bg)] transition-colors"
-        >
-          <component :is="isCreating ? Loader : PlusCircle" class="w-5 h-5" :class="{ 'animate-spin': isCreating }" />
-          {{ isCreating ? 'Creating...' : 'Create Wallet' }}
-        </button>
-      </form>
-    </div>
+      <button
+        type="submit"
+        :disabled="isCreating"
+        class="w-full bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2.5 flex items-center justify-center gap-2 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--button-hover-bg)] transition-colors"
+      >
+        <component :is="isCreating ? Loader : PlusCircle" class="w-4 h-4" :class="{ 'animate-spin': isCreating }" />
+        {{ isCreating ? 'Creating...' : 'Create Wallet' }}
+      </button>
+    </form>
 
     <div v-if="walletCreated" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-2xl w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-2xl w-full shadow-card">
         <div class="flex justify-between items-center mb-6">
           <h2 class="text-xl font-semibold text-text-primary">Wallet Created — Back It Up</h2>
           <button
             type="button"
-            @click="closeModal"
+            @click="discardWallet"
             class="p-2 text-text-secondary hover:text-text-primary transition-colors"
-            aria-label="Close"
+            aria-label="Discard wallet"
           >
             <X class="w-5 h-5" />
           </button>
@@ -102,7 +100,7 @@
             </div>
           </div>
 
-          <div class="rounded-lg border border-border-color bg-bg-secondary p-3 space-y-3">
+          <div class="rounded-button border border-border-color bg-bg-secondary p-3 space-y-3">
             <label for="filePassword" class="block text-sm font-medium text-text-primary">
               Export as encrypted file (recommended)
             </label>
@@ -117,14 +115,14 @@
                 v-model="filePassword"
                 type="password"
                 placeholder="File password"
-                class="flex-1 bg-input-bg text-input-text rounded-lg px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
-                @keydown.enter.prevent="handleDownloadWalletFile"
+                class="flex-1 bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
+                @keydown.enter.prevent="openDownloadConfirm"
               />
               <button
                 type="button"
-                @click="handleDownloadWalletFile"
+                @click="openDownloadConfirm"
                 :disabled="!filePassword || isExporting"
-                class="bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-lg px-3 py-2 border border-border-color flex items-center gap-2 disabled:opacity-50"
+                class="bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-3 py-2 border border-border-color flex items-center gap-2 disabled:opacity-50"
               >
                 <Download class="w-4 h-4" />
                 {{ isExporting ? 'Encrypting…' : 'Download' }}
@@ -132,28 +130,91 @@
             </div>
           </div>
 
-          <div class="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-3 flex items-start gap-2 text-sm text-red-700 dark:text-red-300">
+          <div class="rounded-button border border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] p-3 flex items-start gap-2 text-sm text-[var(--color-brand-warning-hover)]">
             <AlertTriangle class="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span>Closing this dialog discards the secrets from memory. The app only retains the address.</span>
+            <span class="text-pretty">
+              Confirming saves the address to your address book. <strong class="font-semibold">Discard</strong> throws away
+              the address and all secrets — the wallet will be gone permanently.
+            </span>
           </div>
 
           <div class="flex justify-end gap-3">
             <button
               type="button"
-              @click="closeModal"
-              class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-lg px-4 py-2 font-medium border border-border-color transition-colors"
+              @click="discardWallet"
+              class="text-[var(--color-brand-danger)] hover:text-[var(--color-brand-danger-hover)] border border-[var(--color-brand-danger)]/30 hover:bg-[var(--color-brand-danger-soft)] rounded-button px-4 py-2 text-sm font-medium transition-colors"
             >
-              I've Backed Up — Close
+              Discard
             </button>
             <button
               type="button"
               @click="goToWallet"
-              class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] transition-colors"
+              class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-[var(--button-hover-bg)] transition-colors"
             >
-              <Wallet class="w-5 h-5" />
-              Open Wallet
+              <Check class="w-4 h-4" />
+              I've Saved the Details
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="showDownloadConfirm"
+      class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+    >
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Confirm File Password</h2>
+          <button
+            type="button"
+            @click="closeDownloadConfirm"
+            class="p-2 text-text-secondary hover:text-text-primary"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <p class="text-text-secondary text-sm mb-4 text-pretty">
+          Re-enter the file password. The encrypted wallet can only be opened with this
+          exact password — there is no recovery if you mistype it.
+        </p>
+        <label for="confirmFilePassword" class="block text-sm font-medium text-text-primary mb-1">
+          File password (again)
+        </label>
+        <input
+          id="confirmFilePassword"
+          name="confirmFilePassword"
+          ref="confirmInputRef"
+          v-model="confirmFilePassword"
+          type="password"
+          class="w-full bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
+          @keydown.enter.prevent="confirmDownload"
+          @keydown.escape="closeDownloadConfirm"
+        />
+        <p
+          v-if="downloadConfirmError"
+          class="mt-2 text-xs text-[var(--color-brand-danger)]"
+        >
+          {{ downloadConfirmError }}
+        </p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="closeDownloadConfirm"
+            class="bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-4 py-2 text-sm font-medium border border-border-color transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmDownload"
+            :disabled="!confirmFilePassword || isExporting"
+            class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+          >
+            <Download class="w-4 h-4" />
+            {{ isExporting ? 'Encrypting…' : 'Confirm & Download' }}
+          </button>
         </div>
       </div>
     </div>
@@ -161,9 +222,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, Download } from 'lucide-vue-next'
+import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, Download, Check } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
 import { useWalletStore } from '@/stores/wallet'
 import Identicon from '@/components/Identicon.vue'
@@ -183,6 +244,10 @@ const hexSeed = ref('')
 const newWalletId = ref('')
 const filePassword = ref('')
 const isExporting = ref(false)
+const showDownloadConfirm = ref(false)
+const confirmFilePassword = ref('')
+const downloadConfirmError = ref('')
+const confirmInputRef = ref<HTMLInputElement | null>(null)
 
 const identiconHex = computed(() => addressHexBody(walletAddress.value))
 
@@ -190,9 +255,36 @@ const clearSecrets = () => {
   mnemonic.value = ''
   hexSeed.value = ''
   filePassword.value = ''
+  confirmFilePassword.value = ''
+  downloadConfirmError.value = ''
+  showDownloadConfirm.value = false
 }
 
-const handleDownloadWalletFile = async () => {
+const openDownloadConfirm = async () => {
+  if (!hexSeed.value || !filePassword.value || isExporting.value) return
+  confirmFilePassword.value = ''
+  downloadConfirmError.value = ''
+  showDownloadConfirm.value = true
+  await nextTick()
+  confirmInputRef.value?.focus()
+}
+
+const closeDownloadConfirm = () => {
+  showDownloadConfirm.value = false
+  confirmFilePassword.value = ''
+  downloadConfirmError.value = ''
+}
+
+const confirmDownload = async () => {
+  if (!confirmFilePassword.value || isExporting.value) return
+  if (confirmFilePassword.value !== filePassword.value) {
+    downloadConfirmError.value = "Passwords don't match. Please try again."
+    return
+  }
+  await downloadEncryptedWallet()
+}
+
+const downloadEncryptedWallet = async () => {
   if (!hexSeed.value || !filePassword.value) return
   isExporting.value = true
   try {
@@ -202,6 +294,7 @@ const handleDownloadWalletFile = async () => {
     downloadWalletFile(file, name)
     toastStore.showToast('Encrypted wallet file downloaded', 'success')
     filePassword.value = ''
+    closeDownloadConfirm()
   } catch (err) {
     console.error('Wallet file export failed:', err)
     toastStore.showToast(
@@ -243,20 +336,39 @@ const copyToClipboard = async (text: string, label: string) => {
   }
 }
 
-const closeModal = () => {
+const discardWallet = () => {
+  if (newWalletId.value) {
+    walletStore.deleteWallet(newWalletId.value)
+  }
+  newWalletId.value = ''
+  walletAddress.value = ''
+  walletTitle.value = ''
   walletCreated.value = false
   clearSecrets()
+  toastStore.showToast('Wallet discarded', 'info')
 }
 
 const goToWallet = () => {
+  const id = newWalletId.value
   clearSecrets()
   walletCreated.value = false
-  if (newWalletId.value) {
-    router.push(`/wallet/${newWalletId.value}`)
+  if (id) {
+    router.push(`/wallet/${id}`)
   } else {
     router.push('/wallets')
   }
 }
 
-onUnmounted(clearSecrets)
+const handleBeforeUnload = () => {
+  if (walletCreated.value && newWalletId.value) {
+    walletStore.deleteWallet(newWalletId.value)
+  }
+}
+
+onUnmounted(() => {
+  clearSecrets()
+  // If the user navigates away without explicitly confirming "I've Saved the Details",
+  // treat it as a discard so a half-finished wallet is never persisted.
+  handleBeforeUnload()
+})
 </script>

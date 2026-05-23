@@ -21,19 +21,17 @@
       :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0']"
     >
       <div class="flex-1 overflow-y-auto p-3">
-        <div class="mb-4 flex flex-col items-center pt-2">
+        <div class="mb-5 px-2 pt-2">
           <img
-            src="@/assets/logo/black.svg"
+            src="@/assets/logo/zond-light.svg"
             alt="Zond"
-            class="h-12 w-auto dark:hidden mb-1"
+            class="w-full h-auto not-dark:block hidden"
           />
           <img
-            src="@/assets/logo/yellow.svg"
+            src="@/assets/logo/zond-dark.svg"
             alt="Zond"
-            class="h-12 w-auto hidden dark:block mb-1"
+            class="w-full h-auto dark:block hidden"
           />
-          <h1 class="text-xl font-bold text-text-primary">Zond</h1>
-          <p class="text-xs text-text-secondary">QRL v2 Wallet</p>
         </div>
 
         <nav>
@@ -42,7 +40,7 @@
             :key="item.path"
             href="#"
             @click.prevent="navigateAndClose(item.path)"
-            class="w-full flex items-center gap-2 px-3 py-2 rounded-lg mb-1 transition-colors"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-button mb-0.5 text-sm font-medium transition-colors"
             :class="[
               $route.path === item.path
                 ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
@@ -66,41 +64,60 @@
                 :key="wallet.id"
                 href="#"
                 @click.prevent="navigateAndClose(`/wallet/${wallet.id}`)"
-                class="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors"
+                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-button transition-colors"
                 :class="[
                   $route.params.walletId === wallet.id
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-text-primary hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]',
                 ]"
               >
-                <Identicon :hex="hexOf(wallet.address)" :size="28" />
+                <Identicon :hex="hexOf(wallet.address)" :size="24" />
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-medium truncate">{{ wallet.name || 'Unnamed' }}</p>
                   <p
                     class="text-xs font-mono truncate"
                     :class="
                       $route.params.walletId === wallet.id
-                        ? 'opacity-80'
+                        ? 'opacity-70'
                         : 'text-text-secondary'
                     "
                   >
                     {{ shortenAddress(wallet.address) }}
                   </p>
                 </div>
+                <p
+                  class="text-xs font-medium tabular-nums shrink-0"
+                  :class="
+                    $route.params.walletId === wallet.id
+                      ? 'opacity-90'
+                      : 'text-text-secondary'
+                  "
+                >
+                  {{ formatBalance(wallet.balance) }}
+                </p>
               </a>
             </div>
           </div>
         </nav>
       </div>
 
-      <div class="flex-shrink-0 p-3 border-t border-border-color bg-bg-secondary">
-        <div class="flex items-center gap-2">
-          <Network class="w-4 h-4 text-text-secondary" />
-          <NetworkStatus />
-          <span class="text-sm font-medium text-text-primary capitalize">
-            {{ networkStore.networkType }}
+      <div
+        v-if="!passwordStore.isLocked"
+        class="flex-shrink-0 p-3 border-t border-border-color bg-bg-secondary"
+      >
+        <button
+          type="button"
+          @click="openNetworkSettings"
+          class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-button border border-border-color bg-bg-primary hover:bg-[var(--nav-hover-bg)] transition-colors"
+        >
+          <span class="flex items-center gap-2 min-w-0">
+            <NetworkStatus />
+            <span class="text-sm font-medium text-text-primary capitalize truncate">
+              {{ networkStore.networkType }}
+            </span>
           </span>
-        </div>
+          <ChevronRight class="w-4 h-4 text-text-secondary shrink-0" />
+        </button>
       </div>
     </div>
 
@@ -125,7 +142,8 @@ import {
   Menu,
   X,
   Download,
-  Network,
+  ChevronRight,
+  ShieldCheck,
 } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { usePasswordStore } from '@/stores/password'
@@ -157,12 +175,20 @@ const navItems = computed(() => {
     { icon: Download, label: 'Add Wallet', path: '/import-wallet' },
     { icon: Send, label: 'Send', path: '/send' },
     { icon: History, label: 'History', path: '/history' },
+    { icon: ShieldCheck, label: 'XMSS Upgrade', path: '/xmss-upgrade' },
     { icon: Settings, label: 'Settings', path: '/settings' },
   ]
 })
 
 const wallets = computed(() => walletStore.wallets)
 const hexOf = (address: string) => addressHexBody(address)
+const formatBalance = (value: number | undefined | null): string => {
+  const n = typeof value === 'number' ? value : 0
+  if (n === 0) return '0'
+  if (n < 0.01) return n.toFixed(4)
+  if (n < 1000) return n.toFixed(2)
+  return Math.round(n).toLocaleString()
+}
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value
@@ -170,6 +196,11 @@ const toggleSidebar = () => {
 
 const navigateAndClose = (path: string) => {
   router.push(path)
+  if (window.innerWidth < 1024) sidebarOpen.value = false
+}
+
+const openNetworkSettings = () => {
+  router.push({ path: '/settings', query: { openSection: 'network' } })
   if (window.innerWidth < 1024) sidebarOpen.value = false
 }
 

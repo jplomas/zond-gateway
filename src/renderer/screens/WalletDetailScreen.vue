@@ -1,87 +1,87 @@
 <template>
   <div class="flex flex-col h-full">
     <div class="flex-1">
-      <div class="flex items-start gap-4 mb-6">
-        <Identicon :hex="identiconHex" :size="80" />
+      <div class="group flex items-start gap-4 mb-8">
+        <Identicon :hex="identiconHex" :size="72" />
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <h1 class="text-2xl font-bold text-text-primary truncate">
+            <h1 class="text-2xl font-semibold tracking-tight text-text-primary truncate text-balance">
               {{ wallet?.name || 'Unnamed Wallet' }}
             </h1>
             <button
               type="button"
               @click="openRenameModal"
-              class="p-1 text-text-secondary hover:text-text-primary transition-colors"
+              class="p-1 text-text-secondary hover:text-text-primary transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
               title="Rename wallet"
               aria-label="Rename wallet"
             >
               <Edit class="w-4 h-4" />
             </button>
           </div>
-          <div class="flex items-center gap-2 mt-1">
-            <p class="text-text-secondary text-sm font-mono break-all">{{ wallet?.address }}</p>
+          <div class="flex items-center gap-1.5 mt-1">
+            <p class="text-text-secondary text-xs font-mono tracking-tight break-all">{{ wallet?.address }}</p>
             <button
               type="button"
               @click="copyToClipboard(wallet?.address, 'address')"
-              class="p-1 text-text-secondary hover:text-text-primary transition-colors"
+              class="p-1 text-text-secondary hover:text-text-primary transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
               title="Copy address"
               aria-label="Copy address"
             >
-              <Copy class="w-4 h-4" />
+              <Copy class="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      <div class="bg-bg-secondary rounded-lg p-6 mb-6 border border-border-color">
+      <div class="bg-bg-secondary rounded-card p-6 mb-6 border border-border-color">
         <h2 class="text-sm font-medium text-text-secondary mb-1 flex items-center gap-2">
           Balance
           <button
             type="button"
             @click="fetchWalletBalance(true)"
             :disabled="isBalanceLoading"
-            class="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors"
+            class="p-1 hover:bg-[var(--nav-hover-bg)] rounded-button transition-colors"
             aria-label="Refresh balance"
           >
             <RefreshCw v-if="!isBalanceLoading" class="w-4 h-4" />
             <Loader v-else class="w-4 h-4 animate-spin" />
           </button>
         </h2>
-        <p class="text-3xl font-bold text-text-primary">{{ walletDetails?.balance ?? '0.00' }} QRL</p>
+        <p class="text-3xl font-semibold tracking-tight text-text-primary tabular-nums">{{ walletDetails?.balance ?? '0.00' }} <span class="text-text-secondary text-xl font-medium">QRL</span></p>
       </div>
 
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          @click="showQrCodeModal = true"
-          class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
-        >
-          <QrCode class="w-5 h-5" />
-          Receive
-        </button>
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
           @click="navigateToSend"
-          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-semibold py-2 px-4 rounded flex items-center gap-2"
+          class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-medium text-sm py-2 px-4 rounded-button flex items-center gap-2"
         >
-          <Send class="w-5 h-5" />
+          <Send class="w-4 h-4" />
           Send
+        </button>
+        <button
+          type="button"
+          @click="showQrCodeModal = true"
+          class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-medium text-sm py-2 px-4 rounded-button flex items-center gap-2 border border-border-color"
+        >
+          <QrCode class="w-4 h-4" />
+          Receive
         </button>
         <div class="ml-auto flex gap-2">
           <button
             type="button"
             @click="openRenameModal"
-            class="bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
+            class="text-text-secondary hover:text-text-primary font-medium text-sm py-2 px-3 rounded-button flex items-center gap-2"
           >
-            <Edit class="w-5 h-5" />
+            <Edit class="w-4 h-4" />
             Rename
           </button>
           <button
             type="button"
             @click="showDeleteModal = true"
-            class="bg-bg-secondary hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 font-semibold py-2 px-4 rounded flex items-center gap-2 border border-border-color"
+            class="text-[var(--color-brand-danger)] hover:text-[var(--color-brand-danger-hover)] font-medium text-sm py-2 px-3 rounded-button flex items-center gap-2"
           >
-            <Trash2 class="w-5 h-5" />
+            <Trash2 class="w-4 h-4" />
             Remove
           </button>
         </div>
@@ -89,7 +89,7 @@
     </div>
 
     <div v-if="showRenameModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-text-primary">Rename Wallet</h2>
           <button type="button" @click="showRenameModal = false" class="p-2 text-text-secondary hover:text-text-primary" aria-label="Close">
@@ -103,7 +103,7 @@
           ref="renameInputRef"
           v-model="newWalletName"
           type="text"
-          class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
+          class="w-full bg-input-bg text-input-text rounded-button px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
           @keydown.enter="renameWallet"
           @keydown.escape="showRenameModal = false"
         />
@@ -119,7 +119,7 @@
     </div>
 
     <div v-if="showDeleteModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-text-primary">Remove Wallet</h2>
           <button type="button" @click="showDeleteModal = false" class="p-2 text-text-secondary hover:text-text-primary" aria-label="Close">
@@ -141,7 +141,7 @@
     </div>
 
     <div v-if="showQrCodeModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-text-primary">Receive QRL</h2>
           <button type="button" @click="showQrCodeModal = false" class="p-2 text-text-secondary hover:text-text-primary" aria-label="Close">
@@ -149,7 +149,7 @@
           </button>
         </div>
         <div class="flex justify-center mb-4">
-          <div class="bg-white p-3 rounded-lg border border-border-color">
+          <div class="bg-white p-3 rounded-button border border-border-color">
             <svg width="256" height="256" viewBox="0 0 21 21">
               <g v-html="qrCodeSvg"></g>
             </svg>
@@ -165,7 +165,6 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QRCode from 'qrcode'
-import BigNumber from 'bignumber.js'
 import {
   Edit,
   Copy,
@@ -181,6 +180,7 @@ import { useToastStore } from '@/stores/toast'
 import { useNetworkStore } from '@/stores/network'
 import Identicon from '@/components/Identicon.vue'
 import { addressHexBody } from '@/helpers/identicon'
+import { getBalance } from '@/helpers/rpc'
 import type { WalletItem } from '@/types/wallet'
 
 const route = useRoute()
@@ -277,14 +277,7 @@ const fetchWalletBalance = async (force = false) => {
   if (!force && !walletStore.shouldUpdateBalance(walletDetails.value.id, false)) return
   isBalanceLoading.value = true
   try {
-    const api = networkStore.getApiUrl()
-    const res = await fetch(`${api}/balance?address=${walletDetails.value.address}`)
-    if (!res.ok) throw new Error(`Balance fetch failed (${res.status})`)
-    const data = await res.json()
-    const raw = data.balance ?? data.result ?? '0'
-    const balanceQRL = new BigNumber(typeof raw === 'string' ? raw : String(raw))
-      .dividedBy(1e9)
-      .toNumber()
+    const balanceQRL = await getBalance(networkStore.getApiUrl(), walletDetails.value.address)
     walletDetails.value.balance = balanceQRL
     walletStore.updateWallet(walletDetails.value.id, { balance: balanceQRL })
     if (force) toastStore.showToast('Balance updated', 'success')

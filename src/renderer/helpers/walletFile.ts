@@ -114,7 +114,7 @@ export function decryptWalletFile(file: EncryptedWalletFile, password: string): 
   const macPrefix = key.slice(16, 32)
   const computedMac = keccak_256(concat(macPrefix, ciphertext))
   if (toHex(computedMac) !== toHex(expectedMac)) {
-    throw new Error('Incorrect password (MAC mismatch)')
+    throw new Error('Incorrect password')
   }
   const aesCtr = new aesjs.ModeOfOperation.ctr(derivedKey, new aesjs.Counter(iv))
   const seed = aesCtr.decrypt(ciphertext)

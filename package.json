@@ -31,6 +31,7 @@
     "lint:fix": "eslint --ext .js,.ts,.vue src/ --fix"
   },
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^5.2.9",
     "@noble/hashes": "^2.0.1",
     "@theqrl/wallet.js": "2.0.2",
     "@theqrl/web3-qrl-accounts": "0.4.0",

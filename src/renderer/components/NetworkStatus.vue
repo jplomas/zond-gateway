@@ -43,6 +43,7 @@
 import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'
+import { isSynced } from '@/helpers/rpc'
 
 const networkStore = useNetworkStore()
 const toastStore = useToastStore()
@@ -77,80 +78,33 @@ const checkConnection = async () => {
 
   try {
     if (!networkStore.networkType) {
-      console.log('🔴 Network Status: Offline (No network type selected)')
       status.value = 'offline'
       statusText.value = 'Offline'
       showErrorMessage('No network type selected')
       return
     }
 
-    // Keep display name capitalized for known types, but not for custom endpoints
-    const displayNetwork = networkStore.networkType === 'custom'
-      ? networkStore.customEndpoint
-      : networkStore.networkType.charAt(0).toUpperCase() + networkStore.networkType.slice(1)
-    // Use lowercase for API URL
-    const urlNetwork = networkStore.networkType.toLowerCase()
-    
-    console.log(`🟡 Network Status: Connecting to ${displayNetwork}...${networkStore.isDebugMode ? ' (Debug Mode)' : ''}`)
+    const url = networkStore.getApiUrl()
+    if (!url) throw new Error('No RPC endpoint configured')
 
-    let url: string
-    if (networkStore.networkType === 'custom') {
-      // Assume customEndpoint is the full base URL, so just append /GetStats if needed
-      url = networkStore.customEndpoint.endsWith('/GetStats')
-        ? networkStore.customEndpoint
-        : `${networkStore.customEndpoint.replace(/\/$/, '')}/GetStats`
-    } else {
-      // Use standard pattern for mainnet/testnet
-      url = `${networkStore.getApiUrl()}/grpc/${urlNetwork}/GetStats`
-    }
-    console.log(`📡 Attempting connection to: ${url}`)
-    
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(5000) // 5 second timeout
-    })
-    
-    if (!response.ok) {
-      throw new Error(`Unable to connect to ${displayNetwork} API endpoint`)
-    }
-    
-    const data = await response.json()
-    console.log('📥 Received node status:', data)
-
-    // For testnet, we don't need to verify network ID since it's a development environment
-    if (data?.node_info?.state === 'SYNCED') {
-      console.log(`🟢 Network Status: Connected to ${displayNetwork} (Node synced)${networkStore.isDebugMode ? ' (Debug Mode)' : ''}`)
+    const synced = await isSynced(url, AbortSignal.timeout(5000))
+    if (synced) {
       status.value = 'connected'
       statusText.value = 'Connected'
     } else {
-      console.log(`🔴 Network Status: Node not synced (state: ${data?.node_info?.state})`)
       status.value = 'offline'
-      statusText.value = 'Node not synced'
-      showErrorMessage(`${displayNetwork} node is not synced`)
+      statusText.value = 'Node syncing'
+      showErrorMessage('Node is still syncing')
     }
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    
-    let userMessage: string
-    if (errorMessage.includes('Content Security Policy')) {
-      userMessage = `Unable to connect to ${networkStore.networkType === 'custom' ? networkStore.customEndpoint : networkStore.networkType} API endpoint (CSP violation)`
-    } else if (error instanceof Error && error.name === 'TimeoutError') {
-      userMessage = `Unable to connect to ${networkStore.networkType === 'custom' ? networkStore.customEndpoint : networkStore.networkType} API endpoint (timeout)`
-    } else {
-      userMessage = networkStore.networkType === 'custom' 
-        ? `Cannot connect to API at ${networkStore.customEndpoint}`
-        : `Unable to connect to ${networkStore.networkType} API endpoint`
-    }
-    
-    console.error('❌ Network connection failed:', {
-      error: errorMessage,
-      networkType: networkStore.networkType,
-      debugMode: networkStore.isDebugMode,
-      timestamp: new Date().toISOString()
-    })
-    
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Connection failed'
     status.value = 'offline'
     statusText.value = 'Connection failed'
-    showErrorMessage(userMessage)
+    showErrorMessage(
+      networkStore.networkType === 'custom'
+        ? `Cannot connect to ${networkStore.customEndpoint}`
+        : `Cannot connect to ${networkStore.networkType} (${message})`
+    )
   }
 }
 

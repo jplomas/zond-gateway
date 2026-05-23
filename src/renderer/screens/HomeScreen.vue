@@ -10,15 +10,15 @@
       <source src="@public/videos/background.mp4" type="video/mp4">
     </video>
 
-    <div class="relative z-10 bg-white/80 dark:bg-black/30 backdrop-blur-sm rounded-xl p-8 max-w-md w-full border border-border-color">
-      <div v-if="showWelcomeMessage" class="space-y-6">
-        <div class="text-center">
-          <h1 class="text-3xl font-bold text-text-primary mb-3">Welcome to Zond</h1>
-          <p class="text-text-secondary mb-4 text-sm">
+    <div class="relative z-10 max-w-md w-full">
+      <div v-if="showWelcomeMessage" class="space-y-8 text-center">
+        <div class="space-y-4">
+          <h1 class="text-4xl font-semibold tracking-tight text-text-primary text-balance">Welcome to Zond</h1>
+          <p class="text-text-secondary text-pretty max-w-[42ch] mx-auto">
             A desktop wallet for QRL v2.0 (ML-DSA-87). The app stores addresses only —
             seeds never touch disk.
           </p>
-          <p class="text-text-secondary text-sm">
+          <p class="text-text-secondary text-sm text-pretty max-w-[42ch] mx-auto">
             Optionally set a password to gate access to your address book.
           </p>
         </div>
@@ -27,22 +27,22 @@
           <button
             type="button"
             @click="navigateToSettings"
-            class="w-full py-2 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] transition-colors"
+            class="w-full py-2.5 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] font-medium"
           >
             Set Password
           </button>
           <button
             type="button"
             @click="showNoPasswordWarning = true"
-            class="w-full py-2 px-4 bg-[var(--button-secondary-bg)] text-[var(--button-secondary-text)] rounded-lg hover:bg-[var(--button-secondary-hover-bg)] transition-colors"
+            class="w-full py-2 text-text-secondary hover:text-text-primary text-sm transition-colors"
           >
-            Continue Without Password
+            Continue without a password
           </button>
         </div>
       </div>
 
       <div v-if="showNoPasswordWarning" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
           <div class="flex justify-between items-center mb-4">
             <h2 class="text-xl font-semibold text-text-primary">Skip Password?</h2>
             <button type="button" @click="showNoPasswordWarning = false" class="p-2 text-text-secondary hover:text-text-primary" aria-label="Close">
@@ -54,42 +54,42 @@
             book. The app still doesn't store any signing keys.
           </p>
           <div class="flex justify-end gap-3">
-            <button type="button" @click="showNoPasswordWarning = false" class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary">
+            <button type="button" @click="showNoPasswordWarning = false" class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary">
               Cancel
             </button>
-            <button type="button" @click="proceedWithoutPassword" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white">
+            <button type="button" @click="proceedWithoutPassword" class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white">
               Continue
             </button>
           </div>
         </div>
       </div>
 
-      <div v-if="!showWelcomeMessage && hasPassword && !isLocked" class="space-y-6">
-        <div class="text-center">
-          <Unlock class="w-12 h-12 mx-auto text-text-primary mb-3" />
-          <h1 class="text-2xl font-bold text-text-primary mb-1">Wallet Unlocked</h1>
-          <p class="text-text-secondary text-sm mb-4">Ready to use.</p>
-          <button
-            type="button"
-            @click="lockWallet"
-            class="w-full py-2 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] transition-colors flex items-center justify-center gap-2"
-          >
-            <Lock class="w-5 h-5" />
-            Lock
-          </button>
+      <div v-if="!showWelcomeMessage && hasPassword && !isLocked" class="space-y-6 text-center">
+        <Unlock class="w-10 h-10 mx-auto text-text-secondary" />
+        <div class="space-y-2">
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Wallet Unlocked</h1>
+          <p class="text-text-secondary">Ready to use.</p>
         </div>
+        <button
+          type="button"
+          @click="lockWallet"
+          class="w-full py-2.5 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] font-medium flex items-center justify-center gap-2"
+        >
+          <Lock class="w-4 h-4" />
+          Lock
+        </button>
       </div>
 
       <div v-else-if="!showWelcomeMessage && hasPassword && isLocked" class="space-y-6">
-        <div class="text-center">
-          <Lock class="w-12 h-12 mx-auto text-text-primary mb-3" />
-          <h1 class="text-2xl font-bold text-text-primary mb-1">Wallet Locked</h1>
-          <p v-if="localRemainingTime > 0" class="text-text-secondary text-sm">
+        <div class="text-center space-y-3">
+          <Lock class="w-10 h-10 mx-auto text-text-secondary" />
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Wallet Locked</h1>
+          <p v-if="localRemainingTime > 0" class="text-text-secondary tabular-nums">
             Wait {{ formatTime(localRemainingTime) }} before retrying.
           </p>
-          <p v-else class="text-text-secondary text-sm">
+          <p v-else class="text-text-secondary text-pretty">
             Enter your password to unlock.
-            <span v-if="failedAttempts > 0" class="block mt-1 text-xs text-red-500">
+            <span v-if="failedAttempts > 0" class="block mt-1 text-xs text-[var(--color-brand-danger)]">
               {{ failedAttempts >= 2 ? 'Next failure locks for 30 seconds' : `${3 - failedAttempts} attempts remaining` }}
             </span>
           </p>
@@ -100,9 +100,9 @@
           type="button"
           @click="unlockWithBiometric"
           :disabled="isBiometricBusy"
-          class="w-full py-2 px-4 bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-lg border border-border-color flex items-center justify-center gap-2 disabled:opacity-50"
+          class="w-full py-2.5 px-4 bg-bg-secondary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button border border-border-color flex items-center justify-center gap-2 disabled:opacity-50 font-medium"
         >
-          <Fingerprint class="w-5 h-5" />
+          <Fingerprint class="w-4 h-4" />
           {{ isBiometricBusy ? 'Waiting…' : 'Unlock with Touch ID' }}
         </button>
 
@@ -116,30 +116,32 @@
             type="password"
             required
             autofocus
-            class="w-full px-4 py-2 rounded-lg border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+            class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
             placeholder="Enter your password"
           />
           <button
             type="submit"
             :disabled="!unlockPassword"
-            class="w-full py-2 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] flex items-center justify-center gap-2 disabled:opacity-50"
+            class="w-full py-2.5 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] flex items-center justify-center gap-2 disabled:opacity-50 font-medium"
           >
-            <Unlock class="w-5 h-5" />
+            <Unlock class="w-4 h-4" />
             Unlock
           </button>
         </form>
       </div>
 
       <div v-else-if="!showWelcomeMessage && !hasPassword" class="space-y-6 text-center">
-        <Unlock class="w-12 h-12 mx-auto text-text-primary mb-3" />
-        <h1 class="text-2xl font-bold text-text-primary mb-1">Zond Ready</h1>
-        <p class="text-text-secondary text-sm mb-4">
-          No password is set. Open
-          <router-link to="/settings" class="underline text-text-primary">Settings</router-link>
-          to add one.
-        </p>
-        <router-link to="/wallets" class="inline-flex w-full py-2 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] items-center justify-center gap-2">
-          <Wallet class="w-5 h-5" />
+        <Unlock class="w-10 h-10 mx-auto text-text-secondary" />
+        <div class="space-y-2">
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Zond Ready</h1>
+          <p class="text-text-secondary text-pretty">
+            No password is set. Open
+            <router-link to="/settings" class="underline text-text-primary">Settings</router-link>
+            to add one.
+          </p>
+        </div>
+        <router-link to="/wallets" class="inline-flex w-full py-2.5 px-4 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] items-center justify-center gap-2 font-medium">
+          <Wallet class="w-4 h-4" />
           Go to Wallets
         </router-link>
       </div>

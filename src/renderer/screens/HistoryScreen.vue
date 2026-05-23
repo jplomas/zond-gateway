@@ -1,40 +1,65 @@
 <template>
   <div class="max-w-4xl mx-auto">
-    <div class="bg-card-bg rounded-xl p-6 border border-border-color">
-      <h2 class="text-xl font-semibold text-text-primary mb-6">Transaction History</h2>
-      
-      <div class="space-y-4">
-        <!-- Transaction Item -->
-        <div v-for="tx in transactions" :key="tx.hash" class="bg-bg-secondary rounded-lg p-4 border border-border-color hover:bg-hover-bg transition-colors">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <div :class="[
-                'w-2 h-2 rounded-full',
-                tx.status === 'completed' ? 'bg-[var(--success-color)]' : 'bg-[var(--error-color)]'
-              ]"></div>
-              <div class="flex items-center gap-2">
-                <component :is="tx.type === 'receive' ? ArrowDownLeft : ArrowUpRight" class="w-5 h-5 text-[var(--qrl-yellow)]" />
-                <span class="text-text-primary font-medium">{{ tx.type }}</span>
-              </div>
-            </div>
-            <span class="text-text-primary font-medium">{{ tx.amount }} QRL</span>
-          </div>
-          
-          <div class="text-sm text-text-secondary mb-2">
-            {{ tx.timestamp }}
-          </div>
-          
-          <div class="text-sm text-text-secondary font-mono break-all">
-            {{ tx.hash }}
-          </div>
-        </div>
-      </div>
+    <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Transaction History</h1>
+
+    <div v-if="transactions.length === 0" class="rounded-card p-10 text-center border border-border-color">
+      <p class="text-text-secondary text-sm">No transactions yet.</p>
+    </div>
+
+    <div v-else class="rounded-card border border-border-color overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-text-secondary text-xs font-medium uppercase tracking-wide">
+            <th class="text-left py-3 px-4 font-medium">Type</th>
+            <th class="text-left py-3 px-4 font-medium">Date</th>
+            <th class="text-left py-3 px-4 font-medium">Hash</th>
+            <th class="text-right py-3 px-4 font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="tx in transactions"
+            :key="tx.hash"
+            class="border-t border-border-color/70 hover:bg-[var(--nav-hover-bg)] transition-colors"
+          >
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-2">
+                <span
+                  :class="[
+                    'inline-flex items-center justify-center w-6 h-6 rounded-full',
+                    tx.type === 'receive'
+                      ? 'bg-[var(--color-brand-success-soft)] text-[var(--color-brand-success)]'
+                      : 'bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)]',
+                  ]"
+                >
+                  <component :is="tx.type === 'receive' ? ArrowDownLeft : ArrowUpRight" class="w-3.5 h-3.5" />
+                </span>
+                <span class="text-text-primary font-medium capitalize">{{ tx.type }}</span>
+              </span>
+            </td>
+            <td class="py-3 px-4 text-text-secondary tabular-nums whitespace-nowrap">
+              {{ tx.timestamp }}
+            </td>
+            <td class="py-3 px-4 text-text-secondary font-mono text-xs tracking-tight truncate max-w-[28ch]">
+              {{ tx.hash }}
+            </td>
+            <td
+              class="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap"
+              :class="tx.type === 'receive' ? 'text-[var(--color-brand-success)]' : 'text-text-primary'"
+            >
+              {{ tx.type === 'receive' ? '+' : '−' }}{{ tx.amount }}
+              <span class="text-text-secondary text-xs font-medium">QRL</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 
 interface Transaction {
   hash: string
@@ -60,4 +85,4 @@ const transactions = ref<Transaction[]>([
     timestamp: '2024-02-20 13:15:00',
   },
 ])
-</script> 
+</script>

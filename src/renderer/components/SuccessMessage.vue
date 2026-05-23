@@ -7,7 +7,7 @@
     leave-from-class="transform translate-y-0 opacity-100"
     leave-to-class="transform translate-y-2 opacity-0"
   >
-    <div v-if="show" class="fixed bottom-4 right-4 bg-[var(--qrl-blue)] text-white px-4 py-2 rounded-lg shadow-lg z-50 flex items-center gap-2">
+    <div v-if="show" class="fixed bottom-4 right-4 bg-[var(--qrl-blue)] text-white px-4 py-2 rounded-button shadow-lg z-50 flex items-center gap-2">
       <Check class="w-4 h-4" />
       <span>{{ message }}</span>
     </div>

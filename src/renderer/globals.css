@@ -102,7 +102,7 @@
   --link-hover-color: var(--color-brand-primary-hover);
   --nav-active-bg: var(--color-brand-primary);
   --nav-active-text: var(--color-brand-white);
-  --nav-hover-bg: color-mix(in oklab, var(--color-brand-fg), transparent 92%);
+  --nav-hover-bg: color-mix(in oklab, var(--color-brand-fg), transparent 94%);
   --nav-hover-text: var(--color-brand-fg);
   --select-focus-border: var(--color-brand-primary);
   --select-focus-ring: var(--color-brand-ring);
