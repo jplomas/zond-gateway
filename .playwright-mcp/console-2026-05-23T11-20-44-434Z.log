@@ -1,0 +1,146 @@
+[     115ms] [LOG] 🔄 Network type changed to: mainnet @ http://localhost:5173/components/NetworkStatus.vue:91
+[     219ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[     219ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[     219ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[     219ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[     222ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T11:20:44.655Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[     223ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T11:20:44.657Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[     539ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/favicon.ico:0
+[   23496ms] [LOG] Password state changed: false @ http://localhost:5173/screens/SettingsScreen.vue:184
+[   23496ms] [LOG] Password store state: null @ http://localhost:5173/screens/SettingsScreen.vue:185
+[   23496ms] [LOG] Password store state changed: null @ http://localhost:5173/screens/SettingsScreen.vue:188
+[   23496ms] [LOG] hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:189
+[   23496ms] [LOG] Route query changed: {setPassword: true, isInitialSetup: true} @ http://localhost:5173/screens/SettingsScreen.vue:195
+[   23496ms] [LOG] Should show password modal from route change @ http://localhost:5173/screens/SettingsScreen.vue:197
+[   23498ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   23498ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   23498ms] [LOG] - newPassword length: 0 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   23498ms] [LOG] - passwords match: true @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   23498ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   23500ms] [LOG] showPasswordModal changed to: true @ http://localhost:5173/screens/SettingsScreen.vue:192
+[   23501ms] [LOG] URL Search params: nocache=1 @ http://localhost:5173/screens/SettingsScreen.vue:167
+[   23501ms] [LOG] setPassword param: null @ http://localhost:5173/screens/SettingsScreen.vue:168
+[   23536ms] TypeError: Cannot read properties of undefined (reading 'getAppVersion')
+    at fetchAppVersion (http://localhost:5173/screens/SettingsScreen.vue:261:43)
+    at http://localhost:5173/screens/SettingsScreen.vue:164:7
+    at http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:5315:40
+    at callWithErrorHandling (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:2396:19)
+    at callWithAsyncErrorHandling (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:2403:17)
+    at hook.__weh.hook.__weh (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:5295:19)
+    at flushPostFlushCbs (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:2581:28)
+    at flushJobs (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=a3da7205:2623:5)
+[   23602ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5173/?nocache=1#/settings?setPassword=true&isInitialSetup=true:0
+[   23602ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5173/?nocache=1#/settings?setPassword=true&isInitialSetup=true:0
+[   25765ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   25765ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   25766ms] [LOG] - newPassword length: 1 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   25766ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   25766ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   25859ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   25860ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   25860ms] [LOG] - newPassword length: 2 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   25860ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   25860ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   26027ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   26027ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   26027ms] [LOG] - newPassword length: 3 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   26027ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   26027ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   26227ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   26227ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   26227ms] [LOG] - newPassword length: 4 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   26227ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   26227ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   26562ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   26562ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   26563ms] [LOG] - newPassword length: 5 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   26563ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   26563ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   26790ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   26790ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   26790ms] [LOG] - newPassword length: 6 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   26790ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   26790ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   27006ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   27006ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   27006ms] [LOG] - newPassword length: 7 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   27006ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   27006ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   27200ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   27200ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   27200ms] [LOG] - newPassword length: 8 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   27200ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   27200ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   27418ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   27418ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   27418ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   27419ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   27419ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   28995ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   28995ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   28995ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   28995ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   28996ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   29153ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   29153ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   29153ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   29153ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   29153ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   29321ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   29321ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   29321ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   29321ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   29321ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   29558ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   29559ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   29559ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   29559ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   29559ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   29848ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   29848ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   29848ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   29848ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   29849ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   30057ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   30057ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   30057ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   30057ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   30057ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   30220ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   30220ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   30226ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T11:21:14.659Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[   30315ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   30315ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   30315ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   30315ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   30315ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   30532ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   30532ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   30532ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   30532ms] [LOG] - passwords match: false @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   30532ms] [LOG] - isValid (new password): false @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   30716ms] [LOG] Checking password validity: @ http://localhost:5173/screens/SettingsScreen.vue:127
+[   30716ms] [LOG] - hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:128
+[   30717ms] [LOG] - newPassword length: 9 @ http://localhost:5173/screens/SettingsScreen.vue:129
+[   30717ms] [LOG] - passwords match: true @ http://localhost:5173/screens/SettingsScreen.vue:130
+[   30717ms] [LOG] - isValid (new password): true @ http://localhost:5173/screens/SettingsScreen.vue:133
+[   32171ms] [LOG] handlePasswordChange called @ http://localhost:5173/screens/SettingsScreen.vue:274
+[   32172ms] [LOG] isValidPassword: true @ http://localhost:5173/screens/SettingsScreen.vue:275
+[   32172ms] [LOG] newPassword: cows12345 @ http://localhost:5173/screens/SettingsScreen.vue:276
+[   32172ms] [LOG] hasPassword before change: false @ http://localhost:5173/screens/SettingsScreen.vue:277
+[   32172ms] [LOG] passwordState before change: null @ http://localhost:5173/screens/SettingsScreen.vue:278
+[   32172ms] [LOG] Setting initial password @ http://localhost:5173/screens/SettingsScreen.vue:285
+[   32172ms] [LOG] Hashing password: {password: cows12345, salt: dzsxo8dfubr, combined: cows12345dzsxo8dfubr} @ http://localhost:5173/stores/password.ts:11
+[   32172ms] [LOG] Hash result: {data: Array(20), hash: Array(32), hexHash: 495f7d4b5f9ede2f0ca9cbdb6daa82b32ea5784c3d5bf9fa321b5fdf2e2acc40} @ http://localhost:5173/stores/password.ts:20
+[   32172ms] [LOG] Password set, updating settings @ http://localhost:5173/screens/SettingsScreen.vue:287
+[   32173ms] [LOG] Settings updated @ http://localhost:5173/screens/SettingsScreen.vue:289
+[   32173ms] [LOG] Password change completed successfully @ http://localhost:5173/screens/SettingsScreen.vue:304
+[   32173ms] [LOG] hasPassword after change: true @ http://localhost:5173/screens/SettingsScreen.vue:305
+[   32173ms] [LOG] passwordState after change: Proxy(Object) @ http://localhost:5173/screens/SettingsScreen.vue:306
+[   32173ms] [LOG] Password state changed: true @ http://localhost:5173/screens/SettingsScreen.vue:184
+[   32173ms] [LOG] Password store state: Proxy(Object) @ http://localhost:5173/screens/SettingsScreen.vue:185
+[   32173ms] [LOG] Password store state changed: Proxy(Object) @ http://localhost:5173/screens/SettingsScreen.vue:188
+[   32173ms] [LOG] hasPassword: true @ http://localhost:5173/screens/SettingsScreen.vue:189
+[   32173ms] [LOG] showPasswordModal changed to: false @ http://localhost:5173/screens/SettingsScreen.vue:192
+[   32178ms] [INFO] Autofocus processing was blocked because a document already has a focused element. @ http://localhost:5173/?nocache=1#/:0
+[   32277ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "new-password"): (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5173/?nocache=1#/:0

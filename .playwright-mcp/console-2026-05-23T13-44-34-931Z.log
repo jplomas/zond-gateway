@@ -1,0 +1,12 @@
+[      24ms] [WARNING] [Vue warn]: Property "ArrowUpRight" was accessed during render but is not defined on instance. 
+  at <HistoryScreen onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< null > > 
+  at <RouterView> 
+  at <WalletLayout onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2248
+[      24ms] [WARNING] [Vue warn]: Property "ArrowDownLeft" was accessed during render but is not defined on instance. 
+  at <HistoryScreen onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< null > > 
+  at <RouterView> 
+  at <WalletLayout onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2248

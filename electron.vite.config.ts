@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import injectProcessEnvPlugin from 'rollup-plugin-inject-process-env'
+import { nodePolyfills } from 'vite-plugin-node-polyfills'
 
 const tsconfigPathsPlugin = tsconfigPaths({
   projects: [resolve('tsconfig.json')],
@@ -44,7 +45,16 @@ export default defineConfig({
       port: 5173,
     },
 
-    plugins: [tsconfigPathsPlugin, tailwindcss(), vue()],
+    plugins: [
+      tsconfigPathsPlugin,
+      tailwindcss(),
+      vue(),
+      nodePolyfills({
+        include: ['buffer', 'events', 'stream', 'util'],
+        globals: { Buffer: true, process: true },
+        protocolImports: true,
+      }),
+    ],
 
     root: resolve(__dirname, 'src/renderer'),
 

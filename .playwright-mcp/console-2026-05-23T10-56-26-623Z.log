@@ -1,0 +1,10 @@
+[     171ms] TypeError: Cannot read properties of undefined (reading 'ipcRenderer')
+    at http://localhost:5173/main.ts:12:17
+[   20206ms] [LOG] 🔄 Network type changed to: mainnet @ http://localhost:5173/components/NetworkStatus.vue:91
+[   20308ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   20309ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   20309ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   20309ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   20312ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T10:56:46.934Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[   20314ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T10:56:46.937Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[   21177ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:965

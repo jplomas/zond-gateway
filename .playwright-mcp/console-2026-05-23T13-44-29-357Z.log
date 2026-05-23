@@ -1,0 +1,3 @@
+[    1108ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[    1108ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[    1119ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T13:44:30.476Z} @ http://localhost:5173/components/NetworkStatus.vue:76

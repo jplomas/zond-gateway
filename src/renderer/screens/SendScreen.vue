@@ -1,167 +1,244 @@
 <template>
-  <div class="max-w-2xl mx-auto">
+  <div class="max-w-xl mx-auto">
     <div class="bg-card-bg rounded-xl p-6 border border-border-color">
       <h2 class="text-xl font-semibold text-text-primary mb-6">Send QRL</h2>
-      
-      <div class="space-y-6">
-        <!-- Wallet Selection Dropdown -->
+
+      <form class="space-y-6" @submit.prevent="handleSend">
         <div>
-          <label for="wallet" class="block text-sm font-medium text-text-secondary mb-2">
-            From Wallet
-          </label>
-          <div class="relative">
+          <label for="wallet" class="block text-sm font-medium text-text-secondary mb-2">From wallet</label>
+          <div class="relative inline-grid grid-cols-[1fr_--spacing(8)] w-full">
             <select
               id="wallet"
+              name="wallet"
               v-model="selectedWalletId"
-              class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border appearance-none pr-10"
+              class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
             >
               <option value="" disabled>Select a wallet</option>
-              <option 
-                v-for="wallet in walletStore.wallets" 
-                :key="wallet.id" 
-                :value="wallet.id"
-              >
-                {{ wallet.name }} ({{ wallet.shortAddress }}) - {{ wallet.balance }} QRL
+              <option v-for="wallet in walletStore.wallets" :key="wallet.id" :value="wallet.id">
+                {{ wallet.name }} ({{ shortenAddress(wallet.address) }}) — {{ wallet.balance }} QRL
               </option>
             </select>
-            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-              <ChevronDown class="w-5 h-5 text-text-secondary" />
-            </div>
-          </div>
-          
-          <!-- OTS Keys Status -->
-          <div v-if="selectedWallet" class="mt-2">
-            <OtsKeysDisplay :ots-keys-used="selectedWallet.otsKeysUsed || []" />
+            <svg viewBox="0 0 8 5" width="8" height="5" fill="none" class="pointer-events-none col-start-2 row-start-1 place-self-center text-text-secondary">
+              <path d="M.5.5 4 4 7.5.5" stroke="currentColor" />
+            </svg>
           </div>
         </div>
 
-        <!-- Amount Input -->
         <div>
-          <label for="amount" class="block text-sm font-medium text-text-secondary mb-2">
-            Amount
-          </label>
+          <label for="amount" class="block text-sm font-medium text-text-secondary mb-2">Amount</label>
           <div class="relative">
             <input
-              type="number"
               id="amount"
+              name="amount"
               v-model="amount"
-              class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              placeholder="0.00"
+              type="number"
               min="0"
-              step="0.000001"
+              step="0.000000001"
+              placeholder="0.00"
+              class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
-            <div class="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary">
-              QRL
-            </div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary">QRL</div>
           </div>
           <div v-if="selectedWallet" class="mt-1 text-sm text-text-secondary">
             Available: {{ selectedWallet.balance }} QRL
           </div>
         </div>
 
-        <!-- Address Input -->
         <div>
-          <label for="address" class="block text-sm font-medium text-text-secondary mb-2">
-            Recipient Address
-          </label>
+          <label for="address" class="block text-sm font-medium text-text-secondary mb-2">Recipient address</label>
           <input
-            type="text"
             id="address"
-            v-model="address"
-            class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-none border border-input-border"
-            placeholder="Q010500..."
+            name="address"
+            v-model="recipient"
+            type="text"
+            placeholder="Q0123…"
+            class="w-full bg-input-bg text-input-text rounded-lg px-4 py-3 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border font-mono text-sm"
           />
         </div>
 
-        <!-- Send Button -->
+        <div class="rounded-lg border border-border-color bg-bg-secondary p-3 flex items-center justify-between gap-3">
+          <div class="text-sm">
+            <div v-if="unlockedHexSeed" class="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <CheckCircle2 class="w-4 h-4" />
+              Wallet unlocked — secret held in memory only
+            </div>
+            <div v-else class="text-text-secondary">
+              Unlock the sending wallet to sign this transaction.
+            </div>
+          </div>
+          <button
+            type="button"
+            :disabled="!selectedWallet"
+            @click="showUnlock = true"
+            class="text-sm bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-lg px-3 py-2 border border-border-color disabled:opacity-50 flex items-center gap-2"
+          >
+            <Unlock class="w-4 h-4" />
+            {{ unlockedHexSeed ? 'Re-unlock' : 'Unlock' }}
+          </button>
+        </div>
+
         <button
-          @click="handleSend"
-          :disabled="!amount || !address || !selectedWalletId"
+          type="submit"
+          :disabled="!canSend || isSending"
           class="w-full bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg px-4 py-3 flex items-center justify-center gap-2 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--button-hover-bg)] transition-colors"
         >
-          <SendIcon class="w-5 h-5" />
-          Send QRL
+          <Loader v-if="isSending" class="w-5 h-5 animate-spin" />
+          <SendIcon v-else class="w-5 h-5" />
+          {{ isSending ? 'Sending…' : 'Sign & Send' }}
         </button>
-      </div>
+
+        <div v-if="lastTxHash" class="rounded-lg border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 p-3 text-sm text-green-700 dark:text-green-300 break-all">
+          Sent. Tx hash: <code class="font-mono">{{ lastTxHash }}</code>
+        </div>
+
+        <div v-if="error" class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-3 text-sm text-red-700 dark:text-red-300">
+          {{ error }}
+        </div>
+      </form>
     </div>
+
+    <UnlockWalletModal
+      v-model="showUnlock"
+      :expected-address="selectedWallet?.address || ''"
+      @unlocked="onUnlocked"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { Send as SendIcon, Loader, Unlock, CheckCircle2 } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
-import { computed, onMounted, ref } from 'vue'
-import { ChevronDown, Send as SendIcon } from 'lucide-vue-next'
-import OtsKeysDisplay from '@/components/OtsKeysDisplay.vue'
+import { useNetworkStore } from '@/stores/network'
+import { useToastStore } from '@/stores/toast'
+import { shortenAddress } from '@/helpers/address'
+import { signTransaction, TransactionFactory } from '@theqrl/web3-qrl-accounts'
+import UnlockWalletModal from '@/components/UnlockWalletModal.vue'
 
-const amount = ref('')
-const address = ref('')
-const selectedWalletId = ref('')
 const walletStore = useWalletStore()
+const networkStore = useNetworkStore()
+const toastStore = useToastStore()
 
-// Computed property to get the selected wallet
-const selectedWallet = computed(() => {
-  return walletStore.wallets.find(
-    wallet => wallet.id === selectedWalletId.value
+const selectedWalletId = ref('')
+const amount = ref('')
+const recipient = ref('')
+const isSending = ref(false)
+const error = ref('')
+const lastTxHash = ref('')
+const showUnlock = ref(false)
+const unlockedHexSeed = ref('')
+
+const selectedWallet = computed(() =>
+  walletStore.wallets.find(w => w.id === selectedWalletId.value)
+)
+
+const canSend = computed(() => {
+  return Boolean(
+    unlockedHexSeed.value &&
+      selectedWallet.value &&
+      recipient.value.trim() &&
+      Number(amount.value) > 0
   )
 })
 
-// Load wallets from store
+const clearSecret = () => {
+  unlockedHexSeed.value = ''
+}
+
 onMounted(() => {
   walletStore.loadWallets()
-
-  // Select the first wallet by default if available
-  if (walletStore.wallets.length > 0) {
+  if (!selectedWalletId.value && walletStore.wallets.length > 0) {
     selectedWalletId.value = walletStore.wallets[0].id
   }
 })
 
-const handleSend = () => {
-  // TODO: Implement actual send functionality
-  console.log(
-    'Sending',
-    amount.value,
-    'QRL to',
-    address.value,
-    'from wallet',
-    selectedWalletId.value
-  )
+onUnmounted(clearSecret)
+
+const onUnlocked = (payload: { address: string; hexSeed: string }) => {
+  unlockedHexSeed.value = payload.hexSeed
+  toastStore.showToast('Wallet unlocked for one transaction', 'success')
+}
+
+const toShor = (qrl: string): bigint => {
+  const [whole, frac = ''] = qrl.split('.')
+  const padded = (frac + '000000000').slice(0, 9)
+  return BigInt(whole || '0') * 1_000_000_000n + BigInt(padded || '0')
+}
+
+const handleSend = async () => {
+  if (!canSend.value || !selectedWallet.value) return
+  error.value = ''
+  lastTxHash.value = ''
+  isSending.value = true
+
+  const hexSeed = unlockedHexSeed.value
+  try {
+    const api = networkStore.getApiUrl()
+    const from = selectedWallet.value.address
+    const to = recipient.value.trim()
+    const valueShor = toShor(amount.value)
+
+    const [nonceJson, chainJson, baseFeeJson] = await Promise.all([
+      fetch(`${api}/nonce?address=${from}`).then(r => {
+        if (!r.ok) throw new Error('Failed to fetch nonce')
+        return r.json()
+      }),
+      fetch(`${api}/chainID`).then(r => {
+        if (!r.ok) throw new Error('Failed to fetch chain id')
+        return r.json()
+      }),
+      fetch(`${api}/pendingBaseFee`).then(r => {
+        if (!r.ok) throw new Error('Failed to fetch base fee')
+        return r.json()
+      }),
+    ])
+
+    const txData: Record<string, unknown> = {
+      from,
+      to,
+      gasLimit: 21000,
+      type: '0x2',
+      value: `0x${valueShor.toString(16)}`,
+      chainId: chainJson.result,
+      nonce: nonceJson.nonce,
+    }
+
+    const estimateRes = await fetch(`${api}/estimateGas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(txData),
+    })
+    if (!estimateRes.ok) throw new Error('Failed to estimate gas')
+    const { result: gasEstimate } = await estimateRes.json()
+    txData.gas = gasEstimate
+
+    const tip = 0x174876eabcn
+    const baseFeeBig = BigInt(baseFeeJson.result)
+    txData.maxPriorityFeePerGas = `0x${tip.toString(16)}`
+    txData.maxFeePerGas = `0x${(tip + baseFeeBig - 1n).toString(16)}`
+
+    const transaction = TransactionFactory.fromTxData(txData)
+    const signed = await signTransaction(transaction, hexSeed)
+
+    const broadcastRes = await fetch(`${api}/rawTransaction`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: signed.rawTransaction }),
+    })
+    if (!broadcastRes.ok) throw new Error('Broadcast failed')
+    const { result: txHash } = await broadcastRes.json()
+
+    lastTxHash.value = txHash
+    toastStore.showToast('Transaction sent', 'success')
+    amount.value = ''
+    recipient.value = ''
+  } catch (err) {
+    console.error('Send failed:', err)
+    error.value = err instanceof Error ? err.message : 'Send failed'
+    toastStore.showToast('Send failed', 'error')
+  } finally {
+    clearSecret()
+    isSending.value = false
+  }
 }
 </script>
-
-<style scoped>
-/* Custom styling for the select dropdown */
-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  background-size: 1.25rem;
-  padding-right: 2.5rem;
-}
-
-/* Custom scrollbar for the OTS keys container */
-.overflow-x-auto::-webkit-scrollbar {
-  height: 4px;
-}
-
-.overflow-x-auto::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-  border-radius: 2px;
-}
-
-.overflow-x-auto::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 2px;
-}
-
-.overflow-x-auto::-webkit-scrollbar-thumb:hover {
-  background: var(--text-secondary);
-}
-
-/* Grid layout for OTS keys */
-.grid-rows-4 {
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min-content;
-}
-</style> 

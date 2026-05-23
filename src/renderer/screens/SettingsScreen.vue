@@ -8,39 +8,6 @@
         <div class="mb-8">
           <h2 class="text-xl font-semibold mb-4">Appearance</h2>
           
-          <!-- Colored Wallet Identifiers -->
-          <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color mb-4">
-            <div class="flex items-center gap-4">
-              <div class="p-2 bg-accent-color rounded-lg">
-                <Palette class="w-5 h-5 text-button-primary-text" />
-              </div>
-              <div class="text-left">
-                <div class="text-text-primary font-medium">Colored Wallet Identifiers</div>
-                <div class="text-text-secondary text-sm">Show colored identifiers derived from wallet addresses</div>
-              </div>
-            </div>
-            <div class="w-11 flex-shrink-0">
-              <button
-                @click="settingsStore.toggleColoredWalletIds"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                :class="[
-                  settingsStore.showColoredWalletIds 
-                    ? 'bg-[var(--button-primary-bg)]' 
-                    : 'bg-gray-200 dark:bg-gray-700'
-                ]"
-              >
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                  :class="[
-                    settingsStore.showColoredWalletIds 
-                      ? 'translate-x-6' 
-                      : 'translate-x-1'
-                  ]"
-                />
-              </button>
-            </div>
-          </div>
-          
           <!-- QR Code Visibility -->
           <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color mb-4">
             <div class="flex items-center gap-4">
@@ -166,6 +133,39 @@
                     class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap ml-8"
                   >
                     Clear Password
+                  </button>
+                </div>
+              </div>
+
+              <div
+                v-if="passwordStore.hasPassword && biometricSupported"
+                class="border-t border-border-color pt-6"
+              >
+                <div class="flex justify-between items-center w-full pl-12">
+                  <div class="flex items-center gap-4">
+                    <div class="p-2 bg-accent-color/50 rounded-lg">
+                      <Fingerprint class="w-4 h-4 text-button-primary-text" />
+                    </div>
+                    <div class="text-left">
+                      <div class="text-text-primary font-medium text-sm">Touch ID Unlock</div>
+                      <div class="text-text-secondary text-xs">
+                        Use Touch ID instead of typing your password. Password is held in
+                        the macOS keychain and only released after a successful biometric prompt.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    @click.stop="toggleBiometric"
+                    :disabled="biometricBusy"
+                    class="px-4 py-2 rounded-lg text-sm whitespace-nowrap ml-8 transition-colors disabled:opacity-50"
+                    :class="[
+                      settingsStore.biometricEnabled
+                        ? 'bg-red-600 hover:bg-red-700 text-white'
+                        : 'bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)]'
+                    ]"
+                  >
+                    {{ settingsStore.biometricEnabled ? 'Disable Touch ID' : 'Enable Touch ID' }}
                   </button>
                 </div>
               </div>
@@ -466,6 +466,59 @@
       </div>
     </div>
 
+    <!-- Enable Touch ID Modal -->
+    <div v-if="showBiometricModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Enable Touch ID</h2>
+          <button
+            type="button"
+            @click="showBiometricModal = false"
+            class="p-2 text-text-secondary hover:text-text-primary"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <p class="text-text-secondary text-sm mb-4">
+          Enter your current password. It will be stored in the macOS keychain and
+          released only after a successful Touch ID prompt.
+        </p>
+        <label for="biometricPassword" class="block text-sm font-medium text-text-primary mb-1">
+          Current Password
+        </label>
+        <input
+          id="biometricPassword"
+          name="biometricPassword"
+          v-model="biometricPassword"
+          type="password"
+          class="w-full px-4 py-2 rounded-lg border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+          @keydown.enter="confirmEnableBiometric"
+        />
+        <div v-if="biometricError" class="mt-2 p-2 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          {{ biometricError }}
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="showBiometricModal = false"
+            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmEnableBiometric"
+            :disabled="biometricBusy || !biometricPassword"
+            class="px-4 py-2 rounded-lg bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] disabled:opacity-50 flex items-center gap-2"
+          >
+            <Fingerprint class="w-4 h-4" />
+            Enable
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Clear Password Confirmation Modal -->
     <div v-if="showClearPasswordModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
       <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
@@ -536,7 +589,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug } from 'lucide-vue-next'
+import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug, Fingerprint } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { usePasswordStore } from '@/stores/password'
@@ -610,6 +663,66 @@ const showClearPasswordModal = ref(false)
 const clearPassword = ref('')
 const confirmClear = ref(false)
 
+const biometricSupported = ref(false)
+const biometricBusy = ref(false)
+const showBiometricModal = ref(false)
+const biometricPassword = ref('')
+const biometricError = ref('')
+
+const refreshBiometricSupport = async () => {
+  try {
+    const probe = await window.electron.ipcRenderer.invoke('biometric-available')
+    biometricSupported.value = Boolean(probe?.supported)
+    if (!probe?.hasCredential && settingsStore.biometricEnabled) {
+      settingsStore.setBiometricEnabled(false)
+    }
+  } catch {
+    biometricSupported.value = false
+  }
+}
+
+const toggleBiometric = async () => {
+  biometricError.value = ''
+  if (settingsStore.biometricEnabled) {
+    biometricBusy.value = true
+    try {
+      await window.electron.ipcRenderer.invoke('biometric-clear')
+      settingsStore.setBiometricEnabled(false)
+      await refreshBiometricSupport()
+    } finally {
+      biometricBusy.value = false
+    }
+    return
+  }
+  biometricPassword.value = ''
+  showBiometricModal.value = true
+}
+
+const confirmEnableBiometric = async () => {
+  biometricError.value = ''
+  if (!passwordStore.validatePassword(biometricPassword.value)) {
+    biometricError.value = 'Password incorrect'
+    return
+  }
+  biometricBusy.value = true
+  try {
+    const result = await window.electron.ipcRenderer.invoke('biometric-setup', {
+      password: biometricPassword.value,
+      reason: 'Enable Touch ID unlock for Zond Wallet',
+    })
+    if (result?.success) {
+      settingsStore.setBiometricEnabled(true)
+      showBiometricModal.value = false
+      biometricPassword.value = ''
+      await refreshBiometricSupport()
+    } else {
+      biometricError.value = result?.error || 'Failed to enable Touch ID'
+    }
+  } finally {
+    biometricBusy.value = false
+  }
+}
+
 const router = useRouter()
 const route = useRoute()
 
@@ -663,6 +776,7 @@ onMounted(() => {
   // Load settings
   settingsStore.loadSettings()
   fetchAppVersion()
+  refreshBiometricSupport()
   // Add keyboard event listener
   window.addEventListener('keydown', handleKeydown)
 
@@ -734,7 +848,6 @@ const handleSettingClick = (title: string) => {
     localStorage.clear()
     // Reset settings
     settingsStore.hasChosenNoPassword = false
-    settingsStore.showColoredWalletIds = false
     settingsStore.showWalletQrCode = true
     settingsStore.saveSettings()
     
@@ -755,7 +868,6 @@ const handleSettingClick = (title: string) => {
     passwordStore.clearPassword()
     localStorage.clear()
     settingsStore.hasChosenNoPassword = false
-    settingsStore.showColoredWalletIds = false
     settingsStore.showWalletQrCode = true
     settingsStore.saveSettings()
     
@@ -778,7 +890,6 @@ const handleClearData = () => {
   
   // Reset settings
   settingsStore.hasChosenNoPassword = false
-  settingsStore.showColoredWalletIds = false
   settingsStore.showWalletQrCode = true
   settingsStore.saveSettings()
   
@@ -936,7 +1047,6 @@ const clearState = () => {
   
   // Reset settings
   settingsStore.hasChosenNoPassword = false
-  settingsStore.showColoredWalletIds = false
   settingsStore.showWalletQrCode = true
   settingsStore.saveSettings()
   

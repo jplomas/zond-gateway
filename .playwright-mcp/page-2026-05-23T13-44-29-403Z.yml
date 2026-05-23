@@ -1,0 +1,78 @@
+- generic [ref=e13]:
+  - generic [ref=e14]:
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - img "Zond" [ref=e93]
+        - heading "Zond" [level=1] [ref=e18]
+        - paragraph [ref=e19]: QRL v2 Wallet
+      - navigation [ref=e20]:
+        - link "Home" [ref=e21] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e22]
+          - generic [ref=e25]: Home
+        - link "Wallets" [ref=e26] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e27]
+          - generic [ref=e31]: Wallets
+        - link "New Wallet" [ref=e32] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e33]
+          - generic [ref=e35]: New Wallet
+        - link "Add Wallet" [ref=e36] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e37]
+          - generic [ref=e40]: Add Wallet
+        - link "Send" [ref=e41] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e42]
+          - generic [ref=e45]: Send
+        - link "History" [ref=e46] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e47]
+          - generic [ref=e51]: History
+        - link "Settings" [ref=e52] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e53]
+          - generic [ref=e56]: Settings
+        - generic [ref=e57]:
+          - generic [ref=e58]: Address Book
+          - link "New Wallet Q974c...f0dc0f74" [ref=e60] [cursor=pointer]:
+            - /url: "#"
+            - generic [ref=e62]:
+              - paragraph [ref=e63]: New Wallet
+              - paragraph [ref=e64]: Q974c...f0dc0f74
+    - generic [ref=e66]:
+      - img [ref=e67]
+      - tooltip "Connection failed" [ref=e72]:
+        - generic [ref=e74]: Connection failed
+        - button "Retry connection" [ref=e141]:
+          - img [ref=e142]
+      - generic [ref=e79]: mainnet
+  - generic [ref=e146]:
+    - heading "Send QRL" [level=2] [ref=e147]
+    - generic [ref=e148]:
+      - generic [ref=e149]:
+        - generic [ref=e150]: From wallet
+        - generic [ref=e151]:
+          - combobox "From wallet" [ref=e152]:
+            - option "Select a wallet" [disabled]
+            - option "New Wallet (Q974c...f0dc0f74) — 0 QRL" [selected]
+          - img
+      - generic [ref=e153]:
+        - generic [ref=e154]: Amount
+        - generic [ref=e155]:
+          - spinbutton "Amount" [ref=e156]
+          - generic [ref=e157]: QRL
+        - generic [ref=e158]: "Available: 0 QRL"
+      - generic [ref=e159]:
+        - generic [ref=e160]: Recipient address
+        - textbox "Recipient address" [ref=e161]:
+          - /placeholder: Q0123…
+      - generic [ref=e162]:
+        - generic [ref=e164]: Unlock the sending wallet to sign this transaction.
+        - button "Unlock" [ref=e165]:
+          - img [ref=e166]
+          - text: Unlock
+      - button "Sign & Send" [disabled] [ref=e169]:
+        - img [ref=e170]
+        - text: Sign & Send

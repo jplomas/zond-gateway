@@ -7,6 +7,7 @@ import {
   unregisterKeyboardShortcuts,
 } from './keyboard-shortcuts'
 import { setupIpcHandlers } from './ipc'
+import { registerBiometricHandlers } from './biometric'
 import { readFileSync, existsSync } from 'node:fs'
 
 let currentCustomEndpoint = ''
@@ -312,6 +313,7 @@ app.whenReady().then(() => {
   loadCustomEndpointFromSettings()
   // Setup IPC handlers
   setupIpcHandlers()
+  registerBiometricHandlers()
 
   // Register keyboard shortcuts
   registerKeyboardShortcuts()

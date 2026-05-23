@@ -1,0 +1,25 @@
+[      24ms] [LOG] Password state changed: false @ http://localhost:5173/screens/SettingsScreen.vue:184
+[      24ms] [LOG] Password store state: null @ http://localhost:5173/screens/SettingsScreen.vue:185
+[      24ms] [LOG] Password store state changed: null @ http://localhost:5173/screens/SettingsScreen.vue:188
+[      24ms] [LOG] hasPassword: false @ http://localhost:5173/screens/SettingsScreen.vue:189
+[      24ms] [LOG] Route query changed: {} @ http://localhost:5173/screens/SettingsScreen.vue:195
+[      27ms] [LOG] URL Search params:  @ http://localhost:5173/screens/SettingsScreen.vue:167
+[      27ms] [LOG] setPassword param: null @ http://localhost:5173/screens/SettingsScreen.vue:168
+[      44ms] TypeError: Cannot read properties of undefined (reading 'getAppVersion')
+    at fetchAppVersion (http://localhost:5173/screens/SettingsScreen.vue:261:43)
+    at http://localhost:5173/screens/SettingsScreen.vue:164:7
+    at http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:5315:40
+    at callWithErrorHandling (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2396:19)
+    at callWithAsyncErrorHandling (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2403:17)
+    at hook.__weh.hook.__weh (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:5295:19)
+    at flushPostFlushCbs (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2581:28)
+    at flushJobs (http://localhost:5173/@fs/Users/jp/XMSSential/node_modules/.vite/deps/chunk-BOGH5HVK.js?v=9a4299aa:2623:5)
+[   23417ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   23417ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   23423ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T12:31:08.086Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[   53418ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   53418ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   53423ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T12:31:38.087Z} @ http://localhost:5173/components/NetworkStatus.vue:76
+[   83418ms] [LOG] 🟡 Network Status: Connecting to Mainnet... @ http://localhost:5173/components/NetworkStatus.vue:39
+[   83418ms] [LOG] 📡 Attempting connection to: undefined/grpc/mainnet/GetStats @ http://localhost:5173/components/NetworkStatus.vue:46
+[   83425ms] [ERROR] ❌ Network connection failed: {error: Unexpected token '<', "<!DOCTYPE "... is not valid JSON, networkType: mainnet, debugMode: false, timestamp: 2026-05-23T12:32:08.089Z} @ http://localhost:5173/components/NetworkStatus.vue:76

@@ -1,0 +1,68 @@
+- generic [ref=e13]:
+  - generic [ref=e14]:
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - img "Zond" [ref=e93]
+        - heading "Zond" [level=1] [ref=e18]
+        - paragraph [ref=e19]: QRL v2 Wallet
+      - navigation [ref=e20]:
+        - link "Home" [ref=e21] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e22]
+          - generic [ref=e25]: Home
+        - link "Wallets" [ref=e26] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e27]
+          - generic [ref=e31]: Wallets
+        - link "New Wallet" [ref=e32] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e33]
+          - generic [ref=e35]: New Wallet
+        - link "Add Wallet" [ref=e36] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e37]
+          - generic [ref=e40]: Add Wallet
+        - link "Send" [ref=e41] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e42]
+          - generic [ref=e45]: Send
+        - link "History" [ref=e46] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e47]
+          - generic [ref=e51]: History
+        - link "Settings" [ref=e52] [cursor=pointer]:
+          - /url: "#"
+          - img [ref=e53]
+          - generic [ref=e56]: Settings
+        - generic [ref=e57]:
+          - generic [ref=e58]: Address Book
+          - link "New Wallet Q974c...f0dc0f74" [ref=e60] [cursor=pointer]:
+            - /url: "#"
+            - generic [ref=e62]:
+              - paragraph [ref=e63]: New Wallet
+              - paragraph [ref=e64]: Q974c...f0dc0f74
+    - generic [ref=e66]:
+      - img [ref=e67]
+      - tooltip "Connection failed" [ref=e72]:
+        - generic [ref=e74]: Connection failed
+        - button "Retry connection" [ref=e173]:
+          - img [ref=e174]
+      - generic [ref=e79]: mainnet
+  - generic [ref=e215]:
+    - heading "Add Wallet" [level=1] [ref=e216]
+    - paragraph [ref=e217]: Adds an address to your address book. Secrets are derived once to compute the address, then discarded — they are never written to disk.
+    - generic [ref=e218]:
+      - generic [ref=e219] [cursor=pointer]:
+        - img [ref=e220]
+        - paragraph [ref=e223]: Drop a wallet file or click to browse
+        - paragraph [ref=e224]: Plain text mnemonic or hex seed (.txt/.json)
+      - generic [ref=e229]: or paste
+      - generic [ref=e230]:
+        - generic [ref=e231]: Hex seed (102 chars), mnemonic, or address (Q + 40 hex)
+        - textbox "Hex seed (102 chars), mnemonic, or address (Q + 40 hex)" [ref=e232]:
+          - /placeholder: Q01ab… or 0x… or a mnemonic phrase
+      - generic [ref=e233]:
+        - generic [ref=e234]: Wallet Name (optional)
+        - textbox "Wallet Name (optional)" [ref=e235]:
+          - /placeholder: My Wallet
+      - button "Add Wallet" [disabled] [ref=e236]
