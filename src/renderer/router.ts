@@ -8,6 +8,7 @@ import HistoryScreen from '@/screens/HistoryScreen.vue'
 import SettingsScreen from '@/screens/SettingsScreen.vue'
 import NewWalletScreen from '@/screens/NewWalletScreen.vue'
 import ImportWalletScreen from '@/screens/ImportWalletScreen.vue'
+import XmssUpgradeScreen from '@/screens/XmssUpgradeScreen.vue'
 import { usePasswordStore } from '@/stores/password'
 
 const routes = [
@@ -54,6 +55,11 @@ const routes = [
         path: 'import-wallet',
         name: 'import-wallet',
         component: ImportWalletScreen,
+      },
+      {
+        path: 'xmss-upgrade',
+        name: 'xmss-upgrade',
+        component: XmssUpgradeScreen,
       },
     ],
   },

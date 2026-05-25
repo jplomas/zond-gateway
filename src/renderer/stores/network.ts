@@ -9,11 +9,17 @@ interface NetworkState {
   isDebugMode?: boolean
 }
 
+const DEFAULT_LOCAL_ENDPOINT = 'http://127.0.0.1:8545'
+
+const DEFAULT_ENDPOINTS: Record<Exclude<NetworkType, 'custom'>, string> = {
+  mainnet: DEFAULT_LOCAL_ENDPOINT,
+  testnet: DEFAULT_LOCAL_ENDPOINT,
+}
+
 export const useNetworkStore = defineStore('network', () => {
-  const networkType = ref<NetworkType>('mainnet')
-  const customEndpoint = ref('127.0.0.1')
+  const networkType = ref<NetworkType>('testnet')
+  const customEndpoint = ref(DEFAULT_LOCAL_ENDPOINT)
   const isDebugMode = ref(false)
-  const debugApiUrl = ref('https://fake-api.example.com') // This will be replaced by the real fake API when needed
   const lastNetworkCheck = ref(0)
 
   // Load network settings from localStorage
@@ -30,9 +36,8 @@ export const useNetworkStore = defineStore('network', () => {
         lastNetworkCheck.value = settings.lastNetworkCheck ?? 0
       } catch (e) {
         console.error('Failed to parse saved network settings:', e)
-        // Reset to defaults if parsing fails
-        networkType.value = 'mainnet'
-        customEndpoint.value = '127.0.0.1'
+        networkType.value = 'testnet'
+        customEndpoint.value = DEFAULT_LOCAL_ENDPOINT
         isDebugMode.value = false
         lastNetworkCheck.value = 0
       }
@@ -77,15 +82,14 @@ export const useNetworkStore = defineStore('network', () => {
     saveNetworkSettings()
   }
 
-  // Get current API URL based on network type and debug mode
+  const stripTrailingSlash = (url: string) => url.replace(/\/+$/, '')
+
+  // Get current JSON-RPC URL based on network type
   const getApiUrl = () => {
-    if (isDebugMode.value) {
-      return debugApiUrl.value
-    }
     if (networkType.value === 'custom') {
-      return customEndpoint.value
+      return stripTrailingSlash(customEndpoint.value)
     }
-    return import.meta.env.VITE_API_URL
+    return stripTrailingSlash(DEFAULT_ENDPOINTS[networkType.value])
   }
 
   // Get current endpoint based on network type

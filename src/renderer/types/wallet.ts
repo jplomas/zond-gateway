@@ -1,14 +1,19 @@
+// Persisted, NEVER contains a seed, mnemonic, or signing key.
+// The desktop wallet is broadcast-only — secrets enter memory only at sign time.
 export interface WalletItem {
   id: string
   name: string
   address: string
-  balance: number
-  seedPhrase?: string
-  otsKeysUsed?: boolean[] // Array of booleans indicating which OTS keys have been used
   shortAddress?: string
-  treeHeight?: number
-  hashFunction?: string
+  balance: number
   createdAt?: number
-  xmss?: any // QRLLIB XMSS object
   lastBalanceUpdate?: number
+}
+
+// Transient material returned by createWallet / importFrom*. Shown once in the UI
+// for backup, then discarded — never persisted.
+export interface WalletSecrets {
+  address: string
+  hexSeed: string
+  mnemonic: string
 }

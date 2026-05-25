@@ -7,6 +7,7 @@ import {
   unregisterKeyboardShortcuts,
 } from './keyboard-shortcuts'
 import { setupIpcHandlers } from './ipc'
+import { registerBiometricHandlers } from './biometric'
 import { readFileSync, existsSync } from 'node:fs'
 
 let currentCustomEndpoint = ''
@@ -35,6 +36,52 @@ ipcMain.on('update-csp-endpoint', (event, endpoint) => {
   currentCustomEndpoint = endpoint
 })
 
+// JSON-RPC proxy from renderer (bypasses browser CORS in Electron)
+const ALLOWED_RPC_ORIGINS = new Set<string>([
+  'http://127.0.0.1:8545',
+  'http://localhost:8545',
+])
+
+ipcMain.handle('rpc-call', async (_event, payload: { url: string; method: string; params: unknown[]; timeoutMs?: number }) => {
+  if (!payload?.url || typeof payload.url !== 'string') {
+    throw new Error('rpc-call: url is required')
+  }
+  if (!payload.method || typeof payload.method !== 'string') {
+    throw new Error('rpc-call: method is required')
+  }
+  let origin: string
+  try {
+    origin = new URL(payload.url).origin
+  } catch {
+    throw new Error('rpc-call: invalid URL')
+  }
+  let customOrigin: string | null = null
+  if (currentCustomEndpoint) {
+    try {
+      customOrigin = new URL(currentCustomEndpoint).origin
+    } catch {
+      customOrigin = null
+    }
+  }
+  if (!ALLOWED_RPC_ORIGINS.has(origin) && origin !== customOrigin) {
+    throw new Error(`rpc-call: origin not allowed: ${origin}`)
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), payload.timeoutMs ?? 15000)
+  try {
+    const res = await fetch(payload.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: payload.method, params: payload.params ?? [] }),
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+})
+
 function createWindow() {
   // Set up CSP
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -42,13 +89,13 @@ function createWindow() {
        script-src 'self' 'unsafe-eval' 'unsafe-inline';
        style-src 'self' 'unsafe-inline';
        img-src 'self' data: blob:;
-       font-src 'self';
+       font-src 'self' data:;
        media-src 'self' data: blob:;
        child-src 'none';
        object-src 'none';
        form-action 'none';
        base-uri 'none';
-       connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org`
+       connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org http://127.0.0.1:8545 http://localhost:8545`
     if (currentCustomEndpoint) {
       try {
         const url = new URL(currentCustomEndpoint)
@@ -312,6 +359,7 @@ app.whenReady().then(() => {
   loadCustomEndpointFromSettings()
   // Setup IPC handlers
   setupIpcHandlers()
+  registerBiometricHandlers()
 
   // Register keyboard shortcuts
   registerKeyboardShortcuts()

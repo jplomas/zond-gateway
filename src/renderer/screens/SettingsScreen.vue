@@ -1,319 +1,250 @@
 <template>
-  <div class="max-w-2xl mx-auto">
-    <div class="bg-card-bg rounded-xl p-6 border border-border-color">
-      <h2 class="text-xl font-semibold text-text-primary mb-6">Settings</h2>
-      
-      <div class="space-y-4">
-        <!-- Appearance Settings -->
-        <div class="mb-8">
-          <h2 class="text-xl font-semibold mb-4">Appearance</h2>
-          
-          <!-- Colored Wallet Identifiers -->
-          <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color mb-4">
-            <div class="flex items-center gap-4">
-              <div class="p-2 bg-accent-color rounded-lg">
-                <Palette class="w-5 h-5 text-button-primary-text" />
-              </div>
-              <div class="text-left">
-                <div class="text-text-primary font-medium">Colored Wallet Identifiers</div>
-                <div class="text-text-secondary text-sm">Show colored identifiers derived from wallet addresses</div>
-              </div>
-            </div>
-            <div class="w-11 flex-shrink-0">
-              <button
-                @click="settingsStore.toggleColoredWalletIds"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                :class="[
-                  settingsStore.showColoredWalletIds 
-                    ? 'bg-[var(--button-primary-bg)]' 
-                    : 'bg-gray-200 dark:bg-gray-700'
-                ]"
-              >
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                  :class="[
-                    settingsStore.showColoredWalletIds 
-                      ? 'translate-x-6' 
-                      : 'translate-x-1'
-                  ]"
-                />
-              </button>
-            </div>
-          </div>
-          
-          <!-- QR Code Visibility -->
-          <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color mb-4">
-            <div class="flex items-center gap-4">
-              <div class="p-2 bg-accent-color rounded-lg">
-                <QrCode class="w-5 h-5 text-button-primary-text" />
-              </div>
-              <div class="text-left">
-                <div class="text-text-primary font-medium">Wallet QR Code</div>
-                <div class="text-text-secondary text-sm">Show QR code in wallet details</div>
-              </div>
-            </div>
-            <div class="w-11 flex-shrink-0">
-              <button
-                @click="settingsStore.toggleWalletQrCode"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                :class="[
-                  settingsStore.showWalletQrCode 
-                    ? 'bg-[var(--button-primary-bg)]' 
-                    : 'bg-gray-200 dark:bg-gray-700'
-                ]"
-              >
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                  :class="[
-                    settingsStore.showWalletQrCode 
-                      ? 'translate-x-6' 
-                      : 'translate-x-1'
-                  ]"
-                />
-              </button>
-            </div>
-          </div>
-          
-          <!-- Theme Toggle -->
-          <div class="bg-bg-secondary rounded-lg p-4 flex items-center justify-between border border-border-color">
-            <div class="flex items-center gap-4">
-              <div class="p-2 bg-accent-color rounded-lg">
-                <Palette class="w-5 h-5 text-button-primary-text" />
-              </div>
-              <div class="text-left">
-                <div class="text-text-primary font-medium">Theme</div>
-                <div class="text-text-secondary text-sm">Choose your preferred theme</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="relative">
-                <select 
-                  v-model="selectedTheme" 
-                  @change="handleThemeChange"
-                  class="bg-input-bg text-input-text border border-input-border rounded-md px-3 py-1.5 text-sm appearance-none pr-10"
-                >
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                  <option value="system">System</option>
-                </select>
-                <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-                  <ChevronDown class="w-4 h-4 text-text-secondary" />
-                </div>
-              </div>
-            </div>
-          </div>
+  <div class="max-w-2xl mx-auto space-y-8">
+    <h1 class="text-2xl font-semibold tracking-tight text-text-primary">Settings</h1>
+
+    <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">Appearance</h2>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Wallet QR Code</div>
+          <div class="text-text-secondary text-xs text-pretty">Show QR code in wallet details</div>
         </div>
+        <button
+          type="button"
+          @click="settingsStore.toggleWalletQrCode"
+          class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors shrink-0"
+          :class="[
+            settingsStore.showWalletQrCode
+              ? 'bg-[var(--button-primary-bg)]'
+              : 'bg-bg-primary border border-border-color'
+          ]"
+          :aria-pressed="settingsStore.showWalletQrCode"
+        >
+          <span
+            class="inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform"
+            :class="[
+              settingsStore.showWalletQrCode ? 'translate-x-5' : 'translate-x-0.5'
+            ]"
+          />
+        </button>
+      </div>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Theme</div>
+          <div class="text-text-secondary text-xs">Choose your preferred theme</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            v-model="selectedTheme"
+            @change="handleThemeChange"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">General</h2>
+
+      <div>
 
         <div v-for="setting in settings" :key="setting.title">
           <button
             @click="handleSettingClick(setting.title)"
-            class="w-full bg-bg-secondary rounded-lg p-4 flex flex-col hover:bg-accent-secondary/10 transition-colors border border-border-color"
+            type="button"
+            class="w-full text-left border-t border-border-color/70 px-5 py-4 flex flex-col hover:bg-[var(--nav-hover-bg)] transition-colors"
           >
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-4">
-                <div class="p-2 bg-accent-color rounded-lg">
-                  <component :is="setting.icon" class="w-5 h-5 text-button-primary-text" />
-                </div>
-                <div class="text-left">
-                  <div class="text-text-primary font-medium">{{ setting.title }}</div>
-                  <div class="text-text-secondary text-sm">{{ setting.description }}</div>
-                </div>
+            <div class="flex items-center justify-between w-full gap-4">
+              <div class="min-w-0">
+                <div class="text-text-primary font-medium text-sm">{{ setting.title }}</div>
+                <div class="text-text-secondary text-xs text-pretty">{{ setting.description }}</div>
               </div>
-              <div class="flex items-center gap-2">
-                <div class="text-accent-secondary">{{ setting.action }}</div>
-                <ChevronDown 
-                  v-if="setting.title === 'Security' || setting.title === 'Network Settings'"
-                  class="w-4 h-4 text-accent-secondary transition-transform duration-200"
-                  :class="{ 
-                    'rotate-180': setting.title === 'Security' ? isSecurityExpanded : isNetworkExpanded 
+              <div class="flex items-center gap-1.5 text-text-secondary shrink-0">
+                <span class="text-xs font-medium">{{ setting.action }}</span>
+                <ChevronDown
+                  class="w-3.5 h-3.5 transition-transform duration-200"
+                  :class="{
+                    'rotate-180': (setting.title === 'Security' && isSecurityExpanded)
+                      || (setting.title === 'Network Settings' && isNetworkExpanded)
+                      || (setting.title === 'Debug Settings' && isDebugExpanded)
                   }"
                 />
               </div>
             </div>
 
-            <div v-if="isSecurityExpanded && setting.title === 'Security'" class="mt-4 space-y-6">
-              <div class="flex justify-between items-center w-full pl-12">
-                <div class="flex items-center gap-4">
-                  <div class="p-2 bg-accent-color/50 rounded-lg">
-                    <Lock class="w-4 h-4 text-button-primary-text" />
-                  </div>
-                  <div class="text-left">
-                    <div class="text-text-primary font-medium text-sm">Password Protection</div>
-                    <div class="text-text-secondary text-xs">Set or change your wallet password</div>
-                  </div>
+            <div v-if="isSecurityExpanded && setting.title === 'Security'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70">
+              <div class="flex justify-between items-center gap-4 px-5 py-3">
+                <div class="min-w-0">
+                  <div class="text-text-primary font-medium text-sm">Password Protection</div>
+                  <div class="text-text-secondary text-xs">Set or change your wallet password</div>
                 </div>
                 <button
                   @click.stop="showPasswordModal = true"
-                  class="px-4 py-2 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-lg hover:bg-[var(--button-hover-bg)] transition-colors text-sm whitespace-nowrap ml-8"
+                  type="button"
+                  class="px-3 py-1.5 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] transition-colors text-xs font-medium whitespace-nowrap"
                 >
-                  {{ passwordStore.hasPassword ? 'Change Password' : 'Set Password' }}
+                  {{ passwordStore.hasPassword ? 'Change' : 'Set' }}
                 </button>
               </div>
 
-              <div v-if="passwordStore.hasPassword" class="border-t border-border-color pt-6">
-                <div class="flex justify-between items-center w-full pl-12">
-                  <div class="flex items-center gap-4">
-                    <div class="p-2 bg-accent-color/50 rounded-lg">
-                      <Lock class="w-4 h-4 text-button-primary-text" />
-                    </div>
-                    <div class="text-left">
-                      <div class="text-text-primary font-medium text-sm">Clear Password</div>
-                      <div class="text-text-secondary text-xs">Remove password protection from your wallet</div>
-                    </div>
-                  </div>
-                  <button
-                    @click.stop="showClearPasswordModal = true"
-                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap ml-8"
-                  >
-                    Clear Password
-                  </button>
+              <div v-if="passwordStore.hasPassword" class="border-t border-border-color/70 flex justify-between items-center gap-4 px-5 py-3">
+                <div class="min-w-0">
+                  <div class="text-text-primary font-medium text-sm">Clear Password</div>
+                  <div class="text-text-secondary text-xs">Remove password protection</div>
                 </div>
+                <button
+                  @click.stop="showClearPasswordModal = true"
+                  type="button"
+                  class="px-3 py-1.5 text-[var(--color-brand-danger)] hover:text-[var(--color-brand-danger-hover)] border border-[var(--color-brand-danger)]/30 hover:bg-[var(--color-brand-danger-soft)] rounded-button transition-colors text-xs font-medium whitespace-nowrap"
+                >
+                  Clear
+                </button>
+              </div>
+
+              <div
+                v-if="passwordStore.hasPassword && biometricSupported"
+                class="border-t border-border-color/70 flex justify-between items-center gap-4 px-5 py-3"
+              >
+                <div class="min-w-0">
+                  <div class="text-text-primary font-medium text-sm">Touch ID Unlock</div>
+                  <div class="text-text-secondary text-xs text-pretty">
+                    Held in the macOS keychain; only released after a Touch ID prompt.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  @click.stop="toggleBiometric"
+                  :disabled="biometricBusy"
+                  class="px-3 py-1.5 rounded-button text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-50"
+                  :class="[
+                    settingsStore.biometricEnabled
+                      ? 'text-[var(--color-brand-danger)] hover:text-[var(--color-brand-danger-hover)] border border-[var(--color-brand-danger)]/30 hover:bg-[var(--color-brand-danger-soft)]'
+                      : 'bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)]'
+                  ]"
+                >
+                  {{ settingsStore.biometricEnabled ? 'Disable' : 'Enable' }}
+                </button>
               </div>
             </div>
 
-            <div v-if="isNetworkExpanded && setting.title === 'Network Settings'" class="mt-4 space-y-6">
-              <div class="flex flex-col gap-4 pl-12">
-                <div class="flex items-center gap-4">
-                  <div class="p-2 bg-accent-color/50 rounded-lg">
-                    <Network class="w-4 h-4 text-button-primary-text" />
-                  </div>
-                  <div class="text-left">
-                    <div class="text-text-primary font-medium text-sm">Network Connection</div>
-                    <div class="text-text-secondary text-xs">Choose your preferred network</div>
-                  </div>
-                </div>
-
-                <div class="space-y-4 pl-14" @click.stop>
-                  <div class="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      id="mainnet"
-                      name="network"
-                      value="mainnet"
-                      :checked="networkStore.networkType === 'mainnet'"
-                      @change="networkStore.setNetworkType('mainnet')"
-                      @click.stop
-                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <label for="mainnet" class="text-sm font-medium text-text-primary" @click.stop>Mainnet</label>
-                  </div>
-                  <div class="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      id="testnet"
-                      name="network"
-                      value="testnet"
-                      :checked="networkStore.networkType === 'testnet'"
-                      @change="networkStore.setNetworkType('testnet')"
-                      @click.stop
-                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
-                  </div>
-                  <div class="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      id="custom"
-                      name="network"
-                      value="custom"
-                      :checked="networkStore.networkType === 'custom'"
-                      @change="networkStore.setNetworkType('custom')"
-                      @click.stop
-                      class="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
-                  </div>
-                  <div v-if="networkStore.networkType === 'custom'" class="mt-4" @click.stop>
-                    <input
-                      type="text"
-                      placeholder="127.0.0.1"
-                      :value="networkStore.customEndpoint"
-                      @input="networkStore.setCustomEndpoint(($event.target as HTMLInputElement).value)"
-                      @click.stop
-                      class="w-full px-3 py-2 border border-border-color rounded-md bg-background text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-                </div>
+            <div v-if="isNetworkExpanded && setting.title === 'Network Settings'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70 px-5 py-4 space-y-3" @click.stop>
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  id="mainnet"
+                  name="network"
+                  value="mainnet"
+                  :checked="networkStore.networkType === 'mainnet'"
+                  @change="networkStore.setNetworkType('mainnet')"
+                  @click.stop
+                  class="h-4 w-4 accent-[var(--color-brand-primary)]"
+                />
+                <label for="mainnet" class="text-sm font-medium text-text-primary" @click.stop>Mainnet</label>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  id="testnet"
+                  name="network"
+                  value="testnet"
+                  :checked="networkStore.networkType === 'testnet'"
+                  @change="networkStore.setNetworkType('testnet')"
+                  @click.stop
+                  class="h-4 w-4 accent-[var(--color-brand-primary)]"
+                />
+                <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  id="custom"
+                  name="network"
+                  value="custom"
+                  :checked="networkStore.networkType === 'custom'"
+                  @change="networkStore.setNetworkType('custom')"
+                  @click.stop
+                  class="h-4 w-4 accent-[var(--color-brand-primary)]"
+                />
+                <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
+              </div>
+              <div v-if="networkStore.networkType === 'custom'" @click.stop>
+                <input
+                  type="text"
+                  name="customEndpoint"
+                  aria-label="Custom endpoint"
+                  placeholder="http://127.0.0.1:8545"
+                  :value="networkStore.customEndpoint"
+                  @input="networkStore.setCustomEndpoint(($event.target as HTMLInputElement).value)"
+                  @click.stop
+                  class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+                />
               </div>
             </div>
 
-            <!-- Debug Settings Content -->
-            <div v-if="isDebugExpanded && setting.title === 'Debug Settings'" class="mt-4 space-y-6">
-              <div class="flex flex-col gap-4 pl-12">
-                <!-- Debug Mode Toggle -->
-                <div class="flex items-center gap-4">
-                  <div class="p-2 bg-amber-500/20 rounded-lg">
-                    <Bug class="w-4 h-4 text-amber-500" />
-                  </div>
-                  <div class="text-left flex-grow">
-                    <div class="text-text-primary font-medium text-sm">Debug Mode</div>
-                    <div class="text-text-secondary text-xs">Toggle API debug mode for testing</div>
-                  </div>
-                  <button
-                    @click.stop="networkStore.toggleDebugMode"
-                    class="p-2 text-sm rounded-lg border border-amber-500 hover:bg-amber-500/10 transition-colors"
-                    :class="[
-                      networkStore.isDebugMode 
-                        ? 'text-amber-500 bg-amber-500/10' 
-                        : 'text-amber-500'
-                    ]"
-                  >
-                    <span class="flex items-center gap-1">
-                      <Bug class="w-4 h-4" />
-                      {{ networkStore.isDebugMode ? 'ON' : 'OFF' }}
-                    </span>
-                  </button>
+            <div v-if="isDebugExpanded && setting.title === 'Debug Settings'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70">
+              <div class="flex items-center gap-4 px-5 py-3">
+                <div class="min-w-0 flex-grow">
+                  <div class="text-text-primary font-medium text-sm">Debug Mode</div>
+                  <div class="text-text-secondary text-xs">Toggle API debug mode for testing</div>
                 </div>
+                <button
+                  @click.stop="networkStore.toggleDebugMode"
+                  type="button"
+                  class="px-3 py-1.5 text-xs font-medium rounded-button border border-[var(--color-brand-warning)] text-[var(--color-brand-warning-hover)] hover:bg-[var(--color-brand-warning-soft)] transition-colors"
+                >
+                  {{ networkStore.isDebugMode ? 'ON' : 'OFF' }}
+                </button>
+              </div>
 
-                <!-- Clear State Button -->
-                <div class="flex items-center gap-4">
-                  <div class="p-2 bg-red-500/20 rounded-lg">
-                    <Trash2 class="w-4 h-4 text-red-500" />
-                  </div>
-                  <div class="text-left flex-grow">
-                    <div class="text-text-primary font-medium text-sm">Clear Application State</div>
-                    <div class="text-text-secondary text-xs">Reset the application to its initial state</div>
-                  </div>
-                  <button
-                    @click.stop="clearState"
-                    class="p-2 text-sm text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 border border-red-500 rounded-lg hover:bg-red-500/10"
-                  >
-                    Clear
-                  </button>
+              <div class="border-t border-border-color/70 flex items-center gap-4 px-5 py-3">
+                <div class="min-w-0 flex-grow">
+                  <div class="text-text-primary font-medium text-sm">Clear Application State</div>
+                  <div class="text-text-secondary text-xs">Reset the application to its initial state</div>
                 </div>
+                <button
+                  @click.stop="clearState"
+                  type="button"
+                  class="px-3 py-1.5 text-xs font-medium text-[var(--color-brand-danger)] border border-[var(--color-brand-danger)]/30 rounded-button hover:bg-[var(--color-brand-danger-soft)] transition-colors"
+                >
+                  Clear
+                </button>
               </div>
             </div>
           </button>
         </div>
 
-        <button
-          @click="handleSettingClick('Clear All Data')"
-          class="w-full bg-bg-secondary rounded-lg p-4 flex items-center justify-between hover:bg-accent-secondary/10 transition-colors border border-border-color"
-        >
-          <div class="flex items-center gap-4">
-            <div class="p-2 bg-accent-color rounded-lg">
-              <Trash2 class="w-5 h-5 text-button-primary-text" />
-            </div>
-            <div class="text-left">
-              <div class="text-text-primary font-medium">Clear All Data</div>
-              <div class="text-text-secondary text-sm">Delete all wallets, settings, and passwords</div>
-            </div>
-          </div>
-          <div class="text-red-500 hover:text-red-600 transition-colors">Clear</div>
-        </button>
       </div>
+    </section>
 
-      <!-- Version Info -->
-      <div class="mt-8 pt-6 border-t border-border-color">
-        <div class="text-text-secondary text-sm">
-          Version: {{ appVersion }}
+    <section class="rounded-card border border-[var(--color-brand-danger)]/30 overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-[var(--color-brand-danger)]">Danger Zone</h2>
+      <button
+        @click="handleSettingClick('Clear All Data')"
+        type="button"
+        class="w-full text-left border-t border-[var(--color-brand-danger)]/20 px-5 py-4 flex items-center justify-between gap-4 hover:bg-[var(--color-brand-danger-soft)] transition-colors"
+      >
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Clear All Data</div>
+          <div class="text-text-secondary text-xs text-pretty">Delete all wallets, settings, and passwords. Cannot be undone.</div>
         </div>
-      </div>
-    </div>
+        <span class="text-[var(--color-brand-danger)] text-xs font-medium shrink-0">Clear</span>
+      </button>
+    </section>
+
+    <p class="text-text-secondary text-xs tabular-nums">
+      Version {{ appVersion }}
+    </p>
 
     <!-- Clear Data Confirmation Modal -->
     <div v-if="showClearDataModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Clear All Data</h2>
           <button
@@ -332,7 +263,7 @@
             <li>Saved passwords</li>
           </ul>
           <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-4">Please enter the following code to confirm:</p>
-          <div class="text-2xl font-bold text-center mb-4 bg-gray-100 dark:bg-gray-800 p-4 rounded-lg font-mono tracking-wider text-gray-900 dark:text-white">
+          <div class="text-2xl font-bold text-center mb-4 bg-gray-100 dark:bg-gray-800 p-4 rounded-button font-mono tracking-wider text-gray-900 dark:text-white">
             {{ generatedCode }}
           </div>
           <input
@@ -340,7 +271,7 @@
             v-model="confirmationCode"
             type="text"
             placeholder="Enter 6-digit code"
-            class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+            class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
             maxlength="6"
             @keydown.enter="handleEnterKey"
           />
@@ -350,7 +281,7 @@
               id="passwordConfirmation"
               v-model="passwordConfirmation"
               type="password"
-              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+              class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
               placeholder="Enter your password"
             />
           </div>
@@ -358,13 +289,13 @@
         <div class="flex justify-end gap-4">
           <button 
             @click="showClearDataModal = false" 
-            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
           >
             Cancel
           </button>
           <button
             @click="handleClearData" 
-            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="!canClearData"
           >
             Clear All Data
@@ -375,7 +306,7 @@
 
     <!-- Password Management Modal -->
     <div v-if="showPasswordModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Manage Password</h2>
           <button
@@ -393,7 +324,7 @@
               id="newPassword"
               v-model="newPassword"
               type="password"
-              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
               placeholder="Enter new password"
               @keydown.enter="isValidPassword && handlePasswordChange()"
             />
@@ -412,7 +343,7 @@
               id="currentPassword"
               v-model="currentPassword"
               type="password"
-              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
               placeholder="Enter current password"
               @keydown.enter="isValidPassword && handlePasswordChange()"
             />
@@ -421,7 +352,7 @@
               id="newPassword"
               v-model="newPassword"
               type="password"
-              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
               placeholder="Enter new password"
               @keydown.enter="isValidPassword && handlePasswordChange()"
             />
@@ -441,7 +372,7 @@
               id="confirmPassword"
               v-model="confirmPassword"
               type="password"
-              class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
+              class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-[var(--qrl-dark)] dark:text-text-secondary focus:outline-none focus:ring-2 focus:ring-[var(--qrl-dark)]"
               placeholder="Confirm password"
               @keydown.enter="isValidPassword && handlePasswordChange()"
             />
@@ -451,13 +382,13 @@
         <div class="flex justify-end gap-4 mt-6">
           <button
             @click="showPasswordModal = false"
-            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
           >
             Cancel
           </button>
           <button
             @click="handlePasswordChange"
-            class="px-4 py-2 rounded-lg bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] hover:bg-[var(--button-hover-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 rounded-button bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] hover:bg-[var(--button-hover-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="!isValidPassword"
           >
             {{ passwordStore.hasPassword ? 'Change Password' : 'Set Password' }}
@@ -466,9 +397,62 @@
       </div>
     </div>
 
+    <!-- Enable Touch ID Modal -->
+    <div v-if="showBiometricModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Enable Touch ID</h2>
+          <button
+            type="button"
+            @click="showBiometricModal = false"
+            class="p-2 text-text-secondary hover:text-text-primary"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <p class="text-text-secondary text-sm mb-4">
+          Enter your current password. It will be stored in the macOS keychain and
+          released only after a successful Touch ID prompt.
+        </p>
+        <label for="biometricPassword" class="block text-sm font-medium text-text-primary mb-1">
+          Current Password
+        </label>
+        <input
+          id="biometricPassword"
+          name="biometricPassword"
+          v-model="biometricPassword"
+          type="password"
+          class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+          @keydown.enter="confirmEnableBiometric"
+        />
+        <div v-if="biometricError" class="mt-2 p-2 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          {{ biometricError }}
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="showBiometricModal = false"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmEnableBiometric"
+            :disabled="biometricBusy || !biometricPassword"
+            class="px-4 py-2 rounded-button bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] disabled:opacity-50 flex items-center gap-2"
+          >
+            <Fingerprint class="w-4 h-4" />
+            Enable
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Clear Password Confirmation Modal -->
     <div v-if="showClearPasswordModal" class="fixed inset-0 bg-white/80 dark:bg-black/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-      <div class="bg-white dark:bg-card-bg rounded-xl p-6 border border-border-color max-w-md w-full shadow-xl">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Clear Password</h2>
           <button
@@ -482,7 +466,7 @@
           <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-4">
             This will remove password protection from your wallet. Anyone with access to your device will be able to access your funds.
           </p>
-          <div v-if="passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil" class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 rounded-lg">
+          <div v-if="passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil" class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 rounded-button">
             <p class="text-red-600 dark:text-red-400">
               Account is temporarily locked due to too many failed attempts. Please try again later.
             </p>
@@ -494,7 +478,7 @@
                 id="clearPassword"
                 v-model="clearPassword"
                 type="password"
-                class="w-full px-4 py-2 rounded-lg border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
+                class="w-full px-4 py-2 rounded-button border border-border-color bg-input-bg text-gray-900 dark:text-text-primary focus:outline-none focus:border-[var(--qrl-dark)] dark:focus:border-[var(--qrl-dark)]"
                 placeholder="Enter your current password"
               />
             </div>
@@ -517,13 +501,13 @@
         <div class="flex justify-end gap-4">
           <button 
             @click="showClearPasswordModal = false" 
-            class="px-4 py-2 rounded-lg border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
           >
             Cancel
           </button>
           <button
             @click="handleClearPassword" 
-            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="!canClearPassword"
           >
             Clear Password
@@ -536,7 +520,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug } from 'lucide-vue-next'
+import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug, Fingerprint } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { usePasswordStore } from '@/stores/password'
@@ -553,9 +537,9 @@ interface SettingSection {
 const settings: SettingSection[] = [
   {
     icon: Key,
-    title: 'Backup Wallet',
-    description: 'Export your wallet seed phrase',
-    action: 'Backup',
+    title: 'Backup',
+    description: 'Export your address book and settings',
+    action: 'Coming soon',
   },
   {
     icon: Network,
@@ -610,6 +594,66 @@ const showClearPasswordModal = ref(false)
 const clearPassword = ref('')
 const confirmClear = ref(false)
 
+const biometricSupported = ref(false)
+const biometricBusy = ref(false)
+const showBiometricModal = ref(false)
+const biometricPassword = ref('')
+const biometricError = ref('')
+
+const refreshBiometricSupport = async () => {
+  try {
+    const probe = await window.electron.ipcRenderer.invoke('biometric-available')
+    biometricSupported.value = Boolean(probe?.supported)
+    if (!probe?.hasCredential && settingsStore.biometricEnabled) {
+      settingsStore.setBiometricEnabled(false)
+    }
+  } catch {
+    biometricSupported.value = false
+  }
+}
+
+const toggleBiometric = async () => {
+  biometricError.value = ''
+  if (settingsStore.biometricEnabled) {
+    biometricBusy.value = true
+    try {
+      await window.electron.ipcRenderer.invoke('biometric-clear')
+      settingsStore.setBiometricEnabled(false)
+      await refreshBiometricSupport()
+    } finally {
+      biometricBusy.value = false
+    }
+    return
+  }
+  biometricPassword.value = ''
+  showBiometricModal.value = true
+}
+
+const confirmEnableBiometric = async () => {
+  biometricError.value = ''
+  if (!passwordStore.validatePassword(biometricPassword.value)) {
+    biometricError.value = 'Password incorrect'
+    return
+  }
+  biometricBusy.value = true
+  try {
+    const result = await window.electron.ipcRenderer.invoke('biometric-setup', {
+      password: biometricPassword.value,
+      reason: 'Enable Touch ID unlock for Zond Wallet',
+    })
+    if (result?.success) {
+      settingsStore.setBiometricEnabled(true)
+      showBiometricModal.value = false
+      biometricPassword.value = ''
+      await refreshBiometricSupport()
+    } else {
+      biometricError.value = result?.error || 'Failed to enable Touch ID'
+    }
+  } finally {
+    biometricBusy.value = false
+  }
+}
+
 const router = useRouter()
 const route = useRoute()
 
@@ -663,6 +707,7 @@ onMounted(() => {
   // Load settings
   settingsStore.loadSettings()
   fetchAppVersion()
+  refreshBiometricSupport()
   // Add keyboard event listener
   window.addEventListener('keydown', handleKeydown)
 
@@ -715,6 +760,16 @@ watch(() => route.query, (query) => {
     selectedSetting.value = 'Security'
     showPasswordModal.value = true
   }
+  if (query.openSection === 'network') {
+    isNetworkExpanded.value = true
+    selectedSetting.value = 'Network Settings'
+  } else if (query.openSection === 'security') {
+    isSecurityExpanded.value = true
+    selectedSetting.value = 'Security'
+  } else if (query.openSection === 'debug') {
+    isDebugExpanded.value = true
+    selectedSetting.value = 'Debug Settings'
+  }
 }, { immediate: true })
 
 const handleSettingClick = (title: string) => {
@@ -734,13 +789,12 @@ const handleSettingClick = (title: string) => {
     localStorage.clear()
     // Reset settings
     settingsStore.hasChosenNoPassword = false
-    settingsStore.showColoredWalletIds = false
     settingsStore.showWalletQrCode = true
     settingsStore.saveSettings()
     
     // Reset network settings
     networkStore.setNetworkType('mainnet')
-    networkStore.setCustomEndpoint('127.0.0.1')
+    networkStore.setCustomEndpoint('http://127.0.0.1:8545')
     networkStore.isDebugMode = false
     networkStore.saveNetworkSettings()
     
@@ -755,7 +809,6 @@ const handleSettingClick = (title: string) => {
     passwordStore.clearPassword()
     localStorage.clear()
     settingsStore.hasChosenNoPassword = false
-    settingsStore.showColoredWalletIds = false
     settingsStore.showWalletQrCode = true
     settingsStore.saveSettings()
     
@@ -778,13 +831,12 @@ const handleClearData = () => {
   
   // Reset settings
   settingsStore.hasChosenNoPassword = false
-  settingsStore.showColoredWalletIds = false
   settingsStore.showWalletQrCode = true
   settingsStore.saveSettings()
   
   // Reset network settings
   networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('127.0.0.1')
+  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
 
@@ -930,13 +982,12 @@ const clearState = () => {
   
   // Reset network store state
   networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('127.0.0.1')
+  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
   
   // Reset settings
   settingsStore.hasChosenNoPassword = false
-  settingsStore.showColoredWalletIds = false
   settingsStore.showWalletQrCode = true
   settingsStore.saveSettings()
   
