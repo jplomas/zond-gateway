@@ -2,7 +2,7 @@
   "displayName": "Zond Wallet",
   "name": "zond-wallet",
   "description": "QRL v2.0 (Zond) Desktop Wallet",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "main": "./node_modules/.dev/main/index.js",
   "resources": "src/resources",
   "author": {
