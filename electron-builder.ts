@@ -36,6 +36,7 @@ export default {
 
   linux: {
     artifactName,
+    icon: `${resources}/build/icons/icon-source.png`,
     category: 'Utilities',
     synopsis: description,
     target: ['AppImage', 'deb', 'pacman', 'freebsd', 'rpm'],
