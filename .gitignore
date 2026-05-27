@@ -30,3 +30,4 @@ yarn.lock
 
 # Playwright MCP cache (console logs, accessibility snapshots, screenshots)
 .playwright-mcp/
+tsconfig.tsbuildinfo

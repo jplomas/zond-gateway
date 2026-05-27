@@ -291,6 +291,7 @@ const refreshBiometricAvailability = async () => {
 }
 
 watch(() => settingsStore.biometricEnabled, refreshBiometricAvailability)
+watch(isLocked, refreshBiometricAvailability)
 
 onMounted(() => {
   themeStore.applyTheme()

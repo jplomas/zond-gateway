@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getTransactionReceipt } from '@/helpers/rpc'
+import { getTransactionByHash, getTransactionReceipt } from '@/helpers/rpc'
 import { useNetworkStore } from '@/stores/network'
 
 export type TxStatus = 'pending' | 'confirmed' | 'failed'
@@ -19,8 +19,10 @@ export interface TxRecord {
 const STORAGE_KEY = 'qrl-transactions'
 const MAX_ENTRIES = 500
 const POLL_INTERVAL_MS = 5_000
-// Give up actively polling after ~10 minutes — user can reload to retry.
-const MAX_POLL_AGE_MS = 10 * 60 * 1000
+// After this age we keep polling but at a slower cadence so we don't hammer
+// the node for txs that may never land. User-initiated refresh always polls.
+const SLOW_POLL_AFTER_MS = 10 * 60 * 1000
+const SLOW_POLL_INTERVAL_MS = 30_000
 
 export const useTransactionsStore = defineStore('transactions', () => {
   const transactions = ref<TxRecord[]>([])
@@ -39,9 +41,11 @@ export const useTransactionsStore = defineStore('transactions', () => {
       console.error('Failed to parse transactions:', e)
       transactions.value = []
     }
-    // Resume polling for any tx still marked pending after a reload.
+    // Resume any pending txs — check the receipt immediately so txs that
+    // confirmed while the app was closed don't sit pending for a poll cycle,
+    // and fall back to polling if still unmined.
     for (const tx of transactions.value) {
-      if (tx.status === 'pending') schedulePoll(tx.hash)
+      if (tx.status === 'pending') void refresh(tx.hash)
     }
   }
 
@@ -58,41 +62,68 @@ export const useTransactionsStore = defineStore('transactions', () => {
     }
   }
 
-  const pollOnce = async (hash: string) => {
+  const settle = (hash: string, status: TxStatus, blockNumber?: string) => {
+    const idx = transactions.value.findIndex(t => t.hash === hash)
+    if (idx === -1) return
+    transactions.value[idx] = {
+      ...transactions.value[idx],
+      status,
+      ...(blockNumber ? { blockNumber } : {}),
+    }
+    save()
+  }
+
+  // One-shot mined-status check. Returns true if the tx settled (confirmed
+  // /failed) or is no longer pending. Never schedules further polls.
+  //
+  // Prefer the receipt (gives us success vs revert), but fall back to
+  // getTransactionByHash so we still detect confirmation on nodes/proxies
+  // that don't expose receipts. A non-null blockNumber from the by-hash
+  // path is treated as confirmed.
+  const checkReceipt = async (hash: string): Promise<boolean> => {
     const tx = transactions.value.find(t => t.hash === hash)
-    if (!tx || tx.status !== 'pending') {
-      stopPolling(hash)
-      return
-    }
-    if (Date.now() - tx.timestamp > MAX_POLL_AGE_MS) {
-      // Give up but leave the entry as pending — a manual reload can re-check.
-      stopPolling(hash)
-      return
-    }
+    if (!tx || tx.status !== 'pending') return true
+    const networkStore = useNetworkStore()
+    const url = networkStore.getApiUrl()
     try {
-      const networkStore = useNetworkStore()
-      const url = networkStore.getApiUrl()
       const receipt = await getTransactionReceipt(url, hash)
       if (receipt) {
-        const status: TxStatus = receipt.status === '0x1' ? 'confirmed' : 'failed'
-        const idx = transactions.value.findIndex(t => t.hash === hash)
-        if (idx !== -1) {
-          transactions.value[idx] = {
-            ...transactions.value[idx],
-            status,
-            blockNumber: receipt.blockNumber,
-          }
-          save()
-        }
-        stopPolling(hash)
-        return
+        const status: TxStatus =
+          receipt.status === '0x1' || receipt.status === '0x01' ? 'confirmed'
+          : receipt.status === '0x0' || receipt.status === '0x00' ? 'failed'
+          : 'confirmed' // pre-Byzantium / missing status — treat mined as confirmed
+        settle(hash, status, receipt.blockNumber)
+        return true
       }
     } catch (err) {
-      // Network blip — keep polling.
-      console.debug('Receipt poll error for', hash, err)
+      console.warn('qrl_getTransactionReceipt failed for', hash, err)
     }
-    // Not yet mined; reschedule.
-    pollers.set(hash, setTimeout(() => pollOnce(hash), POLL_INTERVAL_MS))
+    try {
+      const tx = await getTransactionByHash(url, hash)
+      if (tx && tx.blockNumber) {
+        settle(hash, 'confirmed', tx.blockNumber)
+        return true
+      }
+    } catch (err) {
+      console.warn('qrl_getTransactionByHash failed for', hash, err)
+    }
+    return false
+  }
+
+  const pollOnce = async (hash: string) => {
+    const settled = await checkReceipt(hash)
+    if (settled) {
+      stopPolling(hash)
+      return
+    }
+    const tx = transactions.value.find(t => t.hash === hash)
+    if (!tx) {
+      stopPolling(hash)
+      return
+    }
+    const age = Date.now() - tx.timestamp
+    const interval = age > SLOW_POLL_AFTER_MS ? SLOW_POLL_INTERVAL_MS : POLL_INTERVAL_MS
+    pollers.set(hash, setTimeout(() => pollOnce(hash), interval))
   }
 
   const schedulePoll = (hash: string) => {
@@ -128,7 +159,8 @@ export const useTransactionsStore = defineStore('transactions', () => {
 
   const refresh = async (hash: string) => {
     stopPolling(hash)
-    await pollOnce(hash)
+    const settled = await checkReceipt(hash)
+    if (!settled) schedulePoll(hash)
   }
 
   const refreshAll = async () => {

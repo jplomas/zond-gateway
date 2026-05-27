@@ -42,6 +42,38 @@ const ALLOWED_RPC_ORIGINS = new Set<string>([
   'http://localhost:8545',
 ])
 
+// Connectivity probe for an arbitrary (unsaved) custom endpoint. Restricted
+// to qrl_chainId so a renderer can't use this path to exfiltrate to an
+// arbitrary host beyond a tiny chain-id integer.
+ipcMain.handle('rpc-test', async (_event, payload: { url: string; timeoutMs?: number }) => {
+  if (!payload?.url || typeof payload.url !== 'string') {
+    throw new Error('rpc-test: url is required')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(payload.url)
+  } catch {
+    throw new Error('rpc-test: invalid URL')
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('rpc-test: only http(s) URLs are supported')
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), payload.timeoutMs ?? 5000)
+  try {
+    const res = await fetch(payload.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'qrl_chainId', params: [] }),
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+})
+
 ipcMain.handle('rpc-call', async (_event, payload: { url: string; method: string; params: unknown[]; timeoutMs?: number }) => {
   if (!payload?.url || typeof payload.url !== 'string') {
     throw new Error('rpc-call: url is required')

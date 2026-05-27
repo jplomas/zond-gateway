@@ -153,6 +153,25 @@ export async function getTransactionReceipt(
   return jsonRpc<TxReceipt | null>(url, 'qrl_getTransactionReceipt', [hash])
 }
 
+export interface TxByHash {
+  hash: string
+  blockNumber: string | null
+  blockHash: string | null
+  from: string
+  to: string | null
+}
+
+// Fallback for nodes/proxies where receipts aren't (yet) returned but the
+// transaction is queryable. A non-null blockNumber means the tx has been
+// mined; we can't distinguish success vs revert from this alone, so we treat
+// any mined tx as confirmed when receipt isn't available.
+export async function getTransactionByHash(
+  url: string,
+  hash: string
+): Promise<TxByHash | null> {
+  return jsonRpc<TxByHash | null>(url, 'qrl_getTransactionByHash', [hash])
+}
+
 export async function isSynced(url: string, signal?: AbortSignal): Promise<boolean> {
   const result = await jsonRpc<boolean | object>(url, 'qrl_syncing', [], { signal })
   return result === false
