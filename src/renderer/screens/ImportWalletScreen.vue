@@ -70,13 +70,17 @@
         </div>
       </div>
 
+      <PublicAddressScanner v-if="!hasFile && !scannedAddress" @scanned="acceptPublicAddress" />
+      <p v-if="scannedAddress && !hasFile" role="status" class="text-sm text-text-secondary">Public address scanned. Check the address and choose Add Wallet below.</p>
+      <button v-if="scannedAddress && !hasFile" type="button" @click="clearFile" class="text-sm text-[var(--accent-color)]">Scan a different address</button>
       <div v-if="!encryptedFile && !hasFile">
         <label for="walletInput" class="block text-sm font-medium text-text-primary mb-2">
-          Hex seed (102 chars), mnemonic, or address (Q + 40 hex)
+          Hex seed (102 chars), mnemonic, or address (Q + 128 hex)
         </label>
         <textarea
           id="walletInput"
           name="walletInput"
+          @input="scannedAddress = false"
           v-model="walletInput"
           class="w-full h-28 p-3 rounded-button border border-border-color bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] font-mono text-sm"
           placeholder="Q01ab… or 0x… or a mnemonic phrase"
@@ -119,11 +123,13 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
+import PublicAddressScanner from '@/components/PublicAddressScanner.vue'
 import { useRouter } from 'vue-router'
 import { Upload, Loader, Eye } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
 import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
+import { toQAddress } from '@/helpers/address'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -131,6 +137,13 @@ const toastStore = useToastStore()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const walletInput = ref('')
+const scannedAddress = ref(false)
+function acceptPublicAddress(address: string) {
+  clearFile()
+  walletInput.value = address
+  scannedAddress.value = true
+}
+
 const walletName = ref('')
 const error = ref('')
 const isLoading = ref(false)
@@ -141,8 +154,15 @@ const filePassword = ref('')
 
 const trimmed = computed(() => walletInput.value.trim())
 
-const looksLikeAddress = (value: string): boolean =>
-  /^Q[0-9a-fA-F]{40}$/.test(value.trim())
+const looksLikeAddress = (value: string): boolean => {
+  if (!/^Q/i.test(value.trim())) return false
+  try {
+    toQAddress(value)
+    return true
+  } catch {
+    return false
+  }
+}
 
 const looksLikeHexSeed = (value: string): boolean => {
   const stripped = value.replace(/^0x/i, '').replace(/\s+/g, '')
@@ -159,6 +179,7 @@ const addressOnly = computed(() => looksLikeAddress(trimmed.value))
 const isEncryptedWalletJson = (obj: unknown): obj is EncryptedWalletFile => {
   if (!obj || typeof obj !== 'object') return false
   const o = obj as Record<string, unknown>
+  if (o.format === 'qrl-latch-encrypted' && o.purpose === 'wallet') return true
   if (o.version !== 3) return false
   const crypto = o.Crypto as Record<string, unknown> | undefined
   if (!crypto || typeof crypto !== 'object') return false
@@ -189,6 +210,7 @@ const handleFileSelect = (e: Event) => {
 }
 
 const clearFile = () => {
+  scannedAddress.value = false
   hasFile.value = false
   fileName.value = ''
   walletInput.value = ''
@@ -202,6 +224,7 @@ const readFile = async (file: File) => {
   error.value = ''
   try {
     const content = await file.text()
+    scannedAddress.value = false
     fileName.value = file.name
     const trimmedContent = content.trim()
 
@@ -246,7 +269,7 @@ const importWallet = async () => {
       await new Promise(resolve => setTimeout(resolve, 0))
       let hexSeed: string
       try {
-        hexSeed = decryptWalletFile(encryptedFile.value, filePassword.value)
+        hexSeed = await decryptWalletFile(encryptedFile.value, filePassword.value)
       } catch (err) {
         throw new Error(
           err instanceof Error && err.message ? err.message : 'Failed to decrypt wallet file'

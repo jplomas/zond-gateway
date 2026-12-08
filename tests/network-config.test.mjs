@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import vm from 'node:vm'
+import ts from 'typescript'
+import {ref,computed} from 'vue'
+import {normalizeChainId,validateCustomNetwork,validateRpcChainId} from '../src/renderer/helpers/network-config.ts'
+const endpoint='https://rpc.example.invalid'
+test('Chain IDs preserve all uint64 bits and normalize decimal/hex input',()=>{
+  assert.equal(normalizeChainId('18446744073709551615'),'0xffffffffffffffff')
+  assert.equal(normalizeChainId(' 0xAB '),'0xab')
+  assert.equal(normalizeChainId('171'),'0xab')
+  for(const value of ['', '0','-1','1.1','1e3','0x','18446744073709551616']) assert.throws(()=>normalizeChainId(value))
+})
+test('custom networks require a valid RPC URL and matching RPC Chain ID',()=>{
+  assert.equal(validateCustomNetwork(endpoint,'171').chainId,'0xab')
+  for(const url of ['', 'ftp://example.invalid', 'not a URL','https://user:pass@example.invalid','https://example.invalid/#fragment']) assert.throws(()=>validateCustomNetwork(url,'1'))
+  assert.throws(()=>validateCustomNetwork(endpoint,''))
+  assert.equal(validateRpcChainId('0xffffffffffffffff','18446744073709551615'),'0xffffffffffffffff')
+  assert.throws(()=>validateRpcChainId('0x2','1'),/reports Chain ID/)
+  assert.throws(()=>validateRpcChainId('garbage','1'))
+})
+async function store(saved) {
+  const source=await fs.readFile(new URL('../src/renderer/stores/network.ts',import.meta.url),'utf8')
+  const script=source.replace(/^import .*\n/gm,'').replace('export type NetworkType','type NetworkType').replace('export const useNetworkStore','const useNetworkStore')
+  const js=ts.transpileModule(script,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
+  let value=saved ? JSON.stringify(saved):null,fail=false
+  const storage={getItem:()=>value,setItem:(_key,next)=>{if(fail)throw Error('quota');value=next}}
+  const use=vm.runInNewContext(js+'\n;useNetworkStore',{ref,computed,validateCustomNetwork,localStorage:storage,window:{},defineStore:(_name,setup)=>setup})
+  return {store:use(),saved:()=>JSON.parse(value),fail:()=>{fail=true}}
+}
+test('disabled presets never activate an endpoint, including old saved presets',async()=>{
+  for(const saved of [null,{type:'testnet',endpoint},{type:'mainnet',endpoint}]) {
+    const {store:s}=await store(saved)
+    assert.equal(s.networkType.value,'custom');assert.equal(s.getApiUrl(),'');assert.equal(s.configured.value,false)
+    assert.throws(()=>s.setNetworkType('mainnet'));assert.throws(()=>s.setNetworkType('testnet'))
+  }
+})
+test('legacy custom endpoint needs a Chain ID; saving persists both and reload normalizes',async()=>{
+  const f=await store({type:'custom',endpoint})
+  assert.equal(f.store.customEndpoint.value,endpoint);assert.equal(f.store.getApiUrl(),'')
+  f.store.setCustomNetwork(endpoint,'18446744073709551615')
+  assert.equal(f.store.getApiUrl(),endpoint);assert.equal(f.saved().chainId,'0xffffffffffffffff')
+  const restored=await store({type:'custom',endpoint:endpoint+'/',chainId:'171'})
+  assert.equal(restored.store.customChainId.value,'0xab');assert.equal(restored.store.getApiUrl(),endpoint)
+  restored.fail();assert.throws(()=>restored.store.setCustomNetwork('https://other.invalid','2'))
+  assert.equal(restored.store.customChainId.value,'0xab');assert.equal(restored.store.getApiUrl(),endpoint)
+  f.store.resetNetworkSettings();assert.equal(f.store.getApiUrl(),'');assert.equal(f.saved().chainId,'')
+})

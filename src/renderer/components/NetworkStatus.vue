@@ -43,7 +43,7 @@
 import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'
-import { isSynced } from '@/helpers/rpc'
+import { isSynced, getChainId } from '@/helpers/rpc'
 
 const networkStore = useNetworkStore()
 const toastStore = useToastStore()
@@ -65,7 +65,13 @@ const getButtonTitle = computed(() => {
 })
 
 // Function to check connection status
+let connectionGeneration = 0
 const checkConnection = async () => {
+  const generation = ++connectionGeneration
+  if (!networkStore.configured) {
+    status.value = 'offline'; statusText.value = 'Configure a Chain ID and RPC endpoint in Settings'
+    return
+  }
   // Set connecting state first
   status.value = 'connecting'
   statusText.value = 'Connecting...'
@@ -87,7 +93,10 @@ const checkConnection = async () => {
     const url = networkStore.getApiUrl()
     if (!url) throw new Error('No RPC endpoint configured')
 
-    const synced = await isSynced(url, AbortSignal.timeout(5000))
+    const signal = AbortSignal.timeout(5000)
+    if (await getChainId(url, signal) !== networkStore.customChainId) throw Error('RPC Chain ID does not match the configured network')
+    const synced = await isSynced(url, signal)
+    if (generation !== connectionGeneration) return
     if (synced) {
       status.value = 'connected'
       statusText.value = 'Connected'
@@ -97,9 +106,10 @@ const checkConnection = async () => {
       showErrorMessage('Node is still syncing')
     }
   } catch (err) {
+    if (generation !== connectionGeneration) return
     const message = err instanceof Error ? err.message : 'Connection failed'
     status.value = 'offline'
-    statusText.value = 'Connection failed'
+    statusText.value = message
     showErrorMessage(
       networkStore.networkType === 'custom'
         ? `Cannot connect to ${networkStore.customEndpoint}`
@@ -114,7 +124,7 @@ const showErrorMessage = (message: string) => {
 }
 
 // Watch for network type changes or debug mode changes
-watch([() => networkStore.networkType, () => networkStore.isDebugMode], ([newType, newDebugMode]) => {
+watch([() => networkStore.networkType, () => networkStore.isDebugMode, () => networkStore.customEndpoint, () => networkStore.customChainId], ([newType, newDebugMode]) => {
   console.log(`🔄 Network type changed to: ${newType}${newDebugMode ? ' (Debug Mode)' : ''}`)
   // Immediately set connecting state before checking connection
   if (newType && newType !== 'custom') {

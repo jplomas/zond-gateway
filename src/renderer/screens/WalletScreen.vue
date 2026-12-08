@@ -58,41 +58,54 @@
       </div>
     </div>
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <button
-        v-for="wallet in wallets"
-        :key="wallet.id"
-        type="button"
-        class="rounded-card p-4 text-left hover:bg-[var(--nav-hover-bg)] transition-colors border border-border-color"
-        @click="navigateToWalletDetail(wallet.id)"
-      >
-        <div class="flex items-center gap-3">
-          <Identicon :hex="hexOf(wallet.address)" :size="40" />
-          <div class="min-w-0 flex-1">
-            <h3 class="text-text-primary font-medium truncate">{{ wallet.name || 'Unnamed Wallet' }}</h3>
-            <p class="text-text-secondary text-xs font-mono tracking-tight truncate">{{ shortenAddress(wallet.address, 20) }}</p>
-          </div>
-          <p class="text-text-primary font-semibold tabular-nums text-right shrink-0">
-            {{ wallet.balance }}
-            <span class="text-text-secondary text-xs font-medium">QRL</span>
-          </p>
+    <div v-else class="space-y-6">
+      <div v-for="section in walletSections" :key="section.key">
+        <h2 v-if="section.label" class="text-sm font-medium uppercase tracking-wide text-text-secondary mb-3">
+          {{ section.label }}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button
+            v-for="wallet in section.items"
+            :key="wallet.id"
+            type="button"
+            class="rounded-card p-4 text-left hover:bg-[var(--nav-hover-bg)] transition-colors border border-border-color"
+            @click="navigateToWalletDetail(wallet.id)"
+          >
+            <div class="flex items-center gap-3">
+              <Identicon :hex="hexOf(wallet.address)" :size="40" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <h3 class="text-text-primary font-medium truncate">{{ wallet.name || 'Unnamed Wallet' }}</h3>
+                  <WatchBadge v-if="isWatchOnly(wallet)" />
+                </div>
+                <p class="text-text-secondary text-xs font-mono tracking-tight truncate">{{ shortenAddress(wallet.address, 20) }}</p>
+              </div>
+              <p class="text-text-primary font-semibold tabular-nums text-right shrink-0">
+                {{ wallet.balance }}
+                <span class="text-text-secondary text-xs font-medium">QRL</span>
+              </p>
+            </div>
+          </button>
         </div>
-      </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { PlusCircle, Wallet, RefreshCw, Download } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
 import { getBalance } from '@/helpers/rpc'
 import Identicon from '@/components/Identicon.vue'
+import WatchBadge from '@/components/WatchBadge.vue'
 import { addressHexBody } from '@/helpers/identicon'
 import { shortenAddress } from '@/helpers/address'
+import { addressBookSections, isWatchOnly } from '@/helpers/addressBook'
 import type { WalletItem } from '@/types/wallet'
 
 const router = useRouter()
@@ -100,9 +113,17 @@ const wallets = ref<WalletItem[]>([])
 const walletStore = useWalletStore()
 const networkStore = useNetworkStore()
 const toastStore = useToastStore()
+const settingsStore = useSettingsStore()
 const isRefreshingBalances = ref(false)
 
 const hexOf = (address: string) => addressHexBody(address)
+const walletSections = computed(() =>
+  addressBookSections(
+    wallets.value,
+    settingsStore.addressBookSort,
+    settingsStore.addressBookGrouping
+  )
+)
 
 watch(
   () => walletStore.wallets,

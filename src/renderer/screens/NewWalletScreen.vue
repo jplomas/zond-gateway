@@ -105,8 +105,8 @@
               Export as encrypted file (recommended)
             </label>
             <p class="text-xs text-text-secondary">
-              Encrypted with AES-128-CTR via scrypt-derived key. Compatible with
-              zond-stack wallet files.
+              Encrypted with AES-256-GCM and scrypt. Use at least 16 characters.
+              Compatible with Latch and updated XMSSential wallets.
             </p>
             <div class="flex gap-2">
               <input
@@ -114,14 +114,15 @@
                 name="filePassword"
                 v-model="filePassword"
                 type="password"
-                placeholder="File password"
+                placeholder="At least 16 characters"
+                minlength="16"
                 class="flex-1 bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
                 @keydown.enter.prevent="openDownloadConfirm"
               />
               <button
                 type="button"
                 @click="openDownloadConfirm"
-                :disabled="!filePassword || isExporting"
+                :disabled="filePassword.length < 16 || isExporting"
                 class="bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-3 py-2 border border-border-color flex items-center gap-2 disabled:opacity-50"
               >
                 <Download class="w-4 h-4" />
@@ -261,7 +262,7 @@ const clearSecrets = () => {
 }
 
 const openDownloadConfirm = async () => {
-  if (!hexSeed.value || !filePassword.value || isExporting.value) return
+  if (!hexSeed.value || filePassword.value.length < 16 || isExporting.value) return
   confirmFilePassword.value = ''
   downloadConfirmError.value = ''
   showDownloadConfirm.value = true
@@ -289,7 +290,7 @@ const downloadEncryptedWallet = async () => {
   isExporting.value = true
   try {
     await new Promise(resolve => setTimeout(resolve, 0))
-    const file = encryptWalletFile(hexSeed.value, filePassword.value)
+    const file = await encryptWalletFile(hexSeed.value, filePassword.value)
     const name = `zond-wallet-${walletAddress.value.slice(0, 8)}.json`
     downloadWalletFile(file, name)
     toastStore.showToast('Encrypted wallet file downloaded', 'success')

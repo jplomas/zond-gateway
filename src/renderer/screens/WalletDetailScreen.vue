@@ -8,6 +8,7 @@
             <h1 class="text-2xl font-semibold tracking-tight text-text-primary truncate text-balance">
               {{ wallet?.name || 'Unnamed Wallet' }}
             </h1>
+            <WatchBadge v-if="wallet?.watchOnly" />
             <button
               type="button"
               @click="openRenameModal"
@@ -219,14 +220,16 @@
             <X class="w-5 h-5" />
           </button>
         </div>
-        <div class="flex justify-center mb-4">
-          <div class="bg-white p-3 rounded-button border border-border-color">
-            <svg width="256" height="256" viewBox="0 0 21 21">
-              <g v-html="qrCodeSvg"></g>
-            </svg>
+        <p v-if="!qrCodeSvg" class="text-sm text-[var(--color-brand-danger)]">A valid 64-byte QRL address is required.</p>
+        <template v-else>
+          <div class="flex justify-center mb-4">
+            <!-- qrCodeSvg is generated locally from the wallet address -->
+            <div class="bg-white p-3 rounded-button border border-border-color w-[280px] h-[280px]" v-html="qrCodeSvg"></div>
           </div>
-        </div>
-        <p class="text-center text-text-secondary text-sm break-all font-mono">{{ wallet?.address }}</p>
+          <div class="text-center text-text-secondary text-sm font-mono leading-relaxed">
+            <div v-for="(group, i) in groupAddress(wallet?.address || '')" :key="i">{{ group }}</div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -259,10 +262,11 @@ import { useToastStore } from '@/stores/toast'
 import { useNetworkStore } from '@/stores/network'
 import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import Identicon from '@/components/Identicon.vue'
+import WatchBadge from '@/components/WatchBadge.vue'
 import TransactionDetailsModal from '@/components/TransactionDetailsModal.vue'
 import { addressHexBody } from '@/helpers/identicon'
 import { getBalance } from '@/helpers/rpc'
-import { shortenAddress } from '@/helpers/address'
+import { groupAddress, shortenAddress, toQAddress } from '@/helpers/address'
 import type { WalletItem } from '@/types/wallet'
 
 const route = useRoute()
@@ -314,16 +318,16 @@ const formatDate = (ts: number) => {
 
 const generateQrCode = async (address: string) => {
   try {
-    const qrCode = await QRCode.toString(address, {
+    // Keep the library's own viewBox: a 64-byte address needs a 49×49 module grid.
+    qrCodeSvg.value = await QRCode.toString(toQAddress(address), {
       type: 'svg',
       margin: 0,
+      width: 256,
       errorCorrectionLevel: 'M',
       color: { dark: '#000000', light: '#ffffff' },
     })
-    qrCodeSvg.value = qrCode
-      .replace(/<svg[^>]*>/, '')
-      .replace(/<\/svg>/, '')
   } catch (err) {
+    qrCodeSvg.value = ''
     console.error('QR code generation failed:', err)
   }
 }
@@ -367,7 +371,10 @@ const deleteWallet = () => {
   router.push('/wallets')
 }
 
-const navigateToSend = () => router.push('/send')
+const navigateToSend = () => {
+  if (!wallet.value) return
+  router.push({ name: 'send', query: { walletId: wallet.value.id } })
+}
 
 const copyToClipboard = async (
   text: string | undefined,

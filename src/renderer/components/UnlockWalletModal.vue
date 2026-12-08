@@ -6,7 +6,7 @@
   >
     <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-lg w-full shadow-card">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-xl font-semibold text-text-primary">Unlock for Signing</h2>
+        <h2 class="text-xl font-semibold text-text-primary">Choose how to sign</h2>
         <button
           type="button"
           @click="close"
@@ -18,8 +18,8 @@
       </div>
 
       <p class="text-sm text-text-secondary mb-4">
-        Pick a method. Secrets stay in memory only for this transaction and are
-        discarded as soon as it broadcasts.
+        Use Latch on an offline phone to keep private keys off this device, or
+        choose another signing method.
       </p>
 
       <div class="grid grid-cols-2 gap-2 mb-5">
@@ -102,10 +102,9 @@
 
       <div v-else-if="mode === 'airgap'" class="space-y-3">
         <div class="rounded-button border border-border-color bg-bg-secondary p-4 text-sm text-text-secondary">
-          Offline phone signing (airgapped). The desktop will display the unsigned tx
-          as QR frames and read the signed tx back from the phone's camera, using a
-          single stop/go QR to advance the phone's pagination. Full flow coming in
-          the next iteration.
+          Sign on an airgapped phone. After you review the transaction, the desktop shows it as
+          QR codes for your phone's offline signer to scan and sign. You then scan the signed
+          transaction back here to broadcast it — your seed never leaves the phone.
         </div>
       </div>
 
@@ -141,6 +140,15 @@
           <Unlock class="w-4 h-4" />
           {{ isDecrypting ? 'Decrypting…' : 'Decrypt & Unlock' }}
         </button>
+        <button
+          v-else-if="mode === 'airgap'"
+          type="button"
+          @click="confirmAirgap"
+          class="bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 flex items-center gap-2 font-medium hover:bg-[var(--button-hover-bg)] transition-colors"
+        >
+          <QrCode class="w-4 h-4" />
+          Use offline phone (Latch)
+        </button>
       </div>
     </div>
   </div>
@@ -151,7 +159,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from 'lucide-vue-next'
 import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
-import { shortenAddress } from '@/helpers/address'
+import { addressMatches, shortenAddress } from '@/helpers/address'
 import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
 
 type Mode = 'paste' | 'file' | 'ledger' | 'airgap'
@@ -164,9 +172,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'unlocked', payload: { address: string; hexSeed: string }): void
+  (e: 'airgap'): void
 }>()
 
-const mode = ref<Mode>('paste')
+const mode = ref<Mode>('airgap')
 const secret = ref('')
 const error = ref('')
 const addressMismatch = ref(false)
@@ -177,13 +186,20 @@ const fileContent = ref<EncryptedWalletFile | null>(null)
 const filePassword = ref('')
 const isDecrypting = ref(false)
 
+
 const expectedShort = computed(() => shortenAddress(props.expectedAddress))
 
+// The complete validated seed-derived address must match the selected wallet.
+const acceptDerived = (derived: string): boolean => {
+  if (!props.expectedAddress) return true
+  return addressMatches(props.expectedAddress, derived)
+}
+
 const modes: { value: Mode; label: string; icon: any }[] = [
+  { value: 'airgap', label: 'Offline phone (Latch)', icon: QrCode },
   { value: 'paste', label: 'Paste secret', icon: Clipboard },
   { value: 'file', label: 'Wallet file', icon: FileKey },
   { value: 'ledger', label: 'Ledger', icon: Usb },
-  { value: 'airgap', label: 'Offline phone', icon: QrCode },
 ]
 
 const clearSecret = () => {
@@ -214,7 +230,7 @@ const readFile = async (file: File) => {
   try {
     const text = await file.text()
     const parsed = JSON.parse(text) as EncryptedWalletFile
-    if (parsed?.Crypto?.kdf !== 'scrypt' || parsed.Crypto.cipher !== 'aes-128-ctr') {
+    if (parsed?.format !== 'qrl-latch-encrypted' && (parsed?.Crypto?.kdf !== 'scrypt' || parsed.Crypto.cipher !== 'aes-128-ctr')) {
       throw new Error('Unsupported wallet file format')
     }
     fileContent.value = parsed
@@ -232,12 +248,9 @@ const confirmFile = async () => {
   isDecrypting.value = true
   try {
     await new Promise(resolve => setTimeout(resolve, 0))
-    const hexSeed = decryptWalletFile(fileContent.value, filePassword.value)
+    const hexSeed = await decryptWalletFile(fileContent.value, filePassword.value)
     const derived = newWalletFromExtendedSeed(hexSeed).getAddressStr()
-    if (
-      props.expectedAddress &&
-      derived.toLowerCase() !== props.expectedAddress.toLowerCase()
-    ) {
+    if (!acceptDerived(derived)) {
       addressMismatch.value = true
       return
     }
@@ -251,6 +264,13 @@ const confirmFile = async () => {
   }
 }
 
+const confirmAirgap = () => {
+  // No secret is held on the desktop for this path — the phone signs. Just
+  // hand control to the send screen's airgap workflow.
+  emit('airgap')
+  emit('update:modelValue', false)
+}
+
 const close = () => {
   emit('update:modelValue', false)
 }
@@ -260,7 +280,7 @@ watch(
   open => {
     if (!open) {
       clearSecret()
-      mode.value = 'paste'
+      mode.value = 'airgap'
     }
   }
 )
@@ -271,10 +291,7 @@ const confirmPaste = () => {
   try {
     const instance = walletFromSecret(secret.value)
     const derived = instance.getAddressStr()
-    if (
-      props.expectedAddress &&
-      derived.toLowerCase() !== props.expectedAddress.toLowerCase()
-    ) {
+    if (!acceptDerived(derived)) {
       addressMismatch.value = true
       return
     }

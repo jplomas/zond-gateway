@@ -51,6 +51,46 @@
     </section>
 
     <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">Address Book</h2>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Grouping</div>
+          <div class="text-text-secondary text-xs text-pretty">Keep every address in one list, or split owned wallets from watch-only ones</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            v-model="addressBookGrouping"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="together">All together</option>
+            <option value="separate">My Wallets &amp; Watching</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Sort order</div>
+          <div class="text-text-secondary text-xs text-pretty">How addresses are ordered in the sidebar and Wallets list</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            v-model="addressBookSort"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="balance-desc">Balance high → low</option>
+            <option value="balance-asc">Balance low → high</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-card border border-border-color overflow-hidden">
       <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">General</h2>
 
       <div>
@@ -142,12 +182,13 @@
                   id="mainnet"
                   name="network"
                   value="mainnet"
+                  aria-disabled="true"
                   :checked="networkStore.networkType === 'mainnet'"
-                  @change="networkStore.setNetworkType('mainnet')"
+                  disabled
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
-                <label for="mainnet" class="text-sm font-medium text-text-primary" @click.stop>Mainnet</label>
+                <label for="mainnet" class="text-sm font-medium text-text-secondary opacity-50 cursor-not-allowed" @click.stop>Mainnet</label>
               </div>
               <div class="flex items-center gap-3">
                 <input
@@ -155,12 +196,13 @@
                   id="testnet"
                   name="network"
                   value="testnet"
+                  aria-disabled="true"
                   :checked="networkStore.networkType === 'testnet'"
-                  @change="networkStore.setNetworkType('testnet')"
+                  disabled
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
-                <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
+                <label for="testnet" class="text-sm font-medium text-text-secondary opacity-50 cursor-not-allowed" @click.stop>Testnet</label>
               </div>
               <div class="flex items-center gap-3">
                 <input
@@ -175,11 +217,16 @@
                 />
                 <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
               </div>
+              <p class="text-xs text-text-secondary">Mainnet and Testnet presets are unavailable during prerelease. Enter both fields for your custom network.</p>
               <div v-if="networkStore.networkType === 'custom'" class="w-full space-y-2" @click.stop>
+                <label for="custom-chain-id" class="block text-sm font-medium text-text-primary">Chain ID</label>
+                <input id="custom-chain-id" name="customChainId" v-model="draftChainId" type="text" placeholder="Decimal or 0x-prefixed hex" maxlength="80" spellcheck="false" autocomplete="off" class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]" />
+                <label for="custom-rpc" class="block text-sm font-medium text-text-primary">RPC endpoint</label>
                 <input
-                  type="text"
+                  id="custom-rpc"
+                  type="url"
                   name="customEndpoint"
-                  aria-label="Custom endpoint"
+                  aria-label="RPC endpoint"
                   placeholder="http://127.0.0.1:8545"
                   :value="draftEndpoint"
                   @input="onDraftEndpointInput"
@@ -187,6 +234,7 @@
                   @click.stop
                   class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
                 />
+                <p v-if="networkDraftError" class="text-xs text-[var(--color-brand-danger)]" role="status">{{ networkDraftError }}</p>
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0 flex-1">
                     <span
@@ -216,7 +264,7 @@
                     <button
                       type="button"
                       @click.stop="testEndpoint"
-                      :disabled="!draftEndpoint || endpointTestStatus === 'testing'"
+                      :disabled="!networkDraftValid || endpointTestStatus === 'testing'"
                       class="px-3 py-1.5 rounded-button text-xs font-medium border border-border-color text-text-primary hover:bg-[var(--nav-hover-bg)] disabled:opacity-50 transition-colors"
                     >
                       Test
@@ -224,7 +272,7 @@
                     <button
                       type="button"
                       @click.stop="saveEndpoint"
-                      :disabled="!endpointDirty || !draftEndpoint"
+                      :disabled="!endpointDirty || !networkDraftValid"
                       class="px-3 py-1.5 rounded-button text-xs font-medium bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
                     >
                       Save
@@ -791,10 +839,12 @@
 </template>
 
 <script setup lang="ts">
+import { validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
 import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
+import type { AddressBookGrouping, AddressBookSort } from '@/helpers/addressBook'
 import { usePasswordStore } from '@/stores/password'
 import { useNetworkStore } from '@/stores/network'
 import { useRouter, useRoute } from 'vue-router'
@@ -863,6 +913,16 @@ const settingsStore = useSettingsStore()
 const passwordStore = usePasswordStore()
 const networkStore = useNetworkStore()
 const selectedTheme = ref<'light' | 'dark' | 'system'>(themeStore.theme)
+
+const addressBookGrouping = computed<AddressBookGrouping>({
+  get: () => settingsStore.addressBookGrouping,
+  set: value => settingsStore.setAddressBookGrouping(value),
+})
+const addressBookSort = computed<AddressBookSort>({
+  get: () => settingsStore.addressBookSort,
+  set: value => settingsStore.setAddressBookSort(value),
+})
+
 const appVersion = ref('0.0.0')
 const showClearDataModal = ref(false)
 const confirmationCode = ref('')
@@ -879,64 +939,52 @@ const confirmClear = ref(false)
 
 type EndpointTestStatus = 'idle' | 'testing' | 'success' | 'failure'
 const draftEndpoint = ref(networkStore.customEndpoint)
+const draftChainId = ref(networkStore.customChainId)
 const endpointTestStatus = ref<EndpointTestStatus>('idle')
 const endpointTestMessage = ref('')
-const endpointDirty = computed(
-  () => draftEndpoint.value !== networkStore.customEndpoint
-)
-
-// Keep draft in sync when the store value changes externally (e.g. clear
-// data, switch network, programmatic reset). Save() also lands here, which
-// is fine — draft already equals val.
-watch(
-  () => networkStore.customEndpoint,
-  val => {
-    draftEndpoint.value = val
-    endpointTestStatus.value = 'idle'
-    endpointTestMessage.value = ''
-  }
-)
-
-const onDraftEndpointInput = (e: Event) => {
-  draftEndpoint.value = (e.target as HTMLInputElement).value
-  endpointTestStatus.value = 'idle'
-  endpointTestMessage.value = ''
-}
-
+const endpointDirty = computed(() => draftEndpoint.value !== networkStore.customEndpoint || draftChainId.value !== networkStore.customChainId)
+const networkDraftError = computed(() => {
+  try { validateCustomNetwork(draftEndpoint.value, draftChainId.value); return '' }
+  catch (e) { return e instanceof Error ? e.message : 'Enter a Chain ID and RPC endpoint.' }
+})
+const networkDraftValid = computed(() => !networkDraftError.value)
+let endpointTestGeneration = 0
+watch([draftEndpoint, draftChainId], () => {
+  endpointTestGeneration++
+  endpointTestStatus.value = 'idle'; endpointTestMessage.value = ''
+}, {flush:'sync'})
+watch(() => [networkStore.customEndpoint, networkStore.customChainId], ([endpoint, chainId]) => {
+  draftEndpoint.value = endpoint; draftChainId.value = chainId
+})
+const onDraftEndpointInput = (e: Event) => { draftEndpoint.value = (e.target as HTMLInputElement).value }
 const testEndpoint = async () => {
-  const url = draftEndpoint.value.trim()
-  if (!url) return
-  endpointTestStatus.value = 'testing'
-  endpointTestMessage.value = ''
+  if (!networkDraftValid.value) return
+  const generation = ++endpointTestGeneration
+  const config = validateCustomNetwork(draftEndpoint.value, draftChainId.value)
+  endpointTestStatus.value = 'testing'; endpointTestMessage.value = ''
   try {
-    const json = await window.electron.ipcRenderer.invoke('rpc-test', { url })
-    if (json?.error) {
-      endpointTestStatus.value = 'failure'
-      endpointTestMessage.value = json.error.message || 'RPC error'
-      return
-    }
-    if (typeof json?.result === 'string') {
-      const chainId = parseInt(json.result, 16)
-      endpointTestStatus.value = 'success'
-      endpointTestMessage.value = Number.isFinite(chainId)
-        ? `Connected · chain ${chainId}`
-        : 'Connected'
-      return
-    }
+    const json = await window.electron.ipcRenderer.invoke('rpc-test', {url:config.endpoint})
+    if (generation !== endpointTestGeneration) return
+    if (json?.error) throw Error(json.error.message || 'RPC error')
+    const actual = validateRpcChainId(json?.result, config.chainId)
+    endpointTestStatus.value = 'success'
+    endpointTestMessage.value = `Connected · Chain ID ${actual} matches`
+  } catch (err) {
+    if (generation !== endpointTestGeneration) return
     endpointTestStatus.value = 'failure'
-    endpointTestMessage.value = 'Empty response from node'
+    endpointTestMessage.value = err instanceof Error ? err.message : 'Connection failed'
+  }
+}
+const saveEndpoint = () => {
+  if (!endpointDirty.value || !networkDraftValid.value) return
+  try {
+    networkStore.setCustomNetwork(draftEndpoint.value, draftChainId.value)
+    draftEndpoint.value = networkStore.customEndpoint; draftChainId.value = networkStore.customChainId
+    toastStore.showToast('Custom network saved', 'success')
   } catch (err) {
     endpointTestStatus.value = 'failure'
-    endpointTestMessage.value =
-      err instanceof Error ? err.message : 'Connection failed'
+    endpointTestMessage.value = err instanceof Error ? err.message : 'Could not save network'
   }
-}
-
-const saveEndpoint = () => {
-  const url = draftEndpoint.value.trim()
-  if (!url || !endpointDirty.value) return
-  networkStore.setCustomEndpoint(url)
-  draftEndpoint.value = url
 }
 
 const toastStore = useToastStore()
@@ -1286,8 +1334,7 @@ const handleSettingClick = (title: string) => {
     settingsStore.saveSettings()
     
     // Reset network settings
-    networkStore.setNetworkType('mainnet')
-    networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+    networkStore.resetNetworkSettings()
     networkStore.isDebugMode = false
     networkStore.saveNetworkSettings()
     
@@ -1328,8 +1375,7 @@ const handleClearData = () => {
   settingsStore.saveSettings()
   
   // Reset network settings
-  networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+  networkStore.resetNetworkSettings()
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
 
@@ -1474,8 +1520,7 @@ const clearState = () => {
   localStorage.clear()
   
   // Reset network store state
-  networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+  networkStore.resetNetworkSettings()
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
   

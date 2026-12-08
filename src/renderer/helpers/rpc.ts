@@ -3,6 +3,11 @@
 // The namespace is `qrl_*` and addresses carry the `Q` prefix. Quantities and
 // block tags use the same hex encoding the broader EVM ecosystem uses (0x…).
 
+import { toQAddress } from './address'
+import { validateRpcChainId } from './network-config'
+
+export { toQAddress }
+
 let nextId = 1
 
 export class RpcError extends Error {
@@ -43,24 +48,17 @@ export async function jsonRpc<T = unknown>(
     body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
     signal: init?.signal,
   })
-  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`)
-  const json = (await res.json()) as {
+  // Some gateways send a JSON-RPC error body with a non-2xx status
+  // (e.g. 403 "Method not allowed"), so read the body before giving up.
+  const json = (await res.json().catch(() => null)) as {
     result?: T
     error?: { code: number; message: string; data?: unknown }
-  }
+  } | null
+  if (!json || !('result' in json || 'error' in json)) throw new Error(`RPC HTTP ${res.status}`)
   if (json.error) throw new RpcError(json.error.code, json.error.message, json.error.data)
   return json.result as T
 }
 
-export function toQAddress(addr: string): string {
-  const trimmed = addr.trim()
-  if (/^Q[0-9a-fA-F]{40}$/.test(trimmed)) return trimmed
-  const noPrefix = trimmed.startsWith('0x') || trimmed.startsWith('0X') ? trimmed.slice(2) : trimmed
-  if (!/^[0-9a-fA-F]{40}$/.test(noPrefix)) {
-    throw new Error(`Not a 20-byte address: ${addr}`)
-  }
-  return `Q${noPrefix}`
-}
 
 export function hexToBigInt(hex: string): bigint {
   if (!hex || hex === '0x') return 0n
@@ -89,14 +87,53 @@ export function qrlToShor(qrl: string | number): bigint {
   return BigInt(whole || '0') * NSHOR_PER_QRL + BigInt(padded || '0')
 }
 
+// Full-precision decimal QRL string from a raw nShor amount: no exponential
+// notation, trailing zeros trimmed. Formats straight from the bigint so small
+// fees (which Number()/toExponential would render as e.g. "2.1e-8") show in
+// full, e.g. "0.000000021".
+export function formatShorAsQrl(nShor: bigint): string {
+  const negative = nShor < 0n
+  const abs = negative ? -nShor : nShor
+  const whole = abs / NSHOR_PER_QRL
+  const frac = abs % NSHOR_PER_QRL
+  const fracStr = frac.toString().padStart(QRL_DECIMALS, '0').replace(/0+$/, '')
+  const sign = negative ? '-' : ''
+  return fracStr ? `${sign}${whole}.${fracStr}` : `${sign}${whole}`
+}
+
+// Gas prices are quoted in Shor, the QRL analogue of gwei: 1 QRL = 10^9 Shor,
+// and 1 Shor = 10^9 nShor (the 18-decimal base unit fees are computed in).
+const NSHOR_PER_SHOR = 1_000_000_000n
+const SHOR_DECIMALS = 9
+
+// Parse a decimal Shor amount (as typed by the user) into base-unit nShor.
+export function shorToNshor(shor: string | number): bigint {
+  const s = typeof shor === 'number' ? shor.toString() : shor.trim()
+  if (!s) return 0n
+  const [whole, frac = ''] = s.split('.')
+  const padded = (frac + '0'.repeat(SHOR_DECIMALS)).slice(0, SHOR_DECIMALS)
+  return BigInt(whole || '0') * NSHOR_PER_SHOR + BigInt(padded || '0')
+}
+
+// Format a base-unit nShor amount as a decimal Shor string, trailing zeros trimmed.
+export function nshorToShor(nShor: bigint): string {
+  const negative = nShor < 0n
+  const abs = negative ? -nShor : nShor
+  const whole = abs / NSHOR_PER_SHOR
+  const frac = abs % NSHOR_PER_SHOR
+  const fracStr = frac.toString().padStart(SHOR_DECIMALS, '0').replace(/0+$/, '')
+  const sign = negative ? '-' : ''
+  return fracStr ? `${sign}${whole}.${fracStr}` : `${sign}${whole}`
+}
+
 export async function getBalance(url: string, address: string): Promise<number> {
   const hex = await jsonRpc<string>(url, 'qrl_getBalance', [toQAddress(address), 'latest'])
   return shorToQrl(hexToBigInt(hex))
 }
 
-export async function getChainId(url: string): Promise<number> {
-  const hex = await jsonRpc<string>(url, 'qrl_chainId', [])
-  return Number(hexToBigInt(hex))
+export async function getChainId(url: string, signal: AbortSignal = AbortSignal.timeout(5000)): Promise<string> {
+  const hex = await jsonRpc<string>(url, 'qrl_chainId', [], { signal })
+  return validateRpcChainId(hex)
 }
 
 export async function getTransactionCount(url: string, address: string): Promise<bigint> {
@@ -120,11 +157,11 @@ export async function getMaxPriorityFee(url: string): Promise<bigint> {
 
 export async function estimateGas(
   url: string,
-  tx: { from: string; to: string; value: string; data?: string }
+  tx: { from: string; to?: string; value: string; data?: string }
 ): Promise<bigint> {
   const callObj = {
     from: toQAddress(tx.from),
-    to: toQAddress(tx.to),
+    ...(tx.to ? {to:toQAddress(tx.to)} : {}),
     value: tx.value,
     ...(tx.data ? { data: tx.data } : {}),
   }
@@ -172,7 +209,25 @@ export async function getTransactionByHash(
   return jsonRpc<TxByHash | null>(url, 'qrl_getTransactionByHash', [hash])
 }
 
+// A synced node's latest block is at most a few 60-second slots old.
+const MAX_LATEST_BLOCK_AGE_S = 300
+const METHOD_NOT_FOUND = -32601
+
 export async function isSynced(url: string, signal?: AbortSignal): Promise<boolean> {
-  const result = await jsonRpc<boolean | object>(url, 'qrl_syncing', [], { signal })
-  return result === false
+  try {
+    const result = await jsonRpc<boolean | object>(url, 'qrl_syncing', [], { signal })
+    return result === false
+  } catch (err) {
+    if (!(err instanceof RpcError) || err.code !== METHOD_NOT_FOUND) throw err
+  }
+  // Public RPC gateways often block qrl_syncing; judge by the latest block's age instead.
+  const block = await jsonRpc<{ timestamp: string } | null>(
+    url,
+    'qrl_getBlockByNumber',
+    ['latest', false],
+    { signal }
+  )
+  if (!block) return false
+  const ageSeconds = Date.now() / 1000 - Number(hexToBigInt(block.timestamp))
+  return ageSeconds < MAX_LATEST_BLOCK_AGE_S
 }

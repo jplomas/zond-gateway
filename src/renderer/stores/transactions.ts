@@ -12,7 +12,7 @@ export interface TxRecord {
   amount: string // in QRL units, as the user typed it
   status: TxStatus
   timestamp: number
-  chainId?: number
+  chainId?: number | string
   blockNumber?: string
 }
 
