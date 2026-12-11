@@ -20,8 +20,12 @@ export class RpcError extends Error {
   }
 }
 
-function hasElectronIpc(): boolean {
-  return typeof window !== 'undefined' && !!(window as any)?.electron?.ipcRenderer?.invoke
+type ElectronWindow = Window & {
+  electron?: { ipcRenderer?: { invoke?: (channel: string, ...args: unknown[]) => Promise<unknown> } }
+}
+
+function electronIpc() {
+  return typeof window === 'undefined' ? undefined : (window as ElectronWindow).electron?.ipcRenderer
 }
 
 export async function jsonRpc<T = unknown>(
@@ -32,8 +36,9 @@ export async function jsonRpc<T = unknown>(
 ): Promise<T> {
   if (!url) throw new Error('RPC URL is not configured')
 
-  if (hasElectronIpc()) {
-    const json = (await (window as any).electron.ipcRenderer.invoke('rpc-call', {
+  const ipc = electronIpc()
+  if (ipc?.invoke) {
+    const json = (await ipc.invoke('rpc-call', {
       url,
       method,
       params,

@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron'
-import { app, BrowserWindow, ipcMain, session, Menu, systemPreferences } from 'electron'
+import { app, BrowserWindow, ipcMain, session, Menu, shell, systemPreferences } from 'electron'
 import { join } from 'node:path'
 import { version } from '../../package.json'
 import {
@@ -137,7 +137,7 @@ function createWindow() {
       try {
         const url = new URL(currentCustomEndpoint)
         csp += ` ${url.origin}`
-      } catch (e) {
+      } catch {
         csp += ` ${currentCustomEndpoint}`
       }
     }
@@ -398,7 +398,6 @@ function createMenu() {
         {
           label: 'Learn More',
           click: async () => {
-            const { shell } = require('electron')
             await shell.openExternal('https://theqrl.org')
           },
         },

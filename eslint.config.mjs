@@ -11,4 +11,12 @@ export default defineConfig([
   tseslint.configs.recommended,
   pluginVue.configs["flat/essential"],
   { files: ["**/*.vue"], languageOptions: { parserOptions: { parser: tseslint.parser } } },
+  {
+    rules: {
+      // Omitting keys by destructuring (`const { id, ...rest } = x`) is intentional.
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
+      // Existing single-word components; renaming them would touch every import.
+      "vue/multi-word-component-names": ["error", { ignores: ["Identicon", "Message"] }],
+    },
+  },
 ]);

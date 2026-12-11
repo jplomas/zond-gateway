@@ -840,8 +840,8 @@
 
 <script setup lang="ts">
 import { validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
-import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { ref, onMounted, watch, onUnmounted, computed, type Component } from 'vue'
+import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import type { AddressBookGrouping, AddressBookSort } from '@/helpers/addressBook'
@@ -860,7 +860,7 @@ import {
 import { useToastStore } from '@/stores/toast'
 
 interface SettingSection {
-  icon: any
+  icon: Component
   title: string
   description: string
   action: string

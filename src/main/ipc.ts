@@ -40,7 +40,7 @@ export function setupIpcHandlers() {
 }
 
 // Helper function to send events to renderer
-export function sendToRenderer(event: string, ...args: any[]) {
+export function sendToRenderer(event: string, ...args: unknown[]) {
   console.log('IPC: Sending event to renderer:', event, args)
   const mainWindow = BrowserWindow.getAllWindows()[0]
   if (mainWindow) {

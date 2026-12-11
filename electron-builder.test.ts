@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
 // Local test packages only. Keep the app ID and installed data location stable.
-const artifactName = 'XMSSential-test-v${version}-${os}-${arch}.${ext}'
+const artifactName = 'zond-wallet-test-v${version}-${os}-${arch}.${ext}'
 export default {
   ...base,
   publish: null,

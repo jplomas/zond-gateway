@@ -1,4 +1,4 @@
-# XMSSential
+# Zond Wallet
 
 
 ## Custom networks during prerelease
@@ -7,9 +7,19 @@ Mainnet and Testnet presets are disabled. In Settings → Network Settings, ente
 
 Use Test to compare the endpoint's reported Chain ID with your configured value. The wallet also checks the Chain ID before preparing a transaction and before broadcasting. An RPC response is not independent proof of a network's identity; obtain the expected Chain ID from a trusted source. Old preset selections do not activate an endpoint, and older custom settings need a Chain ID before connecting.
 
+## Transaction signing and Latch compatibility
+
+Transactions are signed over the 64-byte Keccak-512 digest that go-qrl requires, using `@theqrl/web3-qrl-accounts` 6.0.0. Version 1.x of that library signs and verifies the earlier 32-byte Keccak-256 digest: its transactions are not valid under the current rules, and it rejects replies from a Latch signer built with 6.0.0. Keep this wallet and Latch on the same major version of the library. Transaction hashes returned by the node are 64 bytes.
+
+Run the tests, which pin the digest and check a Latch-signed reply, with:
+
+```sh
+node --test tests/*.test.mjs
+```
+
 ## Local test builds
 
-Use Node 22 and pnpm 10.0.0. Test packaging uses `electron-builder.test.ts`, keeps the existing app ID/data location, and never publishes. The installed app still uses the existing **Zond Wallet** name; archive filenames identify XMSSential and the target architecture. Use disposable wallets and a separate OS account/profile when testing alongside an existing installation.
+Use Node 22.12 or newer and pnpm 10.0.0. Test packaging uses `electron-builder.test.ts`, keeps the existing app ID/data location, and never publishes. The installed app uses the existing **Zond Wallet** name; archive filenames identify the test build and the target architecture. Use disposable wallets and a separate OS account/profile when testing alongside an existing installation.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts

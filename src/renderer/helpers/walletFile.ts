@@ -1,6 +1,9 @@
 // Shared Latch authenticated wallet format. Legacy v3 files are import-only.
 import { seal, open, openLegacy } from '@/utils/latch/encryption.js'
-export type EncryptedWalletFile = any
+export type EncryptedWalletFile = Record<string, unknown> & {
+  format?: string
+  Crypto?: { kdf?: string; cipher?: string }
+}
 export async function encryptWalletFile(hexSeed: string, password: string): Promise<EncryptedWalletFile> {
   hexSeed = hexSeed.replace(/^0x/i, '')
   if (!/^[0-9a-f]{102}$/i.test(hexSeed)) throw new Error('Invalid QRL extended seed')

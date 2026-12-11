@@ -106,7 +106,7 @@
             </label>
             <p class="text-xs text-text-secondary">
               Encrypted with AES-256-GCM and scrypt. Use at least 16 characters.
-              Compatible with Latch and updated XMSSential wallets.
+              Compatible with Latch and updated Zond wallets.
             </p>
             <div class="flex gap-2">
               <input
@@ -225,7 +225,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PlusCircle, Loader, Copy, Wallet, X, AlertTriangle, Download, Check } from 'lucide-vue-next'
+import { PlusCircle, Loader, Copy, X, AlertTriangle, Download, Check } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
 import { useWalletStore } from '@/stores/wallet'
 import Identicon from '@/components/Identicon.vue'

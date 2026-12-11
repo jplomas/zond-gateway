@@ -155,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch, type Component } from 'vue'
 import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from 'lucide-vue-next'
 import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
@@ -195,7 +195,7 @@ const acceptDerived = (derived: string): boolean => {
   return addressMatches(props.expectedAddress, derived)
 }
 
-const modes: { value: Mode; label: string; icon: any }[] = [
+const modes: { value: Mode; label: string; icon: Component }[] = [
   { value: 'airgap', label: 'Offline phone (Latch)', icon: QrCode },
   { value: 'paste', label: 'Paste secret', icon: Clipboard },
   { value: 'file', label: 'Wallet file', icon: FileKey },

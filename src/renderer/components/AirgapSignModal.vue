@@ -34,6 +34,14 @@ interface UnsignedDraft {
   txData: Record<string, unknown>
 }
 
+// The validated request retained while its QR is displayed.
+interface UnsignedRequest {
+  type: string
+  version: number
+  operation: string
+  tx: Record<string, unknown> & { chainId: string }
+}
+
 const props = defineProps<{
   modelValue: boolean
   draft: UnsignedDraft | null
@@ -55,7 +63,7 @@ const error = ref('')
 const showManual = ref(false)
 const manualInput = ref('')
 const signedRaw = ref('')
-let expectedRequest: any = null
+let expectedRequest: UnsignedRequest | null = null
 let expectedEndpoint = ''
 let buildGeneration = 0
 const scannerRef = ref<InstanceType<typeof QrScanner> | null>(null)
@@ -68,7 +76,7 @@ async function buildFrames() {
   try {
     // Match the offline signer's envelope. `from` is added for the signer's
     // review screen; signing itself recovers it from the signature.
-    const tx: Record<string, any> = { ...props.draft.txData, from: props.draft.from }
+    const tx: Record<string, unknown> = { ...props.draft.txData, from: props.draft.from }
     const operation = tx.to == null ? 'deploy' : tx.data && tx.data !== '0x' ? 'call' : 'transfer'
     const envelope = { type: 'qrl-unsigned-tx', version: 1, operation, tx }
     validateUnsignedTx(envelope, {address: tx.from, addressHexLength:128, chainIds:new Set([BigInt(String(tx.chainId))])})
@@ -131,6 +139,7 @@ async function confirmBroadcast() {
   isBroadcasting.value = true
   error.value = ''
   try {
+    if (!expectedRequest) throw new Error('No pending signing request')
     if (networkStore.getApiUrl() !== expectedEndpoint || networkStore.customChainId !== expectedRequest.tx.chainId) throw new Error('Network changed. Build a new signing request.')
     const chainId = await getChainId(expectedEndpoint)
     if (BigInt(chainId) !== BigInt(expectedRequest.tx.chainId)) throw new Error('RPC chain ID no longer matches the signed transaction')
