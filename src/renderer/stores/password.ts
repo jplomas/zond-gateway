@@ -11,8 +11,6 @@ interface PasswordState {
 }
 
 const PASSWORD_STORAGE_KEY = 'qrl-password-state'
-const MAX_ATTEMPTS = 3
-const LOCKOUT_DURATION = 30 // seconds
 
 // Generate a random salt
 const generateSalt = (): string => {

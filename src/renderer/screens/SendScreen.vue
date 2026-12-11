@@ -1,8 +1,49 @@
 <template>
   <div class="max-w-xl mx-auto">
+    <div
+      v-if="lastTxHash"
+      class="mb-6 rounded-card border border-[var(--color-brand-success)]/30 bg-[var(--color-brand-success-soft)] p-4 text-sm text-[var(--color-brand-success-hover)]"
+    >
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="font-medium flex items-center gap-1.5">
+          <CheckCircle2 class="w-4 h-4 text-[var(--color-brand-success)]" />
+          Transaction sent
+        </span>
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            @click="copyToClipboard(lastTxHash, 'Tx hash')"
+            class="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+            aria-label="Copy transaction hash"
+          >
+            <Copy class="w-3.5 h-3.5" />
+            Copy
+          </button>
+          <button
+            type="button"
+            @click="lastTxHash = ''"
+            class="hover:opacity-80 transition-opacity"
+            aria-label="Dismiss"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+      <code class="font-mono text-xs break-all">{{ lastTxHash }}</code>
+    </div>
+
     <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Send QRL</h1>
 
     <form class="space-y-6" @submit.prevent="handleSend">
+      <label class="block text-sm text-text-secondary">Operation
+        <select name="operation" v-model="operation" class="w-full bg-input-bg border border-input-border rounded-button p-3">
+          <option value="transfer">Transfer QRL</option><option value="call">Call a contract</option><option value="deploy">Deploy a contract</option>
+        </select>
+      </label>
+      <label v-if="operation !== 'transfer'" class="block text-sm text-text-secondary">{{operation === 'deploy' ? 'Initialization bytecode' : 'Call data'}}
+        <textarea name="call-data" v-model="callData" rows="4" spellcheck="false" class="w-full bg-input-bg border border-input-border rounded-button p-3 font-mono" placeholder="0x…"></textarea>
+        <span>Review the complete data on Latch. Contract actions may transfer assets beyond the native QRL amount.</span>
+      </label>
       <div>
         <label for="wallet" class="block text-sm font-medium text-text-secondary mb-2">From wallet</label>
         <div class="inline-grid grid-cols-[1fr_--spacing(8)] w-full">
@@ -14,7 +55,7 @@
           >
             <option value="" disabled>Select a wallet</option>
             <option v-for="wallet in walletStore.wallets" :key="wallet.id" :value="wallet.id">
-              {{ wallet.name }} ({{ shortenAddress(wallet.address) }}) — {{ wallet.balance }} QRL
+              {{ wallet.name }} ({{ shortenAddress(wallet.address) }}) — {{ wallet.balance }} QRL{{ wallet.watchOnly ? ' · Watch' : '' }}
             </option>
           </select>
           <svg viewBox="0 0 8 5" width="8" height="5" fill="none" class="pointer-events-none col-start-2 row-start-1 place-self-center text-text-secondary">
@@ -33,8 +74,11 @@
             class="flex items-center gap-1.5 text-text-secondary hover:text-text-primary disabled:opacity-50 transition-colors"
           >
             <CheckCircle2 v-if="unlockedHexSeed" class="w-3.5 h-3.5 text-[var(--color-brand-success)]" />
+            <Smartphone v-else-if="airgapSelected" class="w-3.5 h-3.5 text-[var(--accent-color)]" />
             <Unlock v-else class="w-3.5 h-3.5" />
-            <span :class="unlockedHexSeed ? 'text-[var(--color-brand-success)]' : ''">{{ unlockedHexSeed ? 'Unlocked' : 'Unlock to sign' }}</span>
+            <span :class="unlockedHexSeed ? 'text-[var(--color-brand-success)]' : airgapSelected ? 'text-[var(--accent-color)]' : ''">
+              {{ unlockedHexSeed ? 'Unlocked' : airgapSelected ? 'Offline phone (Latch)' : 'Unlock to sign' }}
+            </span>
           </button>
         </div>
       </div>
@@ -46,9 +90,9 @@
             id="amount"
             name="amount"
             v-model="amount"
-            type="number"
-            min="0"
-            step="0.000000001"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
             placeholder="0.00"
             class="w-full bg-input-bg text-input-text rounded-button px-4 py-2.5 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
@@ -56,16 +100,128 @@
         </div>
       </div>
 
+      <div v-if="operation !== 'deploy'" ref="recipientWrap">
+        <div class="flex items-center justify-between mb-2">
+          <label for="address" class="block text-sm font-medium text-text-secondary">Recipient address</label>
+          <button
+            v-if="recipientChoices.length > 0"
+            type="button"
+            @click="showAddressBook = !showAddressBook"
+            class="flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <BookUser class="w-3.5 h-3.5" />
+            Address book
+          </button>
+        </div>
+        <div class="relative">
+          <input
+            id="address"
+            name="address"
+            v-model="recipient"
+            type="text"
+            placeholder="Q + 128 hex characters"
+            class="w-full bg-input-bg text-input-text rounded-button px-4 py-2.5 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border font-mono text-sm"
+          />
+          <div
+            v-if="showAddressBook"
+            class="absolute z-20 mt-1 w-full rounded-button border border-border-color bg-white dark:bg-card-bg shadow-card max-h-64 overflow-auto"
+          >
+            <button
+              v-for="w in recipientChoices"
+              :key="w.id"
+              type="button"
+              @click="pickRecipient(w.address)"
+              class="w-full text-left px-3 py-2 hover:bg-[var(--nav-hover-bg)] transition-colors flex items-center gap-2.5"
+            >
+              <Identicon :hex="hexOf(w.address)" :size="24" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="text-sm text-text-primary truncate">{{ w.name || 'Unnamed' }}</span>
+                  <WatchBadge v-if="isWatchOnly(w)" icon-only />
+                </div>
+                <div class="text-xs text-text-secondary font-mono truncate">{{ shortenAddress(w.address, 24) }}</div>
+              </div>
+              <span class="text-xs text-text-secondary tabular-nums shrink-0">{{ w.balance }} QRL</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div>
-        <label for="address" class="block text-sm font-medium text-text-secondary mb-2">Recipient address</label>
-        <input
-          id="address"
-          name="address"
-          v-model="recipient"
-          type="text"
-          placeholder="Q0123…"
-          class="w-full bg-input-bg text-input-text rounded-button px-4 py-2.5 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border font-mono text-sm"
-        />
+        <div class="flex items-center justify-between mb-2">
+          <label class="block text-sm font-medium text-text-secondary">Network fee</label>
+          <span v-if="feePreviewQrl" class="text-xs text-text-secondary">
+            ≈ <span class="text-text-primary font-medium tabular-nums">{{ feePreviewQrl }} QRL</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            v-for="t in tiers"
+            :key="t.value"
+            type="button"
+            @click="feeTier = t.value"
+            class="rounded-button border px-3 py-2 text-center transition-colors"
+            :class="[
+              feeTier === t.value && !advancedActive
+                ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/10 text-text-primary'
+                : 'border-border-color text-text-secondary hover:text-text-primary hover:border-[var(--accent-color)]/50',
+            ]"
+          >
+            <div class="text-sm font-medium">{{ t.label }}</div>
+            <div class="text-[11px] text-text-secondary">{{ t.hint }}</div>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          @click="showAdvanced = !showAdvanced"
+          class="mt-2 flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary transition-colors"
+        >
+          <ChevronRight class="w-3.5 h-3.5 transition-transform" :class="showAdvanced ? 'rotate-90' : ''" />
+          Advanced
+          <span
+            v-if="advancedActive"
+            class="ml-1 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+          >
+            Custom
+          </span>
+        </button>
+
+        <div v-if="showAdvanced" class="mt-2 space-y-3 rounded-button border border-border-color p-3">
+          <p class="text-xs text-text-secondary text-pretty">
+            Enter values in Shor (1 QRL = 1,000,000,000 Shor). Leave a field blank to use the
+            <span class="capitalize">{{ feeTier }}</span> tier. The gas limit is estimated automatically.
+          </p>
+          <div>
+            <label for="maxFee" class="block text-xs font-medium text-text-secondary mb-1">Max fee per gas (Shor)</label>
+            <input
+              id="maxFee"
+              name="maxFee"
+              v-model="customMaxFeeShor"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="100"
+              :placeholder="suggestedMaxFeeShor || 'auto'"
+              class="w-full bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            />
+          </div>
+          <div>
+            <label for="tip" class="block text-xs font-medium text-text-secondary mb-1">Priority fee / tip (Shor)</label>
+            <input
+              id="tip"
+              name="tip"
+              v-model="customTipShor"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="100"
+              :placeholder="suggestedTipShor || 'auto'"
+              class="w-full bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            />
+          </div>
+          <p v-if="advancedWarning" class="text-xs text-[var(--color-brand-warning-hover)]">{{ advancedWarning }}</p>
+        </div>
       </div>
 
       <div class="space-y-2">
@@ -83,10 +239,6 @@
         </p>
       </div>
 
-      <div v-if="lastTxHash" class="rounded-card border border-[var(--color-brand-success)]/30 bg-[var(--color-brand-success-soft)] p-3 text-sm text-[var(--color-brand-success-hover)] break-all">
-        Sent. Tx hash: <code class="font-mono">{{ lastTxHash }}</code>
-      </div>
-
       <div v-if="error" class="rounded-card border border-[var(--color-brand-danger)]/30 bg-[var(--color-brand-danger-soft)] p-3 text-sm text-[var(--color-brand-danger-hover)]">
         {{ error }}
       </div>
@@ -96,7 +248,10 @@
       v-model="showUnlock"
       :expected-address="selectedWallet?.address || ''"
       @unlocked="onUnlocked"
+      @airgap="onAirgapSelected"
     />
+
+    <AirgapSignModal v-model="showAirgap" :draft="draft" @broadcast="onAirgapBroadcast" />
 
     <div
       v-if="showConfirm && draft"
@@ -115,6 +270,11 @@
           </button>
         </div>
 
+        <div v-if="draft.txData.data && draft.txData.data !== '0x'" class="mb-4 p-3 border border-border-color rounded-button">
+          <strong>{{ draft.to ? 'Contract call' : 'Contract deployment' }}</strong>
+          <p class="text-sm">Native QRL amount does not describe token transfers or approvals. Review all data before signing.</p>
+          <details><summary>Inspect full data</summary><pre class="whitespace-pre-wrap break-all max-h-48 overflow-auto text-xs">{{ draft.txData.data }}</pre></details>
+        </div>
         <div class="rounded-card border border-border-color overflow-hidden mb-5">
           <div class="px-5 py-4 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-2">Amount</div>
@@ -127,13 +287,13 @@
           <div class="px-5 py-3 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">From</div>
             <div class="text-sm font-medium text-text-primary">{{ draft.fromName }}</div>
-            <div class="font-mono text-xs text-text-secondary break-all">{{ draft.from }}</div>
+            <div class="font-mono text-xs text-text-secondary leading-relaxed break-all">{{ groupAddress(draft.from).join(' ') }}</div>
           </div>
 
           <div class="px-5 py-3 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">To</div>
             <div v-if="draft.toName" class="text-sm font-medium text-text-primary">{{ draft.toName }}</div>
-            <div class="font-mono text-xs text-text-secondary break-all">{{ draft.to }}</div>
+            <div class="font-mono text-xs text-text-primary leading-relaxed break-all">{{ draft.to ? groupAddress(draft.to).join(' ') : 'New contract deployment' }}</div>
           </div>
 
           <div class="px-5 py-3 flex items-center justify-between">
@@ -163,13 +323,14 @@
           </button>
           <button
             type="button"
-            @click="executeSend"
+            @click="airgapSelected ? startAirgap() : executeSend()"
             :disabled="isSending"
             class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 text-sm font-medium flex items-center gap-2 disabled:opacity-50"
           >
             <Loader v-if="isSending" class="w-4 h-4 animate-spin" />
+            <Smartphone v-else-if="airgapSelected" class="w-4 h-4" />
             <SendIcon v-else class="w-4 h-4" />
-            {{ isSending ? 'Broadcasting…' : 'Confirm & Sign' }}
+            {{ isSending ? 'Broadcasting…' : airgapSelected ? 'Sign on phone' : 'Confirm & Sign' }}
           </button>
         </div>
       </div>
@@ -178,13 +339,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Send as SendIcon, Loader, Unlock, CheckCircle2, X, AlertTriangle } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { Send as SendIcon, Loader, Unlock, CheckCircle2, X, AlertTriangle, Smartphone, Copy, ChevronRight, BookUser } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'
 import { useTransactionsStore } from '@/stores/transactions'
-import { shortenAddress } from '@/helpers/address'
+import { groupAddress, shortenAddress } from '@/helpers/address'
+import { addressHexBody } from '@/helpers/identicon'
+import { sortWallets, isWatchOnly } from '@/helpers/addressBook'
 import { signTransaction, TransactionFactory } from '@theqrl/web3-qrl-accounts'
 import {
   estimateGas,
@@ -193,13 +357,24 @@ import {
   getChainId,
   getMaxPriorityFee,
   getTransactionCount,
+  formatShorAsQrl,
+  nshorToShor,
   qrlToShor,
+  shorToNshor,
   sendRawTransaction,
-  shorToQrl,
   toQAddress,
 } from '@/helpers/rpc'
+import Identicon from '@/components/Identicon.vue'
+import WatchBadge from '@/components/WatchBadge.vue'
 import UnlockWalletModal from '@/components/UnlockWalletModal.vue'
+import AirgapSignModal from '@/components/AirgapSignModal.vue'
 
+type FeeTier = 'normal' | 'fast' | 'fastest'
+// A simple transfer costs 21000 gas; used only for the pre-review fee preview.
+// The actual send uses the node's estimateGas.
+const PREVIEW_GAS = 21_000n
+
+const route = useRoute()
 const walletStore = useWalletStore()
 const networkStore = useNetworkStore()
 const toastStore = useToastStore()
@@ -212,7 +387,8 @@ interface SendDraft {
   toName: string | null
   amountQrl: string
   valueShor: bigint
-  chainId: number
+  chainId: string
+  endpoint: string
   nonce: bigint
   baseFee: bigint
   tip: bigint
@@ -225,33 +401,159 @@ interface SendDraft {
 const selectedWalletId = ref('')
 const amount = ref('')
 const recipient = ref('')
+const operation = ref<'transfer'|'call'|'deploy'>('transfer')
+const callData = ref('')
 const isPreparing = ref(false)
 const isSending = ref(false)
 const error = ref('')
 const lastTxHash = ref('')
 const showUnlock = ref(false)
 const unlockedHexSeed = ref('')
+// Airgap (offline phone) signing: the desktop never holds a seed; the phone
+// signs and we broadcast the signed raw tx returned over QR.
+const airgapSelected = ref(true)
+const showAirgap = ref(false)
 const showConfirm = ref(false)
 const draft = ref<SendDraft | null>(null)
+
+// Fee selection: Normal/Fast/Fastest scale the node-suggested priority tip; the
+// Advanced accordion overrides max fee and/or tip directly (entered in Shor).
+const feeTier = ref<FeeTier>('normal')
+const showAdvanced = ref(false)
+const customMaxFeeShor = ref('')
+const customTipShor = ref('')
+const baseFeeLive = ref<bigint | null>(null)
+const suggestedTipLive = ref<bigint | null>(null)
+
+// Recipient address-book picker.
+const showAddressBook = ref(false)
+const recipientWrap = ref<HTMLElement | null>(null)
 
 const selectedWallet = computed(() =>
   walletStore.wallets.find(w => w.id === selectedWalletId.value)
 )
 
+const hexOf = (address: string) => addressHexBody(address)
+
+const tiers: { value: FeeTier; label: string; hint: string }[] = [
+  { value: 'normal', label: 'Normal', hint: 'Standard tip' },
+  { value: 'fast', label: 'Fast', hint: '~1.5× tip' },
+  { value: 'fastest', label: 'Fastest', hint: '~2× tip' },
+]
+
+const hasCustomTip = computed(() => String(customTipShor.value).trim() !== '')
+const hasCustomMaxFee = computed(() => String(customMaxFeeShor.value).trim() !== '')
+const advancedActive = computed(() => hasCustomTip.value || hasCustomMaxFee.value)
+const customFeeError = computed(() => {
+  for (const value of [customTipShor.value, customMaxFeeShor.value]) {
+    const text = String(value).trim()
+    if (!text) continue
+    if (text.length > 100 || !/^(?:[0-9]+(?:\.[0-9]{0,9})?|\.[0-9]{1,9})$/.test(text)) return 'Enter fees as plain decimal Shor values with up to 9 decimal places.'
+    if (shorToNshor(text) > (1n << 256n) - 1n) return 'Fee exceeds the maximum transaction quantity.'
+  }
+  return ''
+})
+
+// tip = node-suggested × tier multiplier (1, 3/2, 2), as integer bigint math.
+const tierTip = (suggestedTip: bigint): bigint => {
+  if (feeTier.value === 'fast') return (suggestedTip * 3n) / 2n
+  if (feeTier.value === 'fastest') return suggestedTip * 2n
+  return suggestedTip
+}
+
+// Effective tip + maxFeePerGas (nShor) for the given live network values,
+// honouring any Advanced overrides.
+const computeFees = (baseFee: bigint, suggestedTip: bigint) => {
+  if (customFeeError.value) throw Error(customFeeError.value)
+  const tip = hasCustomTip.value ? shorToNshor(customTipShor.value) : tierTip(suggestedTip)
+  const maxFeePerGas = hasCustomMaxFee.value
+    ? shorToNshor(customMaxFeeShor.value)
+    : baseFee * 2n + tip
+  return { tip, maxFeePerGas }
+}
+
+const suggestedTipShor = computed(() =>
+  suggestedTipLive.value != null ? nshorToShor(tierTip(suggestedTipLive.value)) : ''
+)
+const suggestedMaxFeeShor = computed(() =>
+  baseFeeLive.value != null && suggestedTipLive.value != null
+    ? nshorToShor(baseFeeLive.value * 2n + tierTip(suggestedTipLive.value))
+    : ''
+)
+
+// Approximate max fee for the current selection, shown before review.
+const feePreviewQrl = computed(() => {
+  if (customFeeError.value || baseFeeLive.value == null || suggestedTipLive.value == null) return ''
+  const { maxFeePerGas } = computeFees(baseFeeLive.value, suggestedTipLive.value)
+  return formatShorAsQrl(maxFeePerGas * PREVIEW_GAS)
+})
+
+const advancedWarning = computed(() => {
+  if (customFeeError.value) return customFeeError.value
+  if (!hasCustomMaxFee.value || baseFeeLive.value == null) return ''
+  if (shorToNshor(customMaxFeeShor.value) < baseFeeLive.value) {
+    return 'Max fee is below the current base fee — the transaction may not be mined.'
+  }
+  return ''
+})
+
+// Address-book choices for the recipient picker: every saved address except the
+// one selected as sender, in name order.
+const recipientChoices = computed(() =>
+  sortWallets(
+    walletStore.wallets.filter(w => w.id !== selectedWalletId.value),
+    'name-asc'
+  )
+)
+
+const pickRecipient = (address: string) => {
+  recipient.value = address
+  showAddressBook.value = false
+}
+
+const onDocMouseDown = (e: MouseEvent) => {
+  if (!showAddressBook.value) return
+  if (recipientWrap.value && !recipientWrap.value.contains(e.target as Node)) {
+    showAddressBook.value = false
+  }
+}
+
+const fetchFeeData = async () => {
+  try {
+    const api = networkStore.getApiUrl()
+    if (!api) { baseFeeLive.value = null; suggestedTipLive.value = null; return }
+    const [bf, tip] = await Promise.all([getBaseFee(api), getMaxPriorityFee(api)])
+    if (api !== networkStore.getApiUrl()) return
+    baseFeeLive.value = bf
+    suggestedTipLive.value = tip
+  } catch (err) {
+    console.error('Fee data fetch failed:', err)
+    baseFeeLive.value = null
+    suggestedTipLive.value = null
+  }
+}
+
+const signingReady = computed(() => Boolean(unlockedHexSeed.value) || airgapSelected.value)
+
 const canSend = computed(() => {
   return Boolean(
-    unlockedHexSeed.value &&
+    networkStore.configured && !customFeeError.value && signingReady.value &&
       selectedWallet.value &&
-      recipient.value.trim() &&
-      Number(amount.value) > 0
+      (operation.value === 'deploy' || recipient.value.trim()) &&
+      /^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(amount.value) &&
+      (operation.value !== 'transfer' || qrlToShor(amount.value) > 0n) &&
+      (operation.value === 'transfer' || /^0x([0-9a-f]{2})+$/.test(callData.value))
   )
 })
 
 const missingReason = computed(() => {
+  if (customFeeError.value) return customFeeError.value
+  if (!networkStore.configured) return 'Configure a Chain ID and RPC endpoint in Settings.'
   if (!selectedWallet.value) return 'Pick a wallet to send from.'
-  if (!unlockedHexSeed.value) return 'Unlock the wallet to sign.'
-  if (!recipient.value.trim()) return 'Enter a recipient address.'
-  if (!(Number(amount.value) > 0)) return 'Enter an amount greater than zero.'
+  if (!signingReady.value) return 'Choose how to sign (unlock or offline phone (Latch)).'
+  if (operation.value !== 'deploy' && !recipient.value.trim()) return 'Enter a recipient address.'
+  if (!/^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(amount.value)) return 'Enter an exact QRL amount with up to 18 decimals.'
+  if(operation.value !== 'transfer' && !/^0x([0-9a-f]{2})+$/.test(callData.value)) return 'Enter lowercase hexadecimal contract data.'
   return ''
 })
 
@@ -261,16 +563,76 @@ const clearSecret = () => {
 
 onMounted(() => {
   walletStore.loadWallets()
-  if (!selectedWalletId.value && walletStore.wallets.length > 0) {
-    selectedWalletId.value = walletStore.wallets[0].id
+  if (!selectedWalletId.value) {
+    // Prefer the wallet the Send click came from (?walletId=…); fall back to
+    // the first wallet when it's absent or no longer exists.
+    const requestedId = route.query.walletId
+    const requested =
+      typeof requestedId === 'string'
+        ? walletStore.wallets.find(w => w.id === requestedId)
+        : undefined
+    if (requested) {
+      selectedWalletId.value = requested.id
+    } else if (walletStore.wallets.length > 0) {
+      selectedWalletId.value = walletStore.wallets[0].id
+    }
   }
+  fetchFeeData()
+  document.addEventListener('mousedown', onDocMouseDown)
 })
 
-onUnmounted(clearSecret)
+// Base fee / suggested tip are network-specific; refresh them on a switch.
+watch(() => [networkStore.customEndpoint, networkStore.customChainId], () => {
+  showConfirm.value = false; showAirgap.value = false; draft.value = null
+  fetchFeeData()
+})
+
+onUnmounted(() => {
+  clearSecret()
+  document.removeEventListener('mousedown', onDocMouseDown)
+})
 
 const onUnlocked = (payload: { address: string; hexSeed: string }) => {
   unlockedHexSeed.value = payload.hexSeed
+  airgapSelected.value = false
   toastStore.showToast('Wallet unlocked for one transaction', 'success')
+}
+
+const onAirgapSelected = () => {
+  // Desktop holds no secret on this path; the phone signs.
+  unlockedHexSeed.value = ''
+  airgapSelected.value = true
+  toastStore.showToast('Offline phone (Latch) signing selected', 'success')
+}
+
+// Review → confirm hands the unsigned draft to the airgap QR workflow instead
+// of signing locally.
+const startAirgap = () => {
+  showConfirm.value = false
+  showAirgap.value = true
+}
+
+const onAirgapBroadcast = (txHash: string) => {
+  const d = draft.value
+  if (!d) return
+  txStore.add({
+    hash: txHash,
+    from: d.from,
+    to: d.to,
+    amount: d.amountQrl,
+    status: 'pending',
+    timestamp: Date.now(),
+    chainId: d.chainId,
+  })
+  lastTxHash.value = txHash
+  toastStore.showToast('Transaction sent', 'success')
+  amount.value = ''
+  recipient.value = ''
+  airgapSelected.value = true
+  showAirgap.value = false
+  draft.value = null
+  refreshBalance(d.from)
+  if (walletStore.getByAddress(d.to)) refreshBalance(d.to)
 }
 
 const handleSend = async () => {
@@ -282,26 +644,39 @@ const handleSend = async () => {
   try {
     const api = networkStore.getApiUrl()
     const from = toQAddress(selectedWallet.value.address)
-    const to = toQAddress(recipient.value.trim())
+    const to = operation.value === 'deploy' ? '' : toQAddress(recipient.value.trim())
+    if(!/^Q[0-9a-fA-F]{128}$/.test(from) || (to && !/^Q[0-9a-fA-F]{128}$/.test(to))) throw new Error('Expected a 64-byte QRL address')
+    const data = operation.value === 'transfer' ? '0x' : callData.value
+    if(data.length > 96002) throw new Error('Contract data exceeds 48,000 bytes')
     const valueShor = qrlToShor(amount.value)
     const valueHex = `0x${valueShor.toString(16)}`
 
-    const [nonce, chainId, baseFee, tip] = await Promise.all([
+    const [nonce, chainId, baseFee, suggestedTip] = await Promise.all([
       getTransactionCount(api, from),
       getChainId(api),
       getBaseFee(api),
       getMaxPriorityFee(api),
     ])
 
-    const gas = await estimateGas(api, { from, to, value: valueHex })
-    const maxFeePerGas = baseFee * 2n + tip
+    if (api !== networkStore.getApiUrl() || chainId !== networkStore.customChainId) throw Error('RPC Chain ID does not match the configured network. Check Network Settings.')
+
+    // Keep the live preview values current, then apply the tier / Advanced overrides.
+    baseFeeLive.value = baseFee
+    suggestedTipLive.value = suggestedTip
+    const { tip, maxFeePerGas } = computeFees(baseFee, suggestedTip)
+
+    if(maxFeePerGas < baseFee + tip) throw new Error('Maximum fee must cover the base fee plus priority fee')
+    const estimate = await estimateGas(api, { from, to: to || undefined, value: valueHex, data })
+    if (api !== networkStore.getApiUrl() || chainId !== networkStore.customChainId) throw Error('Network changed. Review a new transaction.')
+    const gas = operation.value === 'transfer' ? estimate : (estimate * 120n + 99n) / 100n
     const maxFeeShor = gas * maxFeePerGas
 
     const txData: Record<string, unknown> = {
       type: '0x2',
-      chainId: `0x${chainId.toString(16)}`,
+      chainId,
       nonce: `0x${nonce.toString(16)}`,
-      to,
+      to: to || null,
+      data,
       value: valueHex,
       gasLimit: `0x${gas.toString(16)}`,
       maxPriorityFeePerGas: `0x${tip.toString(16)}`,
@@ -318,12 +693,13 @@ const handleSend = async () => {
       amountQrl: amount.value,
       valueShor,
       chainId,
+      endpoint: api,
       nonce,
       baseFee,
       tip,
       gas,
       maxFeePerGas,
-      maxFeeQrl: formatQrl(shorToQrl(maxFeeShor)),
+      maxFeeQrl: formatShorAsQrl(maxFeeShor),
       txData,
     }
 
@@ -343,11 +719,14 @@ const closeConfirm = () => {
   draft.value = null
 }
 
-const formatQrl = (value: number): string => {
-  if (value === 0) return '0'
-  if (value < 0.0001) return value.toExponential(2)
-  if (value < 1) return value.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
-  return value.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+const copyToClipboard = async (text: string, label: string) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    toastStore.showToast(`${label} copied`, 'success')
+  } catch (err) {
+    console.error('Copy failed:', err)
+    toastStore.showToast(`Failed to copy ${label}`, 'error')
+  }
 }
 
 const refreshBalance = async (qAddress: string) => {
@@ -371,8 +750,10 @@ const executeSend = async () => {
 
   try {
     const api = networkStore.getApiUrl()
-    const transaction = TransactionFactory.fromTxData(d.txData)
+    if (api !== d.endpoint || networkStore.customChainId !== d.chainId || await getChainId(api) !== d.chainId) throw Error('Network changed or RPC Chain ID mismatch. Review a new transaction.')
+    const transaction = TransactionFactory.fromTxData(d.txData.to === null ? Object.fromEntries(Object.entries(d.txData).filter(([k])=>k!=='to')) : d.txData)
     const signed = await signTransaction(transaction, hexSeed)
+    if (api !== networkStore.getApiUrl() || d.chainId !== networkStore.customChainId) throw Error('Network changed. Review a new transaction.')
     const txHash = await sendRawTransaction(api, signed.rawTransaction)
 
     txStore.add({

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { MLDSA87, newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import type { WalletItem, WalletSecrets } from '@/types/wallet'
+import { addressMatches, toQAddress } from '@/helpers/address'
 
 interface WalletState {
   wallets: WalletItem[]
@@ -20,15 +21,20 @@ function normalizeMnemonic(input: string): string {
     .toLowerCase()
 }
 
-function buildAddressEntry(address: string, name?: string): WalletItem {
+function shortOf(address: string): string {
+  return `${address.slice(0, 6)}...${address.slice(-6)}`
+}
+
+function buildAddressEntry(address: string, name?: string, watchOnly = false): WalletItem {
   return {
     id: crypto.randomUUID(),
     name: name?.trim() || 'New Wallet',
     address,
-    shortAddress: `${address.slice(0, 6)}...${address.slice(-6)}`,
+    shortAddress: shortOf(address),
     balance: 0,
     createdAt: Date.now(),
     lastBalanceUpdate: 0,
+    watchOnly,
   }
 }
 
@@ -87,7 +93,11 @@ export const useWalletStore = defineStore('wallet', {
     },
 
     getByAddress(address: string): WalletItem | undefined {
-      return this.wallets.find(w => w.address.toLowerCase() === address.toLowerCase())
+      return this.wallets.find(w => addressMatches(w.address, address))
+    },
+
+    findByValidatedAddress(address: string): WalletItem | undefined {
+      return this.getByAddress(toQAddress(address))
     },
 
     createWallet(name?: string): CreateResult {
@@ -110,9 +120,11 @@ export const useWalletStore = defineStore('wallet', {
       }
       const instance = newWalletFromExtendedSeed(clean)
       const address = instance.getAddressStr()
-      const existing = this.getByAddress(address)
+      const existing = this.findByValidatedAddress(address)
       const wallet = existing ?? buildAddressEntry(address, name)
       if (!existing) this.addWallet(wallet)
+      // Proving the seed for an address you were only watching promotes it to owned.
+      else if (existing.watchOnly) this.updateWallet(existing.id, { watchOnly: false })
       const secrets: WalletSecrets = {
         address,
         hexSeed: instance.getHexExtendedSeed(),
@@ -126,9 +138,11 @@ export const useWalletStore = defineStore('wallet', {
       if (!normalized) throw new Error('Mnemonic is empty')
       const instance = MLDSA87.newWalletFromMnemonic(normalized)
       const address = instance.getAddressStr()
-      const existing = this.getByAddress(address)
+      const existing = this.findByValidatedAddress(address)
       const wallet = existing ?? buildAddressEntry(address, name)
       if (!existing) this.addWallet(wallet)
+      // Proving the seed for an address you were only watching promotes it to owned.
+      else if (existing.watchOnly) this.updateWallet(existing.id, { watchOnly: false })
       const secrets: WalletSecrets = {
         address,
         hexSeed: instance.getHexExtendedSeed(),
@@ -138,12 +152,10 @@ export const useWalletStore = defineStore('wallet', {
     },
 
     addWatchAddress(address: string, name?: string): WalletItem {
-      if (!/^Q[0-9a-fA-F]{40}$/.test(address.trim())) {
-        throw new Error('Invalid QRL address (expected Q + 40 hex chars)')
-      }
-      const existing = this.getByAddress(address)
+      const qAddress = toQAddress(address)
+      const existing = this.getByAddress(qAddress)
       if (existing) return existing
-      const wallet = buildAddressEntry(address.trim(), name)
+      const wallet = buildAddressEntry(qAddress, name, true)
       this.addWallet(wallet)
       return wallet
     },

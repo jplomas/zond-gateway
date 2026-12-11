@@ -100,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ArrowUpRight, Copy, Loader, RefreshCw } from 'lucide-vue-next'
 import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import { useToastStore } from '@/stores/toast'
@@ -136,6 +136,10 @@ const formatDate = (ts: number) => {
   const pad = (n: number) => n.toString().padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+
+onMounted(() => {
+  if (hasPending.value) txStore.refreshAll()
+})
 
 const copyToClipboard = async (text: string, label: string) => {
   try {

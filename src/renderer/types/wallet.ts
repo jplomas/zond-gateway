@@ -8,6 +8,10 @@ export interface WalletItem {
   balance: number
   createdAt?: number
   lastBalanceUpdate?: number
+  // true = watch-only ("tracked"): no signing key was proven when it was added.
+  // Absent/false = owned ("imported"): created here or added with a seed/mnemonic.
+  // Legacy entries saved before this flag are treated as owned.
+  watchOnly?: boolean
 }
 
 // Transient material returned by createWallet / importFrom*. Shown once in the UI

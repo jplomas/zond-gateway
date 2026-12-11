@@ -24,5 +24,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Wrong-package-manager lockfiles (project uses pnpm)
+package-lock.json
+yarn.lock
+
 # Playwright MCP cache (console logs, accessibility snapshots, screenshots)
 .playwright-mcp/
+tsconfig.tsbuildinfo

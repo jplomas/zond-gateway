@@ -32,6 +32,12 @@ export default {
     icon: `${resources}/build/icons/icon.icns`,
     category: 'public.app-category.utilities',
     target: ['zip', 'dmg', 'dir'],
+    extendInfo: {
+      // Required for camera access used by airgap (offline phone) signing —
+      // scanning the signed transaction back from the phone.
+      NSCameraUsageDescription:
+        'Camera access is used to scan the signed transaction QR codes from your offline phone.',
+    },
   },
 
   linux: {

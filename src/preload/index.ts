@@ -22,14 +22,14 @@ contextBridge.exposeInMainWorld('App', API)
 // the ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld('electron', {
   ipcRenderer: {
-    on: (channel: string, func: (...args: any[]) => void) => {
+    on: (channel: string, func: (...args: unknown[]) => void) => {
       // Pass through all arguments including event data
       ipcRenderer.on(channel, (event, ...args) => func(event, ...args))
     },
-    send: (channel: string, ...args: any[]) => {
+    send: (channel: string, ...args: unknown[]) => {
       ipcRenderer.send(channel, ...args)
     },
-    invoke: (channel: string, ...args: any[]) => {
+    invoke: (channel: string, ...args: unknown[]) => {
       return ipcRenderer.invoke(channel, ...args)
     },
   },

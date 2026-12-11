@@ -52,51 +52,71 @@
           </a>
 
           <div
-            v-if="wallets.length > 0 && !passwordStore.isLocked"
+            v-if="!passwordStore.isLocked"
             class="mt-4 mb-1"
           >
-            <div class="px-3 py-1 text-xs font-semibold text-text-secondary uppercase tracking-wide">
-              Address Book
-            </div>
-            <div class="space-y-0.5">
-              <a
-                v-for="wallet in wallets"
-                :key="wallet.id"
-                href="#"
-                @click.prevent="navigateAndClose(`/wallet/${wallet.id}`)"
-                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-button transition-colors"
-                :class="[
-                  $route.params.walletId === wallet.id
-                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-                    : 'text-text-primary hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]',
-                ]"
+            <div class="flex items-center justify-between px-3 py-1">
+              <span class="text-xs font-semibold text-text-secondary uppercase tracking-wide">Address Book</span>
+              <button
+                type="button"
+                @click="openAddAddress"
+                class="p-1 -mr-1 rounded-button text-text-secondary hover:text-text-primary hover:bg-[var(--nav-hover-bg)] transition-colors"
+                title="Add an address to watch or send to"
+                aria-label="Add address"
               >
-                <Identicon :hex="hexOf(wallet.address)" :size="24" />
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm font-medium truncate">{{ wallet.name || 'Unnamed' }}</p>
+                <Plus class="w-4 h-4" />
+              </button>
+            </div>
+            <template v-for="section in walletSections" :key="section.key">
+              <div
+                v-if="section.label"
+                class="px-3 pt-2 pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary/80"
+              >
+                {{ section.label }}
+              </div>
+              <div class="space-y-0.5 mb-2">
+                <a
+                  v-for="wallet in section.items"
+                  :key="wallet.id"
+                  href="#"
+                  @click.prevent="navigateAndClose(`/wallet/${wallet.id}`)"
+                  class="w-full flex items-center gap-2.5 px-3 py-2 rounded-button transition-colors"
+                  :class="[
+                    $route.params.walletId === wallet.id
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                      : 'text-text-primary hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]',
+                  ]"
+                >
+                  <Identicon :hex="hexOf(wallet.address)" :size="24" />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                      <p class="text-sm font-medium truncate">{{ wallet.name || 'Unnamed' }}</p>
+                      <WatchBadge v-if="isWatchOnly(wallet)" icon-only />
+                    </div>
+                    <p
+                      class="text-xs font-mono truncate"
+                      :class="
+                        $route.params.walletId === wallet.id
+                          ? 'opacity-70'
+                          : 'text-text-secondary'
+                      "
+                    >
+                      {{ shortenAddress(wallet.address) }}
+                    </p>
+                  </div>
                   <p
-                    class="text-xs font-mono truncate"
+                    class="text-xs font-medium tabular-nums shrink-0"
                     :class="
                       $route.params.walletId === wallet.id
-                        ? 'opacity-70'
+                        ? 'opacity-90'
                         : 'text-text-secondary'
                     "
                   >
-                    {{ shortenAddress(wallet.address) }}
+                    {{ formatBalance(wallet.balance) }}
                   </p>
-                </div>
-                <p
-                  class="text-xs font-medium tabular-nums shrink-0"
-                  :class="
-                    $route.params.walletId === wallet.id
-                      ? 'opacity-90'
-                      : 'text-text-secondary'
-                  "
-                >
-                  {{ formatBalance(wallet.balance) }}
-                </p>
-              </a>
-            </div>
+                </a>
+              </div>
+            </template>
           </div>
         </nav>
       </div>
@@ -126,18 +146,93 @@
         <router-view></router-view>
       </div>
     </div>
+
+    <div
+      v-if="showAddAddress"
+      class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-auto"
+      @click.self="closeAddAddress"
+    >
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Add Address</h2>
+          <button
+            type="button"
+            @click="closeAddAddress"
+            class="p-2 text-text-secondary hover:text-text-primary transition-colors"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <p class="text-text-secondary text-sm mb-4 text-pretty">
+          Save an address to watch its balance or send to it. No signing key is stored — this is
+          a watch-only entry.
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="watchAddress" class="block text-sm font-medium text-text-primary mb-1">Address</label>
+            <textarea
+              id="watchAddress"
+              name="watchAddress"
+              ref="addAddressInputRef"
+              v-model="addAddressInput"
+              rows="2"
+              class="w-full p-3 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] font-mono text-sm"
+              placeholder="Q + 128 hex characters"
+              autocomplete="off"
+              spellcheck="false"
+              @input="addAddressError = ''"
+            ></textarea>
+          </div>
+          <div>
+            <label for="watchName" class="block text-sm font-medium text-text-primary mb-1">Name (optional)</label>
+            <input
+              id="watchName"
+              name="watchName"
+              v-model="addAddressName"
+              type="text"
+              class="w-full p-3 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+              placeholder="e.g. Exchange deposit"
+              @keydown.enter.prevent="confirmAddAddress"
+            />
+          </div>
+        </div>
+        <div v-if="addAddressError" class="mt-3 p-2 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          {{ addAddressError }}
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="closeAddAddress"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmAddAddress"
+            :disabled="!addAddressInput.trim()"
+            class="px-4 py-2 rounded-button bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] font-medium disabled:opacity-50 flex items-center gap-2"
+          >
+            <Plus class="w-4 h-4" />
+            Add
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
-import { onMounted, ref, watch, provide, computed } from 'vue'
+import { onMounted, nextTick, ref, watch, provide, computed } from 'vue'
 import {
   Wallet,
   Send,
   History,
   Settings,
   PlusCircle,
+  Plus,
   Home,
   Menu,
   X,
@@ -149,10 +244,14 @@ import { useThemeStore } from '@/stores/theme'
 import { usePasswordStore } from '@/stores/password'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
-import { shortenAddress } from '@/helpers/address'
+import { useSettingsStore } from '@/stores/settings'
+import { useToastStore } from '@/stores/toast'
+import { shortenAddress, toQAddress } from '@/helpers/address'
 import { addressHexBody } from '@/helpers/identicon'
+import { addressBookSections, isWatchOnly } from '@/helpers/addressBook'
 import type { WalletItem } from '@/types/wallet'
 import Identicon from '@/components/Identicon.vue'
+import WatchBadge from '@/components/WatchBadge.vue'
 import NetworkStatus from '@/components/NetworkStatus.vue'
 
 const router = useRouter()
@@ -161,8 +260,17 @@ const themeStore = useThemeStore()
 const passwordStore = usePasswordStore()
 const walletStore = useWalletStore()
 const networkStore = useNetworkStore()
+const settingsStore = useSettingsStore()
+const toastStore = useToastStore()
 
 const sidebarOpen = ref(false)
+
+// Add-address dialog (watch-only entry to track or send to).
+const showAddAddress = ref(false)
+const addAddressInput = ref('')
+const addAddressName = ref('')
+const addAddressError = ref('')
+const addAddressInputRef = ref<HTMLTextAreaElement | null>(null)
 
 const navItems = computed(() => {
   if (passwordStore.isLocked) {
@@ -180,7 +288,13 @@ const navItems = computed(() => {
   ]
 })
 
-const wallets = computed(() => walletStore.wallets)
+const walletSections = computed(() =>
+  addressBookSections(
+    walletStore.wallets,
+    settingsStore.addressBookSort,
+    settingsStore.addressBookGrouping
+  )
+)
 const hexOf = (address: string) => addressHexBody(address)
 // Truncates toward zero — we never want to show a rounded-up balance the user
 // doesn't actually have (e.g. 94.999999 must read "94.99", not "95.00").
@@ -206,6 +320,38 @@ const toggleSidebar = () => {
 const navigateAndClose = (path: string) => {
   router.push(path)
   if (window.innerWidth < 1024) sidebarOpen.value = false
+}
+
+const openAddAddress = async () => {
+  addAddressInput.value = ''
+  addAddressName.value = ''
+  addAddressError.value = ''
+  showAddAddress.value = true
+  await nextTick()
+  addAddressInputRef.value?.focus()
+}
+
+const closeAddAddress = () => {
+  showAddAddress.value = false
+}
+
+const confirmAddAddress = () => {
+  const raw = addAddressInput.value.trim()
+  if (!raw) return
+  let qAddress: string
+  try {
+    qAddress = toQAddress(raw)
+  } catch (err) {
+    addAddressError.value = err instanceof Error ? err.message : 'Not a valid QRL address'
+    return
+  }
+  const existed = Boolean(walletStore.getByAddress(qAddress))
+  // Watch-only: never stores a key. If the address is already owned, this leaves
+  // it untouched and just navigates there.
+  const wallet = walletStore.addWatchAddress(qAddress, addAddressName.value)
+  toastStore.showToast(existed ? 'Address already in your book' : 'Address added', existed ? 'info' : 'success')
+  showAddAddress.value = false
+  navigateAndClose(`/wallet/${wallet.id}`)
 }
 
 const openNetworkSettings = () => {

@@ -51,6 +51,46 @@
     </section>
 
     <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">Address Book</h2>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Grouping</div>
+          <div class="text-text-secondary text-xs text-pretty">Keep every address in one list, or split owned wallets from watch-only ones</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            v-model="addressBookGrouping"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="together">All together</option>
+            <option value="separate">My Wallets &amp; Watching</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="text-text-primary font-medium text-sm">Sort order</div>
+          <div class="text-text-secondary text-xs text-pretty">How addresses are ordered in the sidebar and Wallets list</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            v-model="addressBookSort"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="balance-desc">Balance high → low</option>
+            <option value="balance-asc">Balance low → high</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-card border border-border-color overflow-hidden">
       <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">General</h2>
 
       <div>
@@ -74,12 +114,13 @@
                     'rotate-180': (setting.title === 'Security' && isSecurityExpanded)
                       || (setting.title === 'Network Settings' && isNetworkExpanded)
                       || (setting.title === 'Debug Settings' && isDebugExpanded)
+                      || (setting.title === 'Backup' && isBackupExpanded)
                   }"
                 />
               </div>
             </div>
 
-            <div v-if="isSecurityExpanded && setting.title === 'Security'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70">
+            <div v-if="isSecurityExpanded && setting.title === 'Security'" class="w-full mt-4 -mx-5 -mb-4 border-t border-border-color/70">
               <div class="flex justify-between items-center gap-4 px-5 py-3">
                 <div class="min-w-0">
                   <div class="text-text-primary font-medium text-sm">Password Protection</div>
@@ -134,19 +175,20 @@
               </div>
             </div>
 
-            <div v-if="isNetworkExpanded && setting.title === 'Network Settings'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70 px-5 py-4 space-y-3" @click.stop>
+            <div v-if="isNetworkExpanded && setting.title === 'Network Settings'" class="w-full mt-4 -mx-5 -mb-4 border-t border-border-color/70 px-5 py-4 space-y-3" @click.stop>
               <div class="flex items-center gap-3">
                 <input
                   type="radio"
                   id="mainnet"
                   name="network"
                   value="mainnet"
+                  aria-disabled="true"
                   :checked="networkStore.networkType === 'mainnet'"
-                  @change="networkStore.setNetworkType('mainnet')"
+                  disabled
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
-                <label for="mainnet" class="text-sm font-medium text-text-primary" @click.stop>Mainnet</label>
+                <label for="mainnet" class="text-sm font-medium text-text-secondary opacity-50 cursor-not-allowed" @click.stop>Mainnet</label>
               </div>
               <div class="flex items-center gap-3">
                 <input
@@ -154,12 +196,13 @@
                   id="testnet"
                   name="network"
                   value="testnet"
+                  aria-disabled="true"
                   :checked="networkStore.networkType === 'testnet'"
-                  @change="networkStore.setNetworkType('testnet')"
+                  disabled
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
-                <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
+                <label for="testnet" class="text-sm font-medium text-text-secondary opacity-50 cursor-not-allowed" @click.stop>Testnet</label>
               </div>
               <div class="flex items-center gap-3">
                 <input
@@ -174,21 +217,106 @@
                 />
                 <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
               </div>
-              <div v-if="networkStore.networkType === 'custom'" @click.stop>
+              <p class="text-xs text-text-secondary">Mainnet and Testnet presets are unavailable during prerelease. Enter both fields for your custom network.</p>
+              <div v-if="networkStore.networkType === 'custom'" class="w-full space-y-2" @click.stop>
+                <label for="custom-chain-id" class="block text-sm font-medium text-text-primary">Chain ID</label>
+                <input id="custom-chain-id" name="customChainId" v-model="draftChainId" type="text" placeholder="Decimal or 0x-prefixed hex" maxlength="80" spellcheck="false" autocomplete="off" class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]" />
+                <label for="custom-rpc" class="block text-sm font-medium text-text-primary">RPC endpoint</label>
                 <input
-                  type="text"
+                  id="custom-rpc"
+                  type="url"
                   name="customEndpoint"
-                  aria-label="Custom endpoint"
+                  aria-label="RPC endpoint"
                   placeholder="http://127.0.0.1:8545"
-                  :value="networkStore.customEndpoint"
-                  @input="networkStore.setCustomEndpoint(($event.target as HTMLInputElement).value)"
+                  :value="draftEndpoint"
+                  @input="onDraftEndpointInput"
+                  @keydown.enter.prevent="endpointDirty && saveEndpoint()"
                   @click.stop
                   class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
                 />
+                <p v-if="networkDraftError" class="text-xs text-[var(--color-brand-danger)]" role="status">{{ networkDraftError }}</p>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <span
+                      v-if="endpointTestStatus === 'testing'"
+                      class="text-xs text-text-secondary inline-flex items-center gap-1.5"
+                    >
+                      <Loader class="w-3 h-3 animate-spin" />
+                      Testing…
+                    </span>
+                    <span
+                      v-else-if="endpointTestStatus === 'success'"
+                      class="text-xs text-[var(--color-brand-success)] inline-flex items-center gap-1.5"
+                    >
+                      <CheckCircle2 class="w-3 h-3" />
+                      {{ endpointTestMessage }}
+                    </span>
+                    <span
+                      v-else-if="endpointTestStatus === 'failure'"
+                      class="text-xs text-[var(--color-brand-danger)] truncate inline-flex items-center gap-1.5"
+                      :title="endpointTestMessage"
+                    >
+                      <AlertCircle class="w-3 h-3 shrink-0" />
+                      <span class="truncate">{{ endpointTestMessage }}</span>
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      @click.stop="testEndpoint"
+                      :disabled="!networkDraftValid || endpointTestStatus === 'testing'"
+                      class="px-3 py-1.5 rounded-button text-xs font-medium border border-border-color text-text-primary hover:bg-[var(--nav-hover-bg)] disabled:opacity-50 transition-colors"
+                    >
+                      Test
+                    </button>
+                    <button
+                      type="button"
+                      @click.stop="saveEndpoint"
+                      :disabled="!endpointDirty || !networkDraftValid"
+                      class="px-3 py-1.5 rounded-button text-xs font-medium bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] hover:bg-[var(--button-hover-bg)] disabled:opacity-50 transition-colors"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div v-if="isDebugExpanded && setting.title === 'Debug Settings'" class="mt-4 -mx-5 -mb-4 border-t border-border-color/70">
+            <div v-if="isBackupExpanded && setting.title === 'Backup'" class="w-full mt-4 -mx-5 -mb-4 border-t border-border-color/70">
+              <div class="flex justify-between items-center gap-4 px-5 py-3">
+                <div class="min-w-0">
+                  <div class="text-text-primary font-medium text-sm">Create Backup</div>
+                  <div class="text-text-secondary text-xs text-pretty">
+                    Encrypted snapshot of your address book, settings, password, and history.
+                  </div>
+                </div>
+                <button
+                  @click.stop="openBackupModal"
+                  type="button"
+                  class="px-3 py-1.5 bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] rounded-button hover:bg-[var(--button-hover-bg)] transition-colors text-xs font-medium whitespace-nowrap"
+                >
+                  Export
+                </button>
+              </div>
+
+              <div class="border-t border-border-color/70 flex justify-between items-center gap-4 px-5 py-3">
+                <div class="min-w-0">
+                  <div class="text-text-primary font-medium text-sm">Restore Backup</div>
+                  <div class="text-text-secondary text-xs text-pretty">
+                    Replace current wallets and settings with a previous backup.
+                  </div>
+                </div>
+                <button
+                  @click.stop="openRestoreModal"
+                  type="button"
+                  class="px-3 py-1.5 rounded-button border border-border-color text-text-primary hover:bg-[var(--nav-hover-bg)] transition-colors text-xs font-medium whitespace-nowrap"
+                >
+                  Import
+                </button>
+              </div>
+            </div>
+
+            <div v-if="isDebugExpanded && setting.title === 'Debug Settings'" class="w-full mt-4 -mx-5 -mb-4 border-t border-border-color/70">
               <div class="flex items-center gap-4 px-5 py-3">
                 <div class="min-w-0 flex-grow">
                   <div class="text-text-primary font-medium text-sm">Debug Mode</div>
@@ -515,20 +643,224 @@
         </div>
       </div>
     </div>
+
+    <!-- Create Backup Modal -->
+    <div v-if="showBackupModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Create Backup</h2>
+          <button
+            type="button"
+            @click="closeBackupModal"
+            class="p-2 text-text-secondary hover:text-text-primary transition-colors"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <p class="text-text-secondary text-sm mb-4 text-pretty">
+          Encrypts your address book, settings, password hash, and transaction
+          history. Pick a strong password — without it the backup can't be
+          restored.
+        </p>
+        <div class="space-y-3">
+          <div>
+            <label for="backupPassword" class="block text-sm font-medium text-text-primary mb-1">
+              Backup Password
+            </label>
+            <input
+              id="backupPassword"
+              name="backupPassword"
+              v-model="backupPassword"
+              type="password"
+              autocomplete="new-password"
+              class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+              placeholder="At least 8 characters"
+              @keydown.enter="isBackupPasswordValid && createBackup()"
+            />
+          </div>
+          <div>
+            <label for="backupPasswordConfirm" class="block text-sm font-medium text-text-primary mb-1">
+              Confirm Password
+            </label>
+            <input
+              id="backupPasswordConfirm"
+              name="backupPasswordConfirm"
+              v-model="backupPasswordConfirm"
+              type="password"
+              autocomplete="new-password"
+              class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+              placeholder="Re-enter password"
+              @keydown.enter="isBackupPasswordValid && createBackup()"
+            />
+            <div class="mt-1 text-xs space-y-0.5">
+              <p :class="backupPassword.length >= 8 ? 'text-[var(--color-brand-success)]' : 'text-text-secondary'">
+                • At least 8 characters
+              </p>
+              <p :class="backupPassword.length > 0 && backupPassword === backupPasswordConfirm ? 'text-[var(--color-brand-success)]' : 'text-text-secondary'">
+                • Passwords match
+              </p>
+            </div>
+          </div>
+        </div>
+        <div v-if="backupError" class="mt-3 p-2 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          {{ backupError }}
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="closeBackupModal"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="createBackup"
+            :disabled="!isBackupPasswordValid || backupBusy"
+            class="px-4 py-2 rounded-button bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] disabled:opacity-50 font-medium flex items-center gap-2"
+          >
+            <Loader v-if="backupBusy" class="w-4 h-4 animate-spin" />
+            {{ backupBusy ? 'Encrypting…' : 'Create & Download' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restore Backup Modal -->
+    <div v-if="showRestoreModal" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Restore Backup</h2>
+          <button
+            type="button"
+            @click="closeRestoreModal"
+            class="p-2 text-text-secondary hover:text-text-primary transition-colors"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="rounded-button border border-[var(--color-brand-danger)]/40 bg-[var(--color-brand-danger-soft)] p-3 mb-4 flex items-start gap-2">
+          <AlertCircle class="w-4 h-4 mt-0.5 text-[var(--color-brand-danger)] shrink-0" />
+          <p class="text-xs text-[var(--color-brand-danger-hover)] text-pretty">
+            Restoring replaces your current address book, settings, password, and
+            transaction history. The current state can't be recovered unless you
+            backed it up first.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium text-text-primary mb-1">Backup file</label>
+            <div
+              class="border-2 border-dashed rounded-button p-4 text-center cursor-pointer transition-colors"
+              :class="[
+                restoreFileLoaded
+                  ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/5'
+                  : 'border-border-color hover:border-[var(--accent-color)]',
+              ]"
+              @dragover.prevent
+              @drop.prevent="handleRestoreFileDrop"
+              @click="triggerRestoreFileInput"
+            >
+              <input
+                ref="restoreFileInput"
+                type="file"
+                name="restoreFile"
+                class="hidden"
+                accept=".json,application/json"
+                @change="handleRestoreFileSelect"
+              />
+              <p v-if="!restoreFileLoaded" class="text-sm text-text-primary">
+                Drop a backup .json file or click to browse
+              </p>
+              <p v-else class="text-sm text-text-primary truncate">
+                Loaded: {{ restoreFileName }}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label for="restorePassword" class="block text-sm font-medium text-text-primary mb-1">
+              Backup Password
+            </label>
+            <input
+              id="restorePassword"
+              name="restorePassword"
+              v-model="restorePassword"
+              type="password"
+              autocomplete="current-password"
+              class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+              placeholder="Enter the password used when this backup was created"
+              @keydown.enter="canRestore && restoreBackup()"
+            />
+          </div>
+
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              v-model="restoreAcknowledged"
+              class="mt-0.5 h-4 w-4 accent-[var(--color-brand-primary)]"
+            />
+            <span class="text-xs text-text-secondary text-pretty">
+              I understand this will replace my existing wallets, settings,
+              password, and transaction history.
+            </span>
+          </label>
+        </div>
+
+        <div v-if="restoreError" class="mt-3 p-2 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          {{ restoreError }}
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="closeRestoreModal"
+            class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-bg-secondary hover:bg-gray-200 dark:hover:bg-[var(--nav-hover-bg)] text-text-primary font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="restoreBackup"
+            :disabled="!canRestore || restoreBusy"
+            class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 font-medium flex items-center gap-2"
+          >
+            <Loader v-if="restoreBusy" class="w-4 h-4 animate-spin" />
+            {{ restoreBusy ? 'Restoring…' : 'Restore' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, onUnmounted, computed } from 'vue'
-import { Key, Network, Lock, Download, Palette, ChevronDown, QrCode, X, Trash2, Bug, Fingerprint } from 'lucide-vue-next'
+import { validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
+import { ref, onMounted, watch, onUnmounted, computed, type Component } from 'vue'
+import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
+import type { AddressBookGrouping, AddressBookSort } from '@/helpers/addressBook'
 import { usePasswordStore } from '@/stores/password'
 import { useNetworkStore } from '@/stores/network'
 import { useRouter, useRoute } from 'vue-router'
+import {
+  encryptBackup,
+  decryptBackup,
+  applyBackup,
+  snapshotLocalStorage,
+  downloadBackup,
+  suggestedBackupName,
+  type EncryptedBackupFile,
+} from '@/helpers/backupFile'
+import { useToastStore } from '@/stores/toast'
 
 interface SettingSection {
-  icon: any
+  icon: Component
   title: string
   description: string
   action: string
@@ -539,7 +871,7 @@ const settings: SettingSection[] = [
     icon: Key,
     title: 'Backup',
     description: 'Export your address book and settings',
-    action: 'Coming soon',
+    action: 'Manage',
   },
   {
     icon: Network,
@@ -575,11 +907,22 @@ const selectedSetting = ref<string | null>(null)
 const isSecurityExpanded = ref(false)
 const isNetworkExpanded = ref(false)
 const isDebugExpanded = ref(false)
+const isBackupExpanded = ref(false)
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
 const passwordStore = usePasswordStore()
 const networkStore = useNetworkStore()
 const selectedTheme = ref<'light' | 'dark' | 'system'>(themeStore.theme)
+
+const addressBookGrouping = computed<AddressBookGrouping>({
+  get: () => settingsStore.addressBookGrouping,
+  set: value => settingsStore.setAddressBookGrouping(value),
+})
+const addressBookSort = computed<AddressBookSort>({
+  get: () => settingsStore.addressBookSort,
+  set: value => settingsStore.setAddressBookSort(value),
+})
+
 const appVersion = ref('0.0.0')
 const showClearDataModal = ref(false)
 const confirmationCode = ref('')
@@ -593,6 +936,201 @@ const passwordConfirmation = ref('')
 const showClearPasswordModal = ref(false)
 const clearPassword = ref('')
 const confirmClear = ref(false)
+
+type EndpointTestStatus = 'idle' | 'testing' | 'success' | 'failure'
+const draftEndpoint = ref(networkStore.customEndpoint)
+const draftChainId = ref(networkStore.customChainId)
+const endpointTestStatus = ref<EndpointTestStatus>('idle')
+const endpointTestMessage = ref('')
+const endpointDirty = computed(() => draftEndpoint.value !== networkStore.customEndpoint || draftChainId.value !== networkStore.customChainId)
+const networkDraftError = computed(() => {
+  try { validateCustomNetwork(draftEndpoint.value, draftChainId.value); return '' }
+  catch (e) { return e instanceof Error ? e.message : 'Enter a Chain ID and RPC endpoint.' }
+})
+const networkDraftValid = computed(() => !networkDraftError.value)
+let endpointTestGeneration = 0
+watch([draftEndpoint, draftChainId], () => {
+  endpointTestGeneration++
+  endpointTestStatus.value = 'idle'; endpointTestMessage.value = ''
+}, {flush:'sync'})
+watch(() => [networkStore.customEndpoint, networkStore.customChainId], ([endpoint, chainId]) => {
+  draftEndpoint.value = endpoint; draftChainId.value = chainId
+})
+const onDraftEndpointInput = (e: Event) => { draftEndpoint.value = (e.target as HTMLInputElement).value }
+const testEndpoint = async () => {
+  if (!networkDraftValid.value) return
+  const generation = ++endpointTestGeneration
+  const config = validateCustomNetwork(draftEndpoint.value, draftChainId.value)
+  endpointTestStatus.value = 'testing'; endpointTestMessage.value = ''
+  try {
+    const json = await window.electron.ipcRenderer.invoke('rpc-test', {url:config.endpoint})
+    if (generation !== endpointTestGeneration) return
+    if (json?.error) throw Error(json.error.message || 'RPC error')
+    const actual = validateRpcChainId(json?.result, config.chainId)
+    endpointTestStatus.value = 'success'
+    endpointTestMessage.value = `Connected · Chain ID ${actual} matches`
+  } catch (err) {
+    if (generation !== endpointTestGeneration) return
+    endpointTestStatus.value = 'failure'
+    endpointTestMessage.value = err instanceof Error ? err.message : 'Connection failed'
+  }
+}
+const saveEndpoint = () => {
+  if (!endpointDirty.value || !networkDraftValid.value) return
+  try {
+    networkStore.setCustomNetwork(draftEndpoint.value, draftChainId.value)
+    draftEndpoint.value = networkStore.customEndpoint; draftChainId.value = networkStore.customChainId
+    toastStore.showToast('Custom network saved', 'success')
+  } catch (err) {
+    endpointTestStatus.value = 'failure'
+    endpointTestMessage.value = err instanceof Error ? err.message : 'Could not save network'
+  }
+}
+
+const toastStore = useToastStore()
+
+const showBackupModal = ref(false)
+const backupPassword = ref('')
+const backupPasswordConfirm = ref('')
+const backupBusy = ref(false)
+const backupError = ref('')
+
+const isBackupPasswordValid = computed(
+  () =>
+    backupPassword.value.length >= 8 &&
+    backupPassword.value === backupPasswordConfirm.value
+)
+
+const openBackupModal = () => {
+  backupPassword.value = ''
+  backupPasswordConfirm.value = ''
+  backupError.value = ''
+  backupBusy.value = false
+  showBackupModal.value = true
+}
+
+const closeBackupModal = () => {
+  if (backupBusy.value) return
+  showBackupModal.value = false
+  backupPassword.value = ''
+  backupPasswordConfirm.value = ''
+  backupError.value = ''
+}
+
+const createBackup = async () => {
+  if (!isBackupPasswordValid.value || backupBusy.value) return
+  backupError.value = ''
+  backupBusy.value = true
+  try {
+    // Yield to the event loop so the spinner paints before scrypt blocks.
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const file = encryptBackup(
+      {
+        exportedAt: new Date().toISOString(),
+        appVersion: appVersion.value,
+        data: snapshotLocalStorage(),
+      },
+      backupPassword.value
+    )
+    downloadBackup(file, suggestedBackupName())
+    toastStore.showToast('Backup downloaded', 'success')
+    closeBackupModal()
+  } catch (err) {
+    backupError.value = err instanceof Error ? err.message : 'Backup failed'
+  } finally {
+    backupBusy.value = false
+  }
+}
+
+const showRestoreModal = ref(false)
+const restorePassword = ref('')
+const restoreBusy = ref(false)
+const restoreError = ref('')
+const restoreAcknowledged = ref(false)
+const restoreFileLoaded = ref(false)
+const restoreFileName = ref('')
+const restoreFileContent = ref<EncryptedBackupFile | null>(null)
+const restoreFileInput = ref<HTMLInputElement | null>(null)
+
+const canRestore = computed(
+  () =>
+    restoreFileLoaded.value &&
+    restorePassword.value.length > 0 &&
+    restoreAcknowledged.value
+)
+
+const openRestoreModal = () => {
+  restorePassword.value = ''
+  restoreError.value = ''
+  restoreBusy.value = false
+  restoreAcknowledged.value = false
+  restoreFileLoaded.value = false
+  restoreFileName.value = ''
+  restoreFileContent.value = null
+  if (restoreFileInput.value) restoreFileInput.value.value = ''
+  showRestoreModal.value = true
+}
+
+const closeRestoreModal = () => {
+  if (restoreBusy.value) return
+  showRestoreModal.value = false
+  restorePassword.value = ''
+  restoreError.value = ''
+  restoreAcknowledged.value = false
+  restoreFileLoaded.value = false
+  restoreFileName.value = ''
+  restoreFileContent.value = null
+  if (restoreFileInput.value) restoreFileInput.value.value = ''
+}
+
+const triggerRestoreFileInput = () => restoreFileInput.value?.click()
+
+const handleRestoreFileDrop = (e: DragEvent) => {
+  const file = e.dataTransfer?.files[0]
+  if (file) readRestoreFile(file)
+}
+
+const handleRestoreFileSelect = (e: Event) => {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) readRestoreFile(file)
+}
+
+const readRestoreFile = async (file: File) => {
+  restoreError.value = ''
+  try {
+    const text = await file.text()
+    const parsed = JSON.parse(text)
+    if (parsed?.type !== 'zond-wallet-backup' || parsed?.Crypto?.kdf !== 'scrypt') {
+      throw new Error('Not a Zond wallet backup file')
+    }
+    restoreFileContent.value = parsed as EncryptedBackupFile
+    restoreFileName.value = file.name
+    restoreFileLoaded.value = true
+  } catch (err) {
+    restoreFileLoaded.value = false
+    restoreFileContent.value = null
+    restoreFileName.value = ''
+    restoreError.value =
+      err instanceof Error ? err.message : 'Could not read backup file'
+  }
+}
+
+const restoreBackup = async () => {
+  if (!canRestore.value || !restoreFileContent.value || restoreBusy.value) return
+  restoreError.value = ''
+  restoreBusy.value = true
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const payload = decryptBackup(restoreFileContent.value, restorePassword.value)
+    applyBackup(payload)
+    // A hard reload re-initialises every store from the freshly restored
+    // localStorage, which is simpler than poking each store individually.
+    window.location.reload()
+  } catch (err) {
+    restoreError.value = err instanceof Error ? err.message : 'Restore failed'
+    restoreBusy.value = false
+  }
+}
 
 const biometricSupported = ref(false)
 const biometricBusy = ref(false)
@@ -782,6 +1320,9 @@ const handleSettingClick = (title: string) => {
   } else if (title === 'Debug Settings') {
     isDebugExpanded.value = !isDebugExpanded.value
     selectedSetting.value = isDebugExpanded.value ? 'Debug Settings' : null
+  } else if (title === 'Backup') {
+    isBackupExpanded.value = !isBackupExpanded.value
+    selectedSetting.value = isBackupExpanded.value ? 'Backup' : null
   } else if (title === 'Clear All Data') {
     // Clear password state first
     passwordStore.clearPassword()
@@ -793,8 +1334,7 @@ const handleSettingClick = (title: string) => {
     settingsStore.saveSettings()
     
     // Reset network settings
-    networkStore.setNetworkType('mainnet')
-    networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+    networkStore.resetNetworkSettings()
     networkStore.isDebugMode = false
     networkStore.saveNetworkSettings()
     
@@ -835,8 +1375,7 @@ const handleClearData = () => {
   settingsStore.saveSettings()
   
   // Reset network settings
-  networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+  networkStore.resetNetworkSettings()
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
 
@@ -981,8 +1520,7 @@ const clearState = () => {
   localStorage.clear()
   
   // Reset network store state
-  networkStore.setNetworkType('mainnet')
-  networkStore.setCustomEndpoint('http://127.0.0.1:8545')
+  networkStore.resetNetworkSettings()
   networkStore.isDebugMode = false
   networkStore.saveNetworkSettings()
   

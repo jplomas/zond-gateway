@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron'
-import { app, BrowserWindow, ipcMain, session, Menu } from 'electron'
+import { app, BrowserWindow, ipcMain, session, Menu, shell, systemPreferences } from 'electron'
 import { join } from 'node:path'
 import { version } from '../../package.json'
 import {
@@ -9,6 +9,7 @@ import {
 import { setupIpcHandlers } from './ipc'
 import { registerBiometricHandlers } from './biometric'
 import { readFileSync, existsSync } from 'node:fs'
+import { TESTNET_RPC } from 'shared/constants'
 
 let currentCustomEndpoint = ''
 
@@ -40,7 +41,40 @@ ipcMain.on('update-csp-endpoint', (event, endpoint) => {
 const ALLOWED_RPC_ORIGINS = new Set<string>([
   'http://127.0.0.1:8545',
   'http://localhost:8545',
+  new URL(TESTNET_RPC).origin,
 ])
+
+// Connectivity probe for an arbitrary (unsaved) custom endpoint. Restricted
+// to qrl_chainId so a renderer can't use this path to exfiltrate to an
+// arbitrary host beyond a tiny chain-id integer.
+ipcMain.handle('rpc-test', async (_event, payload: { url: string; timeoutMs?: number }) => {
+  if (!payload?.url || typeof payload.url !== 'string') {
+    throw new Error('rpc-test: url is required')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(payload.url)
+  } catch {
+    throw new Error('rpc-test: invalid URL')
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('rpc-test: only http(s) URLs are supported')
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), payload.timeoutMs ?? 5000)
+  try {
+    const res = await fetch(payload.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'qrl_chainId', params: [] }),
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+})
 
 ipcMain.handle('rpc-call', async (_event, payload: { url: string; method: string; params: unknown[]; timeoutMs?: number }) => {
   if (!payload?.url || typeof payload.url !== 'string') {
@@ -75,8 +109,11 @@ ipcMain.handle('rpc-call', async (_event, payload: { url: string; method: string
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: payload.method, params: payload.params ?? [] }),
       signal: controller.signal,
     })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return await res.json()
+    // Some gateways send a JSON-RPC error body with a non-2xx status
+    // (e.g. 403 "Method not allowed"); pass it through so the caller sees the RPC error.
+    const body = await res.json().catch(() => null)
+    if (body && typeof body === 'object' && ('result' in body || 'error' in body)) return body
+    throw new Error(`HTTP ${res.status}`)
   } finally {
     clearTimeout(timer)
   }
@@ -95,12 +132,12 @@ function createWindow() {
        object-src 'none';
        form-action 'none';
        base-uri 'none';
-       connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org http://127.0.0.1:8545 http://localhost:8545`
+       connect-src 'self' data: blob: https://zeus-proxy.automated.theqrl.org http://127.0.0.1:8545 http://localhost:8545 ${new URL(TESTNET_RPC).origin}`
     if (currentCustomEndpoint) {
       try {
         const url = new URL(currentCustomEndpoint)
         csp += ` ${url.origin}`
-      } catch (e) {
+      } catch {
         csp += ` ${currentCustomEndpoint}`
       }
     }
@@ -113,6 +150,24 @@ function createWindow() {
       },
     })
   })
+
+  // Preserve Electron's permissive default for the permissions the renderer
+  // already relies on (clipboard copy, etc.). The only behavioural change is a
+  // macOS camera prompt for airgap (offline phone) signing, which needs to scan
+  // the signed transaction back from the phone.
+  session.defaultSession.setPermissionRequestHandler(
+    async (_webContents, permission, callback) => {
+      if (permission === 'media' && process.platform === 'darwin') {
+        try {
+          await systemPreferences.askForMediaAccess('camera')
+        } catch {
+          // User can retry from the scanner; fall through and grant so the
+          // renderer can surface any underlying failure.
+        }
+      }
+      callback(true)
+    }
+  )
 
   const mainWindow = new BrowserWindow({
     width: 1200,
@@ -343,7 +398,6 @@ function createMenu() {
         {
           label: 'Learn More',
           click: async () => {
-            const { shell } = require('electron')
             await shell.openExternal('https://theqrl.org')
           },
         },
@@ -388,6 +442,17 @@ app.on('will-quit', () => {
 // Handle app version request
 ipcMain.handle('get-app-version', () => {
   return version
+})
+
+// OS-level camera permission status, so the QR scanner can show an actionable
+// message when access is blocked. Supported on macOS and Windows; elsewhere we
+// report 'unknown' and let the getUserMedia error speak for itself.
+ipcMain.handle('camera-access-status', () => {
+  try {
+    return systemPreferences.getMediaAccessStatus('camera')
+  } catch {
+    return 'unknown'
+  }
 })
 
 // Handle theme toggle

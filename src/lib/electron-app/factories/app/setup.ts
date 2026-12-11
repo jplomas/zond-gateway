@@ -37,7 +37,7 @@ export async function makeAppSetup(createWindow: () => Promise<BrowserWindow>) {
   app.on('web-contents-created', (_, contents) =>
     contents.on(
       'will-navigate',
-      (event, _) => !ENVIRONMENT.IS_DEV && event.preventDefault()
+      event => !ENVIRONMENT.IS_DEV && event.preventDefault()
     )
   )
 
@@ -46,9 +46,9 @@ export async function makeAppSetup(createWindow: () => Promise<BrowserWindow>) {
   return window
 }
 
-PLATFORM.IS_LINUX && app.disableHardwareAcceleration()
+if (PLATFORM.IS_LINUX) app.disableHardwareAcceleration()
 
-PLATFORM.IS_WINDOWS &&
+if (PLATFORM.IS_WINDOWS)
   app.setAppUserModelId(ENVIRONMENT.IS_DEV ? process.execPath : makeAppId())
 
 app.commandLine.appendSwitch('force-color-profile', 'srgb')
