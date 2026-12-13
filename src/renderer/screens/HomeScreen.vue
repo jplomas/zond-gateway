@@ -13,10 +13,11 @@
     <div class="relative z-10 max-w-md w-full">
       <div v-if="showWelcomeMessage" class="space-y-8 text-center">
         <div class="space-y-4">
-          <h1 class="text-4xl font-semibold tracking-tight text-text-primary text-balance">Welcome to Zond</h1>
+          <h1 class="text-4xl font-semibold tracking-tight text-text-primary text-balance">Welcome to Zond Gateway</h1>
           <p class="text-text-secondary text-pretty max-w-[42ch] mx-auto">
-            A desktop wallet for QRL v2.0 (ML-DSA-87). The app stores addresses only —
-            seeds never touch disk.
+            An address book and signing gateway for QRL v2.0 networks. It keeps your
+            addresses, builds and broadcasts transactions, and asks for your keys only at the
+            moment of signing — it never stores them.
           </p>
           <p class="text-text-secondary text-sm text-pretty max-w-[42ch] mx-auto">
             Optionally set a password to gate access to your address book.
@@ -67,8 +68,12 @@
       <div v-if="!showWelcomeMessage && hasPassword && !isLocked" class="space-y-6 text-center">
         <Unlock class="w-10 h-10 mx-auto text-text-secondary" />
         <div class="space-y-2">
-          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Wallet Unlocked</h1>
-          <p class="text-text-secondary">Ready to use.</p>
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Zond Gateway Unlocked</h1>
+          <p class="text-text-secondary text-pretty max-w-[42ch] mx-auto">
+            Zond Gateway is an address book and signing gateway for QRL v2.0 networks. It keeps your
+            addresses, builds and broadcasts transactions, and asks for your keys only at the
+            moment of signing — it never stores them.
+          </p>
         </div>
         <button
           type="button"
@@ -83,14 +88,14 @@
       <div v-else-if="!showWelcomeMessage && hasPassword && isLocked" class="space-y-6">
         <div class="text-center space-y-3">
           <Lock class="w-10 h-10 mx-auto text-text-secondary" />
-          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Wallet Locked</h1>
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Zond Gateway Locked</h1>
           <p v-if="localRemainingTime > 0" class="text-text-secondary tabular-nums">
             Wait {{ formatTime(localRemainingTime) }} before retrying.
           </p>
           <p v-else class="text-text-secondary text-pretty">
-            Enter your password to unlock.
+            Enter your password to open your address book.
             <span v-if="failedAttempts > 0" class="block mt-1 text-xs text-[var(--color-brand-danger)]">
-              {{ failedAttempts >= 2 ? 'Next failure locks for 30 seconds' : `${3 - failedAttempts} attempts remaining` }}
+              {{ failedAttempts >= 2 ? 'Each further failure locks for longer' : `${3 - failedAttempts} attempts remaining` }}
             </span>
           </p>
         </div>
@@ -133,8 +138,13 @@
       <div v-else-if="!showWelcomeMessage && !hasPassword" class="space-y-6 text-center">
         <Unlock class="w-10 h-10 mx-auto text-text-secondary" />
         <div class="space-y-2">
-          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Zond Ready</h1>
-          <p class="text-text-secondary text-pretty">
+          <h1 class="text-3xl font-semibold tracking-tight text-text-primary">Zond Gateway Ready</h1>
+          <p class="text-text-secondary text-pretty max-w-[42ch] mx-auto">
+            Zond Gateway is an address book and signing gateway for QRL v2.0 networks. It keeps your
+            addresses, builds and broadcasts transactions, and asks for your keys only at the
+            moment of signing — it never stores them.
+          </p>
+          <p class="text-text-secondary text-sm text-pretty">
             No password is set. Open
             <router-link to="/settings" class="underline text-text-primary">Settings</router-link>
             to add one.
@@ -164,7 +174,7 @@ const themeStore = useThemeStore()
 const toastStore = useToastStore()
 const unlockPassword = ref('')
 const showNoPasswordWarning = ref(false)
-const failedAttempts = ref(0)
+const failedAttempts = computed(() => passwordStore.passwordState?.attempts ?? 0)
 const localRemainingTime = ref(0)
 const passwordInput = ref<HTMLInputElement | null>(null)
 const biometricAvailable = ref(false)
@@ -172,33 +182,19 @@ const isBiometricBusy = ref(false)
 let countdownTimer: number | null = null
 const router = useRouter()
 
-watch(
-  () => passwordStore.passwordState?.lockedUntil,
-  newVal => {
-    if (newVal === Number.MAX_SAFE_INTEGER) return
-    if (newVal) {
-      if (countdownTimer) clearInterval(countdownTimer)
-      localRemainingTime.value = Math.ceil((newVal - Date.now()) / 1000)
-      countdownTimer = window.setInterval(() => {
-        localRemainingTime.value = Math.max(0, localRemainingTime.value - 1)
-        if (localRemainingTime.value <= 0) {
-          if (countdownTimer) {
-            clearInterval(countdownTimer)
-            countdownTimer = null
-          }
-          passwordStore.loadPasswordState()
-        }
-      }, 1000)
-    } else {
-      if (countdownTimer) {
-        clearInterval(countdownTimer)
-        countdownTimer = null
-      }
-      localRemainingTime.value = 0
-    }
-  },
-  { immediate: true }
-)
+// Counts down a lockout. The deadline is persisted by the store, so it
+// survives a restart; this only mirrors it for display.
+const syncCountdown = () => {
+  localRemainingTime.value = passwordStore.remainingSeconds()
+  if (localRemainingTime.value > 0 && countdownTimer === null) {
+    countdownTimer = window.setInterval(syncCountdown, 1000)
+  } else if (localRemainingTime.value === 0 && countdownTimer !== null) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+    nextTick(() => passwordInput.value?.focus())
+  }
+}
+watch(() => passwordStore.retryAfter, syncCountdown, { immediate: true })
 
 const hasPassword = computed(() => passwordStore.hasPassword)
 const isLocked = computed(() => passwordStore.isLocked)
@@ -222,35 +218,26 @@ const unlockWallet = async () => {
   if (!unlockPassword.value) return
   const tempPassword = unlockPassword.value
   unlockPassword.value = ''
-  const success = passwordStore.unlockWallet(tempPassword)
-  if (success) {
-    failedAttempts.value = 0
-    await nextTick()
-  } else {
-    failedAttempts.value++
-    if (failedAttempts.value >= 3) {
-      passwordStore.handleFailedAttempt(30)
-    }
-  }
+  // Let the field clear before the (deliberately slow) password check runs.
+  await nextTick()
+  passwordStore.unlockWallet(tempPassword)
 }
 
 const unlockWithBiometric = async () => {
-  if (!biometricAvailable.value) return
+  if (!biometricAvailable.value || passwordStore.remainingSeconds() > 0) return
   isBiometricBusy.value = true
   try {
-    const result = await window.electron.ipcRenderer.invoke(
-      'biometric-unlock',
-      'Unlock Zond Wallet'
-    )
-    if (result?.success && typeof result.password === 'string') {
+    const result = await window.zond?.biometric.unlock()
+    if (!result) return
+    if (result.success) {
       const ok = passwordStore.unlockWallet(result.password)
       if (!ok) {
         toastStore.showToast('Stored credential mismatch — re-enable biometrics', 'error')
-        await window.electron.ipcRenderer.invoke('biometric-clear')
+        await window.zond?.biometric.clear()
         settingsStore.setBiometricEnabled(false)
         biometricAvailable.value = false
       }
-    } else if (result?.error) {
+    } else if (result.error) {
       toastStore.showToast(result.error, 'error')
     }
   } catch (err) {
@@ -267,10 +254,8 @@ const formatTime = (seconds: number): string => {
 }
 
 const lockWallet = async () => {
-  failedAttempts.value = 0
   passwordStore.lockWallet()
   await nextTick()
-  passwordStore.loadPasswordState()
 }
 
 const navigateToSettings = () => {
@@ -283,7 +268,7 @@ const refreshBiometricAvailability = async () => {
     return
   }
   try {
-    const probe = await window.electron.ipcRenderer.invoke('biometric-available')
+    const probe = await window.zond?.biometric.status()
     biometricAvailable.value = Boolean(probe?.available)
   } catch {
     biometricAvailable.value = false

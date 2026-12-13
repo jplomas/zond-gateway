@@ -19,7 +19,7 @@
 
       <p class="text-sm text-text-secondary mb-4">
         Use Latch on an offline phone to keep private keys off this device, or
-        choose another signing method.
+        choose another signing method. Change the default in Settings.
       </p>
 
       <div class="grid grid-cols-2 gap-2 mb-5">
@@ -161,21 +161,24 @@ import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
 import { addressMatches, shortenAddress } from '@/helpers/address'
 import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
+import type { Signer } from '@/helpers/signers'
 
 type Mode = 'paste' | 'file' | 'ledger' | 'airgap'
 
 const props = defineProps<{
   modelValue: boolean
   expectedAddress: string
+  // The method to open on: the wallet's last used signer, or the default.
+  preferredSigner: Signer
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'unlocked', payload: { address: string; hexSeed: string }): void
+  (e: 'unlocked', payload: { address: string; hexSeed: string; signer: Signer }): void
   (e: 'airgap'): void
 }>()
 
-const mode = ref<Mode>('airgap')
+const mode = ref<Mode>(props.preferredSigner)
 const secret = ref('')
 const error = ref('')
 const addressMismatch = ref(false)
@@ -254,7 +257,7 @@ const confirmFile = async () => {
       addressMismatch.value = true
       return
     }
-    emit('unlocked', { address: derived, hexSeed })
+    emit('unlocked', { address: derived, hexSeed, signer: 'file' })
     clearSecret()
     emit('update:modelValue', false)
   } catch (err) {
@@ -278,10 +281,8 @@ const close = () => {
 watch(
   () => props.modelValue,
   open => {
-    if (!open) {
-      clearSecret()
-      mode.value = 'airgap'
-    }
+    if (!open) clearSecret()
+    mode.value = props.preferredSigner
   }
 )
 
@@ -296,7 +297,7 @@ const confirmPaste = () => {
       return
     }
     const hexSeed = instance.getHexExtendedSeed()
-    emit('unlocked', { address: derived, hexSeed })
+    emit('unlocked', { address: derived, hexSeed, signer: 'paste' })
     clearSecret()
     emit('update:modelValue', false)
   } catch (err) {

@@ -2,12 +2,19 @@
   <div class="max-w-xl mx-auto">
     <div
       v-if="lastTxHash"
-      class="mb-6 rounded-card border border-[var(--color-brand-success)]/30 bg-[var(--color-brand-success-soft)] p-4 text-sm text-[var(--color-brand-success-hover)]"
+      class="mb-6 rounded-card border p-4 text-sm"
+      :class="lastTxHashConfirmed
+        ? 'border-[var(--color-brand-success)]/30 bg-[var(--color-brand-success-soft)] text-[var(--color-brand-success-hover)]'
+        : 'border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] text-[var(--color-brand-warning-hover)]'"
     >
       <div class="flex items-center justify-between gap-2 mb-1.5">
-        <span class="font-medium flex items-center gap-1.5">
+        <span v-if="lastTxHashConfirmed" class="font-medium flex items-center gap-1.5">
           <CheckCircle2 class="w-4 h-4 text-[var(--color-brand-success)]" />
           Transaction sent
+        </span>
+        <span v-else class="font-medium flex items-center gap-1.5">
+          <AlertTriangle class="w-4 h-4" />
+          Broadcast, but the RPC endpoint reported a different hash
         </span>
         <div class="flex items-center gap-3">
           <button
@@ -29,12 +36,19 @@
           </button>
         </div>
       </div>
+      <p v-if="!lastTxHashConfirmed" class="mb-1.5 text-xs text-pretty">
+        The hash below was computed on this computer from the signed transaction. Use it to check in History
+        whether the transaction is confirmed; do not rely on the endpoint's reply.
+      </p>
       <code class="font-mono text-xs break-all">{{ lastTxHash }}</code>
     </div>
 
     <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Send QRL</h1>
 
-    <form class="space-y-6" @submit.prevent="handleSend">
+    <form @submit.prevent="handleSend">
+      <!-- The whole form is frozen while a draft is being prepared or sent, so
+           what is reviewed cannot drift from what was entered. -->
+      <fieldset :disabled="isPreparing || isSending || showConfirm || showAirgap" class="space-y-6 min-w-0">
       <label class="block text-sm text-text-secondary">Operation
         <select name="operation" v-model="operation" class="w-full bg-input-bg border border-input-border rounded-button p-3">
           <option value="transfer">Transfer QRL</option><option value="call">Call a contract</option><option value="deploy">Deploy a contract</option>
@@ -242,11 +256,13 @@
       <div v-if="error" class="rounded-card border border-[var(--color-brand-danger)]/30 bg-[var(--color-brand-danger-soft)] p-3 text-sm text-[var(--color-brand-danger-hover)]">
         {{ error }}
       </div>
+      </fieldset>
     </form>
 
     <UnlockWalletModal
       v-model="showUnlock"
       :expected-address="selectedWallet?.address || ''"
+      :preferred-signer="preferredSigner"
       @unlocked="onUnlocked"
       @airgap="onAirgapSelected"
     />
@@ -287,22 +303,46 @@
           <div class="px-5 py-3 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">From</div>
             <div class="text-sm font-medium text-text-primary">{{ draft.fromName }}</div>
-            <div class="font-mono text-xs text-text-secondary leading-relaxed break-all">{{ groupAddress(draft.from).join(' ') }}</div>
+            <div class="font-mono text-xs text-text-secondary leading-relaxed break-all">{{ groupAddress(draft.fromChecksum).join(' ') }}</div>
           </div>
 
           <div class="px-5 py-3 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">To</div>
             <div v-if="draft.toName" class="text-sm font-medium text-text-primary">{{ draft.toName }}</div>
-            <div class="font-mono text-xs text-text-primary leading-relaxed break-all">{{ draft.to ? groupAddress(draft.to).join(' ') : 'New contract deployment' }}</div>
+            <div class="font-mono text-xs text-text-primary leading-relaxed break-all">{{ draft.to ? groupAddress(draft.toChecksum).join(' ') : 'New contract deployment' }}</div>
           </div>
 
-          <div class="px-5 py-3 flex items-center justify-between">
+          <div class="px-5 py-3 flex items-center justify-between border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide">Network fee (max)</div>
             <div class="font-medium text-text-primary tabular-nums text-sm">
               {{ draft.maxFeeQrl }}
               <span class="text-text-secondary text-xs font-medium">QRL</span>
             </div>
           </div>
+
+          <dl class="px-5 py-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-text-secondary">
+            <dt>Chain ID</dt><dd class="text-right font-mono text-text-primary">{{ BigInt(draft.chainId) }} ({{ draft.chainId }})</dd>
+            <dt>Nonce</dt><dd class="text-right font-mono text-text-primary">{{ draft.nonce }}</dd>
+            <dt>Gas limit</dt><dd class="text-right font-mono text-text-primary">{{ draft.gas }}</dd>
+            <dt>Max fee per gas</dt><dd class="text-right font-mono text-text-primary">{{ nshorToShor(draft.maxFeePerGas) }} Shor</dd>
+            <dt>Priority fee per gas</dt><dd class="text-right font-mono text-text-primary">{{ nshorToShor(draft.tip) }} Shor</dd>
+          </dl>
+        </div>
+
+        <p v-for="note in draft.notices" :key="note" class="mb-3 text-xs text-text-secondary text-pretty">{{ note }}</p>
+
+        <div
+          v-if="draft.warnings.length"
+          class="rounded-button border border-[var(--color-brand-danger)]/40 bg-[var(--color-brand-danger-soft)] p-3 mb-3 text-xs text-[var(--color-brand-danger-hover)]"
+        >
+          <p v-for="warning in draft.warnings" :key="warning" class="flex items-start gap-2 mb-2 text-pretty">
+            <AlertTriangle class="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            <span>{{ warning }}</span>
+          </p>
+          <label class="flex items-center gap-2 font-medium">
+            <input v-model="warningsAcknowledged" name="acknowledge-warnings" type="checkbox" />
+            I have checked this and want to continue
+          </label>
         </div>
 
         <div class="rounded-button border border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] p-3 mb-5 text-xs text-[var(--color-brand-warning-hover)] flex items-start gap-2">
@@ -324,7 +364,7 @@
           <button
             type="button"
             @click="airgapSelected ? startAirgap() : executeSend()"
-            :disabled="isSending"
+            :disabled="isSending || (draft.warnings.length > 0 && !warningsAcknowledged)"
             class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 text-sm font-medium flex items-center gap-2 disabled:opacity-50"
           >
             <Loader v-if="isSending" class="w-4 h-4 animate-spin" />
@@ -344,15 +384,17 @@ import { useRoute } from 'vue-router'
 import { Send as SendIcon, Loader, Unlock, CheckCircle2, X, AlertTriangle, Smartphone, Copy, ChevronRight, BookUser } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
+import { useSettingsStore } from '@/stores/settings'
 import { useToastStore } from '@/stores/toast'
 import { useTransactionsStore } from '@/stores/transactions'
-import { groupAddress, shortenAddress } from '@/helpers/address'
+import { addressMatches, groupAddress, shortenAddress } from '@/helpers/address'
 import { addressHexBody } from '@/helpers/identicon'
 import { sortWallets, isWatchOnly } from '@/helpers/addressBook'
-import { signTransaction, TransactionFactory } from '@theqrl/web3-qrl-accounts'
+import { buildDraft, signDraft, type SendDraft } from '@/helpers/sendDraft'
 import {
   estimateGas,
   getBalance,
+  getBalanceShor,
   getBaseFee,
   getChainId,
   getMaxPriorityFee,
@@ -361,12 +403,14 @@ import {
   nshorToShor,
   qrlToShor,
   shorToNshor,
+  RpcError,
   sendRawTransaction,
   toQAddress,
 } from '@/helpers/rpc'
 import Identicon from '@/components/Identicon.vue'
 import WatchBadge from '@/components/WatchBadge.vue'
 import UnlockWalletModal from '@/components/UnlockWalletModal.vue'
+import type { Signer } from '@/helpers/signers'
 import AirgapSignModal from '@/components/AirgapSignModal.vue'
 
 type FeeTier = 'normal' | 'fast' | 'fastest'
@@ -377,26 +421,9 @@ const PREVIEW_GAS = 21_000n
 const route = useRoute()
 const walletStore = useWalletStore()
 const networkStore = useNetworkStore()
+const settingsStore = useSettingsStore()
 const toastStore = useToastStore()
 const txStore = useTransactionsStore()
-
-interface SendDraft {
-  from: string
-  fromName: string
-  to: string
-  toName: string | null
-  amountQrl: string
-  valueShor: bigint
-  chainId: string
-  endpoint: string
-  nonce: bigint
-  baseFee: bigint
-  tip: bigint
-  gas: bigint
-  maxFeePerGas: bigint
-  maxFeeQrl: string
-  txData: Record<string, unknown>
-}
 
 const selectedWalletId = ref('')
 const amount = ref('')
@@ -407,11 +434,18 @@ const isPreparing = ref(false)
 const isSending = ref(false)
 const error = ref('')
 const lastTxHash = ref('')
+// Whether the RPC endpoint returned the same hash as the one computed locally.
+const lastTxHashConfirmed = ref(true)
 const showUnlock = ref(false)
 const unlockedHexSeed = ref('')
+// The address the cached seed was verified against when it was unlocked.
+const unlockedAddress = ref('')
+const warningsAcknowledged = ref(false)
 // Airgap (offline phone) signing: the desktop never holds a seed; the phone
 // signs and we broadcast the signed raw tx returned over QR.
-const airgapSelected = ref(true)
+// Follows the selected wallet's signer (see preferredSigner): selected when
+// that is the offline phone; otherwise the wallet is unlocked first.
+const airgapSelected = ref(settingsStore.defaultSigner === 'airgap')
 const showAirgap = ref(false)
 const showConfirm = ref(false)
 const draft = ref<SendDraft | null>(null)
@@ -454,21 +488,26 @@ const customFeeError = computed(() => {
   return ''
 })
 
+// The fee selection as entered. Taken once, before any network call, when a
+// draft is prepared.
+const feeInputs = () => ({
+  tier: feeTier.value,
+  tip: hasCustomTip.value ? String(customTipShor.value).trim() : null,
+  maxFee: hasCustomMaxFee.value ? String(customMaxFeeShor.value).trim() : null,
+})
+
 // tip = node-suggested × tier multiplier (1, 3/2, 2), as integer bigint math.
-const tierTip = (suggestedTip: bigint): bigint => {
-  if (feeTier.value === 'fast') return (suggestedTip * 3n) / 2n
-  if (feeTier.value === 'fastest') return suggestedTip * 2n
+const tierTip = (suggestedTip: bigint, tier: FeeTier = feeTier.value): bigint => {
+  if (tier === 'fast') return (suggestedTip * 3n) / 2n
+  if (tier === 'fastest') return suggestedTip * 2n
   return suggestedTip
 }
 
 // Effective tip + maxFeePerGas (nShor) for the given live network values,
 // honouring any Advanced overrides.
-const computeFees = (baseFee: bigint, suggestedTip: bigint) => {
-  if (customFeeError.value) throw Error(customFeeError.value)
-  const tip = hasCustomTip.value ? shorToNshor(customTipShor.value) : tierTip(suggestedTip)
-  const maxFeePerGas = hasCustomMaxFee.value
-    ? shorToNshor(customMaxFeeShor.value)
-    : baseFee * 2n + tip
+const computeFees = (baseFee: bigint, suggestedTip: bigint, inputs = feeInputs()) => {
+  const tip = inputs.tip !== null ? shorToNshor(inputs.tip) : tierTip(suggestedTip, inputs.tier)
+  const maxFeePerGas = inputs.maxFee !== null ? shorToNshor(inputs.maxFee) : baseFee * 2n + tip
   return { tip, maxFeePerGas }
 }
 
@@ -533,6 +572,13 @@ const fetchFeeData = async () => {
   }
 }
 
+// Each wallet remembers the signer it last used; until its first use the
+// default signer from Settings applies.
+const preferredSigner = computed<Signer>(() => selectedWallet.value?.lastSigner ?? settingsStore.defaultSigner)
+const rememberSigner = (signer: Signer, wallet = selectedWallet.value) => {
+  if (wallet && wallet.lastSigner !== signer) walletStore.updateWallet(wallet.id, { lastSigner: signer })
+}
+
 const signingReady = computed(() => Boolean(unlockedHexSeed.value) || airgapSelected.value)
 
 const canSend = computed(() => {
@@ -559,7 +605,23 @@ const missingReason = computed(() => {
 
 const clearSecret = () => {
   unlockedHexSeed.value = ''
+  unlockedAddress.value = ''
 }
+
+const discardDraft = () => {
+  showConfirm.value = false
+  showAirgap.value = false
+  draft.value = null
+  warningsAcknowledged.value = false
+}
+
+// A seed is unlocked for one wallet. Changing the sender discards it, and any
+// draft built for the previous sender.
+watch(selectedWalletId, () => {
+  clearSecret()
+  discardDraft()
+  airgapSelected.value = preferredSigner.value === 'airgap'
+})
 
 onMounted(() => {
   walletStore.loadWallets()
@@ -582,8 +644,8 @@ onMounted(() => {
 })
 
 // Base fee / suggested tip are network-specific; refresh them on a switch.
-watch(() => [networkStore.customEndpoint, networkStore.customChainId], () => {
-  showConfirm.value = false; showAirgap.value = false; draft.value = null
+watch(() => [networkStore.getApiUrl(), networkStore.chainId], () => {
+  discardDraft()
   fetchFeeData()
 })
 
@@ -592,16 +654,24 @@ onUnmounted(() => {
   document.removeEventListener('mousedown', onDocMouseDown)
 })
 
-const onUnlocked = (payload: { address: string; hexSeed: string }) => {
+const onUnlocked = (payload: { address: string; hexSeed: string; signer: Signer }) => {
+  if (!selectedWallet.value || !addressMatches(selectedWallet.value.address, payload.address)) {
+    clearSecret()
+    toastStore.showToast('That secret does not belong to the selected wallet', 'error')
+    return
+  }
   unlockedHexSeed.value = payload.hexSeed
+  unlockedAddress.value = payload.address
   airgapSelected.value = false
+  rememberSigner(payload.signer)
   toastStore.showToast('Wallet unlocked for one transaction', 'success')
 }
 
 const onAirgapSelected = () => {
   // Desktop holds no secret on this path; the phone signs.
-  unlockedHexSeed.value = ''
+  clearSecret()
   airgapSelected.value = true
+  rememberSigner('airgap')
   toastStore.showToast('Offline phone (Latch) signing selected', 'success')
 }
 
@@ -612,11 +682,16 @@ const startAirgap = () => {
   showAirgap.value = true
 }
 
-const onAirgapBroadcast = (txHash: string) => {
-  const d = draft.value
-  if (!d) return
+const resetForm = () => {
+  amount.value = ''
+  recipient.value = ''
+  operation.value = 'transfer'
+  callData.value = ''
+}
+
+const recordSent = (d: SendDraft, hash: string) => {
   txStore.add({
-    hash: txHash,
+    hash,
     from: d.from,
     to: d.to,
     amount: d.amountQrl,
@@ -624,73 +699,91 @@ const onAirgapBroadcast = (txHash: string) => {
     timestamp: Date.now(),
     chainId: d.chainId,
   })
-  lastTxHash.value = txHash
-  toastStore.showToast('Transaction sent', 'success')
-  amount.value = ''
-  recipient.value = ''
-  airgapSelected.value = true
-  showAirgap.value = false
-  draft.value = null
+}
+
+const afterBroadcast = (d: SendDraft, hash: string, hashConfirmed: boolean) => {
+  lastTxHash.value = hash
+  lastTxHashConfirmed.value = hashConfirmed
+  toastStore.showToast(
+    hashConfirmed ? 'Transaction sent' : 'Sent, but the RPC endpoint reported a different hash. The hash shown was computed locally.',
+    hashConfirmed ? 'success' : 'error'
+  )
+  resetForm()
+  discardDraft()
+  // Refresh sender + (if known locally) recipient balances asynchronously.
   refreshBalance(d.from)
-  if (walletStore.getByAddress(d.to)) refreshBalance(d.to)
+  if (d.to && walletStore.getByAddress(d.to)) refreshBalance(d.to)
+}
+
+// The air-gap modal has broadcast the signed reply. `txHash` is computed
+// locally from the signed bytes.
+const onAirgapBroadcast = (txHash: string, hashConfirmed: boolean) => {
+  const d = draft.value
+  if (!d) return
+  // Already broadcast: a History record that cannot be saved must not hide that.
+  try { recordSent(d, txHash) } catch (err) {
+    console.error('Could not record the transaction:', err)
+    toastStore.showToast('Sent, but it could not be saved to History. Copy the hash shown.', 'error')
+  }
+  // The wallet that owns the draft has now signed on the phone, even if the
+  // signer was never chosen by hand (it was the default).
+  rememberSigner('airgap', walletStore.getByAddress(d.from))
+  airgapSelected.value = true
+  afterBroadcast(d, txHash, hashConfirmed)
 }
 
 const handleSend = async () => {
-  if (!canSend.value || !selectedWallet.value) return
+  if (!canSend.value || !selectedWallet.value || isPreparing.value) return
   error.value = ''
   lastTxHash.value = ''
   isPreparing.value = true
+  discardDraft()
 
   try {
+    // Every input is read here, once, before the first network call. Nothing
+    // below this block reads the form again.
     const api = networkStore.getApiUrl()
-    const from = toQAddress(selectedWallet.value.address)
-    const to = operation.value === 'deploy' ? '' : toQAddress(recipient.value.trim())
-    if(!/^Q[0-9a-fA-F]{128}$/.test(from) || (to && !/^Q[0-9a-fA-F]{128}$/.test(to))) throw new Error('Expected a 64-byte QRL address')
-    const data = operation.value === 'transfer' ? '0x' : callData.value
-    if(data.length > 96002) throw new Error('Contract data exceeds 48,000 bytes')
+    const wallet = selectedWallet.value
+    const op = operation.value
+    const recipientText = op === 'deploy' ? '' : recipient.value.trim()
+    const from = toQAddress(wallet.address)
+    const fromName = wallet.name || 'Unnamed Wallet'
+    const to = recipientText ? toQAddress(recipientText) : ''
+    const toUnchecksummed = !/[A-F]/.test(recipientText.replace(/^(q|0x)/i, ''))
+    const data = op === 'transfer' ? '0x' : callData.value
     const valueShor = qrlToShor(amount.value)
-    const valueHex = `0x${valueShor.toString(16)}`
+    const fees = feeInputs()
+    if (customFeeError.value) throw new Error(customFeeError.value)
 
-    const [nonce, chainId, baseFee, suggestedTip] = await Promise.all([
+    const [nonce, chainId, baseFee, suggestedTip, balance] = await Promise.all([
       getTransactionCount(api, from),
       getChainId(api),
       getBaseFee(api),
       getMaxPriorityFee(api),
+      getBalanceShor(api, from),
     ])
 
-    if (api !== networkStore.getApiUrl() || chainId !== networkStore.customChainId) throw Error('RPC Chain ID does not match the configured network. Check Network Settings.')
+    if (api !== networkStore.getApiUrl() || chainId !== networkStore.chainId) throw Error('RPC Chain ID does not match the configured network. Check Network Settings.')
 
     // Keep the live preview values current, then apply the tier / Advanced overrides.
     baseFeeLive.value = baseFee
     suggestedTipLive.value = suggestedTip
-    const { tip, maxFeePerGas } = computeFees(baseFee, suggestedTip)
+    const { tip, maxFeePerGas } = computeFees(baseFee, suggestedTip, fees)
 
     if(maxFeePerGas < baseFee + tip) throw new Error('Maximum fee must cover the base fee plus priority fee')
-    const estimate = await estimateGas(api, { from, to: to || undefined, value: valueHex, data })
-    if (api !== networkStore.getApiUrl() || chainId !== networkStore.customChainId) throw Error('Network changed. Review a new transaction.')
-    const gas = operation.value === 'transfer' ? estimate : (estimate * 120n + 99n) / 100n
-    const maxFeeShor = gas * maxFeePerGas
+    const estimate = await estimateGas(api, { from, to: to || undefined, value: `0x${valueShor.toString(16)}`, data })
+    if (api !== networkStore.getApiUrl() || chainId !== networkStore.chainId) throw Error('Network changed. Review a new transaction.')
+    if (selectedWalletId.value !== wallet.id) throw Error('Sender changed. Review a new transaction.')
+    const gas = op === 'transfer' ? estimate : (estimate * 120n + 99n) / 100n
 
-    const txData: Record<string, unknown> = {
-      type: '0x2',
-      chainId,
-      nonce: `0x${nonce.toString(16)}`,
-      to: to || null,
-      data,
-      value: valueHex,
-      gasLimit: `0x${gas.toString(16)}`,
-      maxPriorityFeePerGas: `0x${tip.toString(16)}`,
-      maxFeePerGas: `0x${maxFeePerGas.toString(16)}`,
-    }
-
-    const recipientWallet = walletStore.getByAddress(to)
-
-    draft.value = {
+    draft.value = buildDraft({
+      operation: op,
       from,
-      fromName: selectedWallet.value.name || 'Unnamed Wallet',
+      fromName,
       to,
-      toName: recipientWallet?.name ?? null,
-      amountQrl: amount.value,
+      toName: (to && walletStore.getByAddress(to)?.name) || null,
+      toUnchecksummed,
+      data,
       valueShor,
       chainId,
       endpoint: api,
@@ -699,9 +792,9 @@ const handleSend = async () => {
       tip,
       gas,
       maxFeePerGas,
-      maxFeeQrl: formatShorAsQrl(maxFeeShor),
-      txData,
-    }
+      balance,
+      hasPendingFromSender: txStore.hasPendingFrom(from, chainId),
+    })
 
     showConfirm.value = true
   } catch (err) {
@@ -715,8 +808,7 @@ const handleSend = async () => {
 
 const closeConfirm = () => {
   if (isSending.value) return
-  showConfirm.value = false
-  draft.value = null
+  discardDraft()
 }
 
 const copyToClipboard = async (text: string, label: string) => {
@@ -741,45 +833,37 @@ const refreshBalance = async (qAddress: string) => {
 }
 
 const executeSend = async () => {
-  if (!draft.value || !selectedWallet.value || !unlockedHexSeed.value) return
+  const d = draft.value
+  const hexSeed = unlockedHexSeed.value
+  if (!d || !hexSeed || isSending.value) return
+  if (d.warnings.length > 0 && !warningsAcknowledged.value) return
   error.value = ''
   isSending.value = true
 
-  const hexSeed = unlockedHexSeed.value
-  const d = draft.value
-
   try {
     const api = networkStore.getApiUrl()
-    if (api !== d.endpoint || networkStore.customChainId !== d.chainId || await getChainId(api) !== d.chainId) throw Error('Network changed or RPC Chain ID mismatch. Review a new transaction.')
-    const transaction = TransactionFactory.fromTxData(d.txData.to === null ? Object.fromEntries(Object.entries(d.txData).filter(([k])=>k!=='to')) : d.txData)
-    const signed = await signTransaction(transaction, hexSeed)
-    if (api !== networkStore.getApiUrl() || d.chainId !== networkStore.customChainId) throw Error('Network changed. Review a new transaction.')
-    const txHash = await sendRawTransaction(api, signed.rawTransaction)
+    if (api !== d.endpoint || networkStore.chainId !== d.chainId || await getChainId(api) !== d.chainId) throw Error('Network changed or RPC Chain ID mismatch. Review a new transaction.')
+    // Refuses unless the seed controls d.from, and re-checks the signed bytes.
+    const { rawTransaction, hash } = await signDraft(d, hexSeed)
+    if (api !== networkStore.getApiUrl() || d.chainId !== networkStore.chainId) throw Error('Network changed. Review a new transaction.')
 
-    txStore.add({
-      hash: txHash,
-      from: d.from,
-      to: d.to,
-      amount: d.amountQrl,
-      status: 'pending',
-      timestamp: Date.now(),
-      chainId: d.chainId,
-    })
-
-    lastTxHash.value = txHash
-    toastStore.showToast('Transaction sent', 'success')
-    amount.value = ''
-    recipient.value = ''
-    showConfirm.value = false
-    draft.value = null
-
-    // Refresh sender + (if known locally) recipient balances asynchronously.
-    refreshBalance(d.from)
-    if (walletStore.getByAddress(d.to)) refreshBalance(d.to)
+    // Recorded under the locally computed hash before broadcast, so a lost
+    // reply cannot hide a transaction the node accepted.
+    recordSent(d, hash)
+    let hashConfirmed: boolean
+    try {
+      hashConfirmed = await sendRawTransaction(api, rawTransaction, hash)
+    } catch (err) {
+      // An explicit JSON-RPC error means the node rejected it.
+      if (err instanceof RpcError) txStore.remove(hash)
+      throw err
+    }
+    afterBroadcast(d, hash, hashConfirmed)
   } catch (err) {
     console.error('Send failed:', err)
     error.value = err instanceof Error ? err.message : 'Send failed'
     toastStore.showToast('Send failed', 'error')
+    discardDraft()
   } finally {
     clearSecret()
     isSending.value = false

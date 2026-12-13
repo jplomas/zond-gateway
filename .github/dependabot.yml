@@ -1,0 +1,33 @@
+version: 2
+# CI gates only the runtime tree (pnpm audit --prod); advisories in build
+# tooling are tracked here.
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        exclude-patterns:
+          # Reviewed on their own: the platform and the packager.
+          - "electron"
+          - "electron-builder*"
+    ignore:
+      # TypeScript 7 (typescript-go) ships no JS compiler API, which vue-tsc
+      # and typescript-eslint need.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"

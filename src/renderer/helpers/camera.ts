@@ -12,10 +12,7 @@ export type CameraAccessStatus =
 
 export async function getCameraAccessStatus(): Promise<CameraAccessStatus> {
   try {
-    const ipc = (window as { electron?: { ipcRenderer?: { invoke?: (channel: string) => Promise<unknown> } } })
-      .electron?.ipcRenderer
-    if (!ipc?.invoke) return 'unknown'
-    const status = (await ipc.invoke('camera-access-status')) as CameraAccessStatus
+    const status = (await window.zond?.cameraAccessStatus()) as CameraAccessStatus | undefined
     return status ?? 'unknown'
   } catch {
     return 'unknown'

@@ -5,6 +5,16 @@ import vue from '@vitejs/plugin-vue'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import injectProcessEnvPlugin from 'rollup-plugin-inject-process-env'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
+import { CSP_META } from './src/shared/csp'
+
+// The production page carries its own policy, so it applies however the file
+// is loaded. The dev server gets its policy from the main process instead.
+const cspMetaPlugin = {
+  name: 'zond-csp-meta',
+  apply: 'build' as const,
+  transformIndexHtml: (html: string) =>
+    html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP_META}" />`),
+}
 
 const tsconfigPathsPlugin = tsconfigPaths({
   projects: [resolve('tsconfig.json')],
@@ -46,6 +56,7 @@ export default defineConfig({
     },
 
     plugins: [
+      cspMetaPlugin,
       tsconfigPathsPlugin,
       tailwindcss(),
       vue(),
@@ -58,8 +69,12 @@ export default defineConfig({
 
     root: resolve(__dirname, 'src/renderer'),
 
+    esbuild: { drop: process.env.NODE_ENV === 'development' ? [] : ['console', 'debugger'] },
+
     build: {
       outDir: 'node_modules/.dev/renderer',
+      // Diagnostic output never ships.
+      minify: 'esbuild',
       rollupOptions: {
         plugins: [
           injectProcessEnvPlugin({
@@ -71,8 +86,9 @@ export default defineConfig({
           index: resolve(__dirname, 'src/renderer/index.html'),
         },
       },
-      assetsInclude: ['**/*.mp4'],
     },
+
+    assetsInclude: ['**/*.mp4'],
 
     resolve: {
       alias: {

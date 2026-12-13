@@ -1,0 +1,61 @@
+name: Lint GitHub Actions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      # The gate's own exception list: a new suppression must re-run the gate
+      # that evaluates it, or it can merge unexamined.
+      - '.github/zizmor.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/zizmor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    name: Lint workflow files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run actionlint
+        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
+        with:
+          # The action defaults to `version: latest`, which lets the gate's
+          # behavior change overnight with no repo diff. Pin the engine like
+          # any other verification input; bump deliberately.
+          version: 1.7.12
+
+  zizmor:
+    name: zizmor (Actions security analysis)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout repository
+      security-events: write # upload SARIF to GitHub Advanced Security
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        # Pedantic persona: every finding at every severity fails the build.
+        # Exceptions, if any, live in .github/zizmor.yml with a reason.
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          persona: pedantic
+          config: .github/zizmor.yml

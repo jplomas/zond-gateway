@@ -24,12 +24,12 @@
         <div class="mb-5 px-2 pt-2">
           <img
             src="@/assets/logo/zond-light.svg"
-            alt="Zond"
+            alt="Zond Gateway"
             class="w-full h-auto not-dark:block hidden"
           />
           <img
             src="@/assets/logo/zond-dark.svg"
-            alt="Zond"
+            alt="Zond Gateway"
             class="w-full h-auto dark:block hidden"
           />
         </div>

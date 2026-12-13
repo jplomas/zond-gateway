@@ -39,8 +39,8 @@
       </button>
     </form>
 
-    <div v-if="walletCreated" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-2xl w-full shadow-card">
+    <div v-if="walletCreated" class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-auto">
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-2xl w-full shadow-card my-auto">
         <div class="flex justify-between items-center mb-6">
           <h2 class="text-xl font-semibold text-text-primary">Wallet Created — Back It Up</h2>
           <button
@@ -54,11 +54,28 @@
         </div>
 
         <div class="space-y-5">
+          <div class="rounded-button border border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] p-3 flex items-start gap-2 text-sm text-[var(--color-brand-warning-hover)]">
+            <ShieldAlert class="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div class="space-y-1.5 text-pretty">
+              <p class="font-semibold">Only you hold this wallet. Nobody can recover it for you.</p>
+              <p>
+                There is no account, company or reset link behind a crypto wallet. Whoever has the mnemonic or
+                hex seed controls the funds, and if every copy is lost the funds are lost permanently. This app
+                does not keep these secrets once you leave this screen.
+              </p>
+              <p>
+                Before you continue, make at least two backups and keep them in separate places — for example
+                the mnemonic written on paper, plus an encrypted file or a copy on an offline Latch phone.
+                Never share them or store them unencrypted online.
+              </p>
+            </div>
+          </div>
+
           <div class="flex items-center gap-4">
             <Identicon :hex="identiconHex" :size="64" />
             <div class="min-w-0 flex-1">
               <p class="text-sm text-text-secondary">Address</p>
-              <code class="block font-mono text-sm break-all text-text-primary">{{ walletAddress }}</code>
+              <AddressGrid :address="walletAddress" class="mt-1 text-sm text-text-primary" />
             </div>
             <button
               type="button"
@@ -102,33 +119,48 @@
 
           <div class="rounded-button border border-border-color bg-bg-secondary p-3 space-y-3">
             <label for="filePassword" class="block text-sm font-medium text-text-primary">
-              Export as encrypted file (recommended)
+              Encrypted backup (recommended)
             </label>
-            <p class="text-xs text-text-secondary">
-              Encrypted with AES-256-GCM and scrypt. Use at least 16 characters.
-              Compatible with Latch and updated Zond wallets.
+            <p class="text-xs text-text-secondary text-pretty">
+              Encrypted with AES-256-GCM and scrypt. Use at least 16 characters. Download it as a file
+              (it can be imported into Zond Gateway or Latch), or show it as QR codes to import straight
+              into Latch on an offline phone. The backup is useless without this password — there is no
+              way to reset it.
             </p>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <input
                 id="filePassword"
                 name="filePassword"
+                ref="filePasswordRef"
                 v-model="filePassword"
                 type="password"
                 placeholder="At least 16 characters"
                 minlength="16"
-                class="flex-1 bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
-                @keydown.enter.prevent="openDownloadConfirm"
+                class="flex-1 min-w-48 bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
+                @keydown.enter.prevent="openExportConfirm('download')"
               />
               <button
                 type="button"
-                @click="openDownloadConfirm"
-                :disabled="filePassword.length < 16 || isExporting"
+                @click="openExportConfirm('download')"
+                :disabled="isExporting"
                 class="bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-3 py-2 border border-border-color flex items-center gap-2 disabled:opacity-50"
               >
                 <Download class="w-4 h-4" />
-                {{ isExporting ? 'Encrypting…' : 'Download' }}
+                {{ isExporting && exportAction === 'download' ? 'Encrypting…' : 'Download' }}
+              </button>
+              <button
+                type="button"
+                @click="openExportConfirm('qr')"
+                :disabled="isExporting"
+                class="bg-bg-primary hover:bg-[var(--nav-hover-bg)] text-text-primary rounded-button px-3 py-2 border border-border-color flex items-center gap-2 disabled:opacity-50"
+              >
+                <QrCode class="w-4 h-4" />
+                {{ isExporting && exportAction === 'qr' ? 'Encrypting…' : 'Show QR for Latch' }}
               </button>
             </div>
+            <p v-if="passwordHint" class="text-xs text-[var(--color-brand-danger)]" role="alert">
+              {{ passwordHint }}
+            </p>
           </div>
 
           <div class="rounded-button border border-[var(--color-brand-warning)]/30 bg-[var(--color-brand-warning-soft)] p-3 flex items-start gap-2 text-sm text-[var(--color-brand-warning-hover)]">
@@ -166,7 +198,7 @@
     >
       <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-xl font-semibold text-text-primary">Confirm File Password</h2>
+          <h2 class="text-xl font-semibold text-text-primary">Confirm Backup Password</h2>
           <button
             type="button"
             @click="closeDownloadConfirm"
@@ -177,11 +209,11 @@
           </button>
         </div>
         <p class="text-text-secondary text-sm mb-4 text-pretty">
-          Re-enter the file password. The encrypted wallet can only be opened with this
-          exact password — there is no recovery if you mistype it.
+          Re-enter the backup password. The encrypted wallet can only be opened with this
+          exact password — there is no recovery if you mistype or forget it.
         </p>
         <label for="confirmFilePassword" class="block text-sm font-medium text-text-primary mb-1">
-          File password (again)
+          Backup password (again)
         </label>
         <input
           id="confirmFilePassword"
@@ -190,7 +222,7 @@
           v-model="confirmFilePassword"
           type="password"
           class="w-full bg-input-bg text-input-text rounded-button px-3 py-2 focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)] border border-input-border"
-          @keydown.enter.prevent="confirmDownload"
+          @keydown.enter.prevent="confirmExport"
           @keydown.escape="closeDownloadConfirm"
         />
         <p
@@ -209,12 +241,53 @@
           </button>
           <button
             type="button"
-            @click="confirmDownload"
+            @click="confirmExport"
             :disabled="!confirmFilePassword || isExporting"
             class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 text-sm font-medium flex items-center gap-2 disabled:opacity-50"
           >
-            <Download class="w-4 h-4" />
-            {{ isExporting ? 'Encrypting…' : 'Confirm & Download' }}
+            <component :is="exportAction === 'qr' ? QrCode : Download" class="w-4 h-4" />
+            {{ isExporting ? 'Encrypting…' : exportAction === 'qr' ? 'Confirm & Show QR' : 'Confirm & Download' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="latchFrames.length"
+      class="fixed inset-0 bg-white/80 dark:bg-black/40 backdrop-blur-sm z-[60] flex items-start justify-center p-4 overflow-auto"
+    >
+      <div class="bg-white dark:bg-card-bg rounded-card p-6 border border-border-color max-w-md w-full shadow-card my-auto">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-text-primary">Import into Latch</h2>
+          <button
+            type="button"
+            @click="closeLatchQr"
+            class="p-2 text-text-secondary hover:text-text-primary"
+            aria-label="Close"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <ol class="list-decimal pl-5 mb-4 space-y-1 text-sm text-text-secondary text-pretty">
+          <li>On the offline phone, unlock Latch and choose <strong class="font-semibold text-text-primary">Import wallet</strong> → <strong class="font-semibold text-text-primary">Scan wallet QR</strong>.</li>
+          <li>Hold the phone up to {{ latchFrames.length > 1 ? 'these codes until every frame is read' : 'this code' }}.</li>
+          <li>Enter the backup password you just set, then check the address Latch shows matches the one below, group by group.</li>
+        </ol>
+        <QrFrames :codes="latchFrames" alt="Encrypted wallet QR code for Latch" />
+        <div class="mt-4 flex justify-center">
+          <AddressGrid :address="walletAddress" class="text-xs text-text-primary" />
+        </div>
+        <p class="mt-3 text-xs text-text-secondary text-pretty">
+          These codes contain the wallet encrypted with your backup password. A copy on Latch is one backup —
+          keep another, such as the written mnemonic, somewhere separate in case the phone is lost or reset.
+        </p>
+        <div class="mt-5 flex justify-end">
+          <button
+            type="button"
+            @click="closeLatchQr"
+            class="bg-[var(--button-primary-bg)] hover:bg-[var(--button-hover-bg)] text-[var(--button-primary-text)] rounded-button px-4 py-2 text-sm font-medium"
+          >
+            Done
           </button>
         </div>
       </div>
@@ -225,12 +298,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PlusCircle, Loader, Copy, X, AlertTriangle, Download, Check } from 'lucide-vue-next'
+import { PlusCircle, Loader, Copy, X, AlertTriangle, Download, Check, QrCode, ShieldAlert } from 'lucide-vue-next'
+import QRCode from 'qrcode'
 import { useToastStore } from '@/stores/toast'
 import { useWalletStore } from '@/stores/wallet'
 import Identicon from '@/components/Identicon.vue'
+import AddressGrid from '@/components/AddressGrid.vue'
 import { addressHexBody } from '@/helpers/identicon'
+import QrFrames from '@/components/QrFrames.vue'
 import { encryptWalletFile, downloadWalletFile } from '@/helpers/walletFile'
+import { encodeMessage } from '@/utils/latch/protocol.js'
+import type { QrFrame } from '@/utils/qr'
+
+type ExportAction = 'download' | 'qr'
 
 const router = useRouter()
 const toastStore = useToastStore()
@@ -249,6 +329,13 @@ const showDownloadConfirm = ref(false)
 const confirmFilePassword = ref('')
 const downloadConfirmError = ref('')
 const confirmInputRef = ref<HTMLInputElement | null>(null)
+const exportAction = ref<ExportAction>('download')
+const latchFrames = ref<QrFrame[]>([])
+const filePasswordRef = ref<HTMLInputElement | null>(null)
+const passwordHint = ref('')
+// Identifies the export in progress. Cancelling, discarding or leaving the
+// screen moves it on, and an export that finishes afterwards is thrown away.
+let exportAttempt = 0
 
 const identiconHex = computed(() => addressHexBody(walletAddress.value))
 
@@ -259,10 +346,23 @@ const clearSecrets = () => {
   confirmFilePassword.value = ''
   downloadConfirmError.value = ''
   showDownloadConfirm.value = false
+  latchFrames.value = []
+  passwordHint.value = ''
+  exportAttempt++
 }
 
-const openDownloadConfirm = async () => {
-  if (!hexSeed.value || filePassword.value.length < 16 || isExporting.value) return
+const openExportConfirm = async (action: ExportAction) => {
+  if (!hexSeed.value || isExporting.value) return
+  exportAction.value = action
+  // The buttons stay enabled so a click always explains what is missing.
+  if (filePassword.value.length < 16) {
+    passwordHint.value = `Set a backup password of at least 16 characters first, then ${
+      action === 'qr' ? 'show the QR for Latch' : 'download the file'
+    }.`
+    filePasswordRef.value?.focus()
+    return
+  }
+  passwordHint.value = ''
   confirmFilePassword.value = ''
   downloadConfirmError.value = ''
   showDownloadConfirm.value = true
@@ -270,33 +370,90 @@ const openDownloadConfirm = async () => {
   confirmInputRef.value?.focus()
 }
 
-const closeDownloadConfirm = () => {
+const hideDownloadConfirm = () => {
   showDownloadConfirm.value = false
   confirmFilePassword.value = ''
   downloadConfirmError.value = ''
 }
 
-const confirmDownload = async () => {
+// Cancel / close: also abandons an export that is still encrypting.
+const closeDownloadConfirm = () => {
+  exportAttempt++
+  hideDownloadConfirm()
+}
+
+const confirmExport = async () => {
   if (!confirmFilePassword.value || isExporting.value) return
   if (confirmFilePassword.value !== filePassword.value) {
     downloadConfirmError.value = "Passwords don't match. Please try again."
     return
   }
-  await downloadEncryptedWallet()
+  if (exportAction.value === 'qr') await showLatchQr()
+  else await downloadEncryptedWallet()
 }
 
-const downloadEncryptedWallet = async () => {
-  if (!hexSeed.value || !filePassword.value) return
+// Latch's "Scan wallet QR" import expects its own wallet-backup message: the
+// same password-sealed envelope as the file export, sent as airgap-v1 frames.
+const showLatchQr = async () => {
+  // Everything the export uses is captured before the first await.
+  const attempt = ++exportAttempt
+  const walletId = newWalletId.value
+  const seed = hexSeed.value
+  const password = filePassword.value
+  if (!seed || !password) return
+  const current = () => attempt === exportAttempt && walletId === newWalletId.value
   isExporting.value = true
   try {
     await new Promise(resolve => setTimeout(resolve, 0))
-    const file = await encryptWalletFile(hexSeed.value, filePassword.value)
-    const name = `zond-wallet-${walletAddress.value.slice(0, 8)}.json`
+    const wallet = await encryptWalletFile(seed, password)
+    const strings: string[] = await encodeMessage({ type: 'qrl-encrypted-wallet', version: 1, wallet })
+    const frames = await Promise.all(
+      strings.map(async (text, i) => ({
+        dataUrl: await QRCode.toDataURL(text, { errorCorrectionLevel: 'M', margin: 4, width: 640 }),
+        page: i + 1,
+        totalPages: strings.length,
+      }))
+    )
+    // Cancelled, discarded or replaced by another wallet while encrypting.
+    if (!current()) return
+    latchFrames.value = frames
+    filePassword.value = ''
+    hideDownloadConfirm()
+  } catch (err) {
+    if (!current()) return
+    console.error('Latch QR export failed:', err)
+    toastStore.showToast(
+      err instanceof Error ? err.message : 'Latch QR export failed',
+      'error'
+    )
+  } finally {
+    isExporting.value = false
+  }
+}
+
+const closeLatchQr = () => {
+  latchFrames.value = []
+}
+
+const downloadEncryptedWallet = async () => {
+  const attempt = ++exportAttempt
+  const walletId = newWalletId.value
+  const seed = hexSeed.value
+  const password = filePassword.value
+  const name = `zond-wallet-${walletAddress.value.slice(0, 8)}.json`
+  if (!seed || !password) return
+  const current = () => attempt === exportAttempt && walletId === newWalletId.value
+  isExporting.value = true
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const file = await encryptWalletFile(seed, password)
+    if (!current()) return
     downloadWalletFile(file, name)
     toastStore.showToast('Encrypted wallet file downloaded', 'success')
     filePassword.value = ''
-    closeDownloadConfirm()
+    hideDownloadConfirm()
   } catch (err) {
+    if (!current()) return
     console.error('Wallet file export failed:', err)
     toastStore.showToast(
       err instanceof Error ? err.message : 'Wallet file export failed',

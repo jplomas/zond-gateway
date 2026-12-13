@@ -1,99 +1,124 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { hexToColor } from '@/helpers/hexcolor'
+import { useSettingsStore } from '@/stores/settings'
+import {
+  BLOCKIES_GRID,
+  DEFAULT_IDENTICON_STYLE,
+  IDENTICON_STYLES,
+  ZONDICON_GRID,
+  blockiesBackground,
+  blockiesCells,
+  emojiFor,
+  geometricCells,
+  ringSegments,
+  zondiconCells,
+  type IdenticonStyle,
+} from '@/helpers/identiconStyles'
 
 const props = defineProps<{
   hex: string | null
   size: number
+  /** Overrides the style chosen in Settings (used for the previews there). */
+  variant?: IdenticonStyle
 }>()
 
+const settingsStore = useSettingsStore()
+// Anything but a known style draws the default, so an icon is never blank.
+const style = computed<IdenticonStyle>(() => {
+  const chosen = props.variant ?? settingsStore.identiconStyle
+  return IDENTICON_STYLES.includes(chosen) ? chosen : DEFAULT_IDENTICON_STYLE
+})
+const isCanvas = computed(() => style.value === 'zondicon' || style.value === 'blockies')
+
 const canvas = ref<HTMLCanvasElement | null>(null)
+const BACKGROUND = '#f3f4f6'
 
-const GRID = 7
-const INTERNAL = GRID * 20
-
-interface PrngState { s0: number; s1: number; s2: number; s3: number }
-
-function seedFromHex(hex: string): PrngState {
-  let s0 = 0x12345678
-  let s1 = 0x9abcdef0
-  let s2 = 0xdeadbeef
-  let s3 = 0xcafebabe
-  for (let i = 0; i < hex.length; i += 2) {
-    const b = parseInt(hex.substring(i, i + 2), 16) || 0
-    s0 = ((s0 ^ b) * 0x01000193) >>> 0
-    s1 = ((s1 ^ (b << 3)) * 0x01000193) >>> 0
-    s2 = ((s2 ^ (b << 5)) * 0x01000193) >>> 0
-    s3 = ((s3 ^ (b << 7)) * 0x01000193) >>> 0
-  }
-  return { s0, s1, s2, s3 }
-}
-
-function xorshift128(state: PrngState): number {
-  let t = state.s3
-  t ^= t << 11
-  t ^= t >>> 8
-  state.s3 = state.s2
-  state.s2 = state.s1
-  state.s1 = state.s0
-  t ^= state.s0
-  t ^= state.s0 >>> 19
-  state.s0 = t >>> 0
-  return state.s0
-}
-
+// Both pixel styles are a mirrored grid: the left half is computed, the right
+// half reflects it.
 function draw() {
   const el = canvas.value
-  if (!el || !props.hex) return
-
-  const rng = seedFromHex(props.hex)
-  const cellPx = INTERNAL / GRID
-
-  el.width = INTERNAL
-  el.height = INTERNAL
+  if (!el || !props.hex || !isCanvas.value) return
+  const zondicon = style.value === 'zondicon'
+  const grid = zondicon ? ZONDICON_GRID : BLOCKIES_GRID
+  const cells = zondicon ? zondiconCells(props.hex) : blockiesCells(props.hex)
+  const cellPx = 20
+  el.width = grid * cellPx
+  el.height = grid * cellPx
   const ctx = el.getContext('2d')
   if (!ctx) return
 
-  const fg = hexToColor(props.hex)
-
-  ctx.fillStyle = '#f3f4f6'
-  ctx.fillRect(0, 0, INTERNAL, INTERNAL)
-
-  const half = Math.ceil(GRID / 2)
-  ctx.fillStyle = fg
-
-  for (let row = 0; row < GRID; row++) {
+  ctx.fillStyle = zondicon ? BACKGROUND : blockiesBackground(props.hex)
+  ctx.fillRect(0, 0, el.width, el.height)
+  ctx.fillStyle = hexToColor(props.hex)
+  const half = Math.ceil(grid / 2)
+  for (let row = 0; row < grid; row++) {
     for (let col = 0; col < half; col++) {
-      const val = xorshift128(rng)
-      if (val & 1) {
-        ctx.fillRect(col * cellPx, row * cellPx, cellPx, cellPx)
-        const mirrorCol = GRID - 1 - col
-        if (mirrorCol !== col) {
-          ctx.fillRect(mirrorCol * cellPx, row * cellPx, cellPx, cellPx)
-        }
-      }
+      if (!cells[row * half + col]) continue
+      ctx.fillRect(col * cellPx, row * cellPx, cellPx, cellPx)
+      ctx.fillRect((grid - 1 - col) * cellPx, row * cellPx, cellPx, cellPx)
     }
   }
 }
 
+const geometric = computed(() => (props.hex && style.value === 'geometric' ? geometricCells(props.hex) : []))
+const ring = computed(() => (props.hex && style.value === 'ring' ? ringSegments(props.hex) : []))
+const emoji = computed(() => (props.hex && style.value === 'emoji' ? emojiFor(props.hex) : ''))
+
+const box = computed(() => ({ width: props.size + 'px', height: props.size + 'px' }))
+const FRAME = 'block shrink-0 rounded-md outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10'
+
 onMounted(draw)
-watch(() => props.hex, draw)
+// Redraw when the address or the chosen style changes. The canvas is created
+// by the template, so draw after it has been rendered.
+watch([() => props.hex, style], draw, { flush: 'post' })
 </script>
 
 <template>
+  <div v-if="!hex" :class="[FRAME, 'bg-bg-secondary']" :style="box" />
+
   <canvas
-    v-if="hex"
+    v-else-if="isCanvas"
     ref="canvas"
-    class="block rounded-md outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-    :style="{
-      width: size + 'px',
-      height: size + 'px',
-      imageRendering: 'pixelated',
-    }"
+    :class="FRAME"
+    :style="{ ...box, imageRendering: 'pixelated' }"
   />
-  <div
+
+  <svg v-else-if="style === 'geometric'" :class="FRAME" :style="{ ...box, background: BACKGROUND }" viewBox="-2 -2 34 34">
+    <template v-for="(cell, i) in geometric" :key="i">
+      <circle
+        v-if="cell.shape === 'circle'"
+        :cx="cell.cx"
+        :cy="cell.cy"
+        :r="cell.r"
+        :fill="cell.filled ? cell.color : 'none'"
+        :stroke="cell.color"
+        stroke-width="1"
+      />
+      <polygon v-else :points="cell.points" :fill="cell.filled ? cell.color : 'none'" :stroke="cell.color" stroke-width="1" />
+    </template>
+  </svg>
+
+  <svg v-else-if="style === 'ring'" :class="FRAME" :style="{ ...box, background: BACKGROUND }" viewBox="0 0 36 36">
+    <circle
+      v-for="(segment, i) in ring"
+      :key="i"
+      cx="18"
+      cy="18"
+      r="14"
+      fill="none"
+      :stroke="segment.color"
+      stroke-width="5"
+      :stroke-dasharray="segment.dash"
+      :stroke-dashoffset="segment.offset"
+    />
+  </svg>
+
+  <span
     v-else
-    class="block rounded-md bg-bg-secondary outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-    :style="{ width: size + 'px', height: size + 'px' }"
-  />
+    :class="[FRAME, 'inline-flex items-center justify-center select-none']"
+    :style="{ ...box, background: BACKGROUND, fontSize: size * 0.62 + 'px', lineHeight: 1 }"
+    role="img"
+    aria-hidden="true"
+  >{{ emoji }}</span>
 </template>

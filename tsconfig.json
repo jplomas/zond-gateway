@@ -33,6 +33,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.js",
     "src/**/*.d.ts",
     "src/**/*.vue",
     "electron.vite.config.ts",

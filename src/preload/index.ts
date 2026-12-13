@@ -1,37 +1,34 @@
-import { contextBridge, ipcRenderer, app } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ZondBridge } from 'shared/bridge'
 
 declare global {
   interface Window {
-    App: typeof API
-    electron: {
-      ipcRenderer: typeof ipcRenderer
-      app: typeof app
-    }
+    zond?: ZondBridge
   }
 }
 
-const API = {
-  sayHelloFromBridge: () => console.log('\nHello from bridgeAPI! 👋\n\n'),
-  username: process.env.USER,
+// One named function per operation. Channel names never leave this file, and
+// listeners receive plain values, never the IPC event object.
+const bridge: ZondBridge = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  cameraAccessStatus: () => ipcRenderer.invoke('camera-access-status'),
+  rpcCall: (url, method, params) => ipcRenderer.invoke('rpc-call', { url, method, params }),
+  rpcTest: url => ipcRenderer.invoke('rpc-test', { url }),
+  setRpcEndpoint: endpoint => ipcRenderer.invoke('set-rpc-endpoint', endpoint),
+  biometric: {
+    status: () => ipcRenderer.invoke('biometric-available'),
+    enable: password => ipcRenderer.invoke('biometric-setup', { password }),
+    unlock: () => ipcRenderer.invoke('biometric-unlock'),
+    clear: () => ipcRenderer.invoke('biometric-clear'),
+  },
+  onThemeToggle: listener => {
+    ipcRenderer.on('theme-toggle', () => listener())
+  },
+  onRouteChange: listener => {
+    ipcRenderer.on('route-change', (_event, data: { name?: unknown }) => {
+      if (typeof data?.name === 'string') listener(data.name)
+    })
+  },
 }
 
-contextBridge.exposeInMainWorld('App', API)
-
-// Expose protected methods that allow the renderer process to use
-// the ipcRenderer without exposing the entire object
-contextBridge.exposeInMainWorld('electron', {
-  ipcRenderer: {
-    on: (channel: string, func: (...args: unknown[]) => void) => {
-      // Pass through all arguments including event data
-      ipcRenderer.on(channel, (event, ...args) => func(event, ...args))
-    },
-    send: (channel: string, ...args: unknown[]) => {
-      ipcRenderer.send(channel, ...args)
-    },
-    invoke: (channel: string, ...args: unknown[]) => {
-      return ipcRenderer.invoke(channel, ...args)
-    },
-  },
-  app,
-})
+contextBridge.exposeInMainWorld('zond', bridge)

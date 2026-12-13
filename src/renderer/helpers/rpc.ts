@@ -5,10 +5,14 @@
 
 import { toQAddress } from './address'
 import { validateRpcChainId } from './network-config'
+import { hexToBigInt, shorToQrl } from './units'
+
+export { formatShorAsQrl, hexToBigInt, nshorToShor, qrlToShor, shorToNshor, shorToQrl } from './units'
 
 export { toQAddress }
 
 let nextId = 1
+const METHOD_NOT_FOUND = -32601
 
 export class RpcError extends Error {
   code: number
@@ -20,13 +24,6 @@ export class RpcError extends Error {
   }
 }
 
-type ElectronWindow = Window & {
-  electron?: { ipcRenderer?: { invoke?: (channel: string, ...args: unknown[]) => Promise<unknown> } }
-}
-
-function electronIpc() {
-  return typeof window === 'undefined' ? undefined : (window as ElectronWindow).electron?.ipcRenderer
-}
 
 export async function jsonRpc<T = unknown>(
   url: string,
@@ -36,13 +33,11 @@ export async function jsonRpc<T = unknown>(
 ): Promise<T> {
   if (!url) throw new Error('RPC URL is not configured')
 
-  const ipc = electronIpc()
-  if (ipc?.invoke) {
-    const json = (await ipc.invoke('rpc-call', {
-      url,
-      method,
-      params,
-    })) as { result?: T; error?: { code: number; message: string; data?: unknown } }
+  // In the desktop application every request goes through the main process,
+  // which owns the list of endpoints that may be reached.
+  const bridge = typeof window === 'undefined' ? undefined : window.zond
+  if (bridge) {
+    const json = await bridge.rpcCall(url, method, params)
     if (json?.error) throw new RpcError(json.error.code, json.error.message, json.error.data)
     return json?.result as T
   }
@@ -65,75 +60,14 @@ export async function jsonRpc<T = unknown>(
 }
 
 
-export function hexToBigInt(hex: string): bigint {
-  if (!hex || hex === '0x') return 0n
-  return BigInt(hex.startsWith('0x') ? hex : `0x${hex}`)
-}
-
-// QRL v2.0 native balance uses 18 decimals: 1 QRL = 10^18 nShor.
-// (1 Shor = 10^9 nShor, so 1 QRL = 10^9 Shor.)
-// See zond-stack/apps/explorer-backend/src/lib/balance.js.
-const NSHOR_PER_QRL = 1_000_000_000_000_000_000n
-const QRL_DECIMALS = 18
-
-export function shorToQrl(nShor: bigint): number {
-  // Split into integer + fractional parts to preserve precision for large balances.
-  const whole = nShor / NSHOR_PER_QRL
-  const frac = nShor % NSHOR_PER_QRL
-  const fracStr = frac.toString().padStart(QRL_DECIMALS, '0')
-  return Number(`${whole}.${fracStr}`)
-}
-
-export function qrlToShor(qrl: string | number): bigint {
-  const s = typeof qrl === 'number' ? qrl.toString() : qrl.trim()
-  if (!s) return 0n
-  const [whole, frac = ''] = s.split('.')
-  const padded = (frac + '0'.repeat(QRL_DECIMALS)).slice(0, QRL_DECIMALS)
-  return BigInt(whole || '0') * NSHOR_PER_QRL + BigInt(padded || '0')
-}
-
-// Full-precision decimal QRL string from a raw nShor amount: no exponential
-// notation, trailing zeros trimmed. Formats straight from the bigint so small
-// fees (which Number()/toExponential would render as e.g. "2.1e-8") show in
-// full, e.g. "0.000000021".
-export function formatShorAsQrl(nShor: bigint): string {
-  const negative = nShor < 0n
-  const abs = negative ? -nShor : nShor
-  const whole = abs / NSHOR_PER_QRL
-  const frac = abs % NSHOR_PER_QRL
-  const fracStr = frac.toString().padStart(QRL_DECIMALS, '0').replace(/0+$/, '')
-  const sign = negative ? '-' : ''
-  return fracStr ? `${sign}${whole}.${fracStr}` : `${sign}${whole}`
-}
-
-// Gas prices are quoted in Shor, the QRL analogue of gwei: 1 QRL = 10^9 Shor,
-// and 1 Shor = 10^9 nShor (the 18-decimal base unit fees are computed in).
-const NSHOR_PER_SHOR = 1_000_000_000n
-const SHOR_DECIMALS = 9
-
-// Parse a decimal Shor amount (as typed by the user) into base-unit nShor.
-export function shorToNshor(shor: string | number): bigint {
-  const s = typeof shor === 'number' ? shor.toString() : shor.trim()
-  if (!s) return 0n
-  const [whole, frac = ''] = s.split('.')
-  const padded = (frac + '0'.repeat(SHOR_DECIMALS)).slice(0, SHOR_DECIMALS)
-  return BigInt(whole || '0') * NSHOR_PER_SHOR + BigInt(padded || '0')
-}
-
-// Format a base-unit nShor amount as a decimal Shor string, trailing zeros trimmed.
-export function nshorToShor(nShor: bigint): string {
-  const negative = nShor < 0n
-  const abs = negative ? -nShor : nShor
-  const whole = abs / NSHOR_PER_SHOR
-  const frac = abs % NSHOR_PER_SHOR
-  const fracStr = frac.toString().padStart(SHOR_DECIMALS, '0').replace(/0+$/, '')
-  const sign = negative ? '-' : ''
-  return fracStr ? `${sign}${whole}.${fracStr}` : `${sign}${whole}`
-}
-
 export async function getBalance(url: string, address: string): Promise<number> {
+  return shorToQrl(await getBalanceShor(url, address))
+}
+
+/** Exact balance in nShor. */
+export async function getBalanceShor(url: string, address: string): Promise<bigint> {
   const hex = await jsonRpc<string>(url, 'qrl_getBalance', [toQAddress(address), 'latest'])
-  return shorToQrl(hexToBigInt(hex))
+  return hexToBigInt(hex, 'balance')
 }
 
 export async function getChainId(url: string, signal: AbortSignal = AbortSignal.timeout(5000)): Promise<string> {
@@ -142,22 +76,28 @@ export async function getChainId(url: string, signal: AbortSignal = AbortSignal.
 }
 
 export async function getTransactionCount(url: string, address: string): Promise<bigint> {
-  const hex = await jsonRpc<string>(url, 'qrl_getTransactionCount', [toQAddress(address), 'latest'])
-  return hexToBigInt(hex)
+  // 'pending' counts transactions already in the pool, so two sends in quick
+  // succession do not reuse (and replace) the same nonce.
+  const hex = await jsonRpc<string>(url, 'qrl_getTransactionCount', [toQAddress(address), 'pending'])
+  return hexToBigInt(hex, 'nonce')
 }
 
 export async function getBaseFee(url: string): Promise<bigint> {
   const block = await jsonRpc<{ baseFeePerGas?: string }>(url, 'qrl_getBlockByNumber', ['latest', false])
-  return hexToBigInt(block?.baseFeePerGas ?? '0x0')
+  return hexToBigInt(block?.baseFeePerGas, 'base fee')
 }
 
 export async function getMaxPriorityFee(url: string): Promise<bigint> {
+  let hex: string
   try {
-    const hex = await jsonRpc<string>(url, 'qrl_maxPriorityFeePerGas', [])
-    return hexToBigInt(hex)
-  } catch {
-    return 1_000_000_000n
+    hex = await jsonRpc<string>(url, 'qrl_maxPriorityFeePerGas', [])
+  } catch (err) {
+    // Public gateways often do not expose this method; use a 1 Shor tip then.
+    // Any other failure, or a malformed value, is an endpoint fault.
+    if (err instanceof RpcError && err.code === METHOD_NOT_FOUND) return 1_000_000_000n
+    throw err
   }
+  return hexToBigInt(hex, 'priority fee')
 }
 
 export async function estimateGas(
@@ -171,11 +111,18 @@ export async function estimateGas(
     ...(tx.data ? { data: tx.data } : {}),
   }
   const hex = await jsonRpc<string>(url, 'qrl_estimateGas', [callObj])
-  return hexToBigInt(hex)
+  return hexToBigInt(hex, 'gas estimate')
 }
 
-export async function sendRawTransaction(url: string, rawTx: string): Promise<string> {
-  return jsonRpc<string>(url, 'qrl_sendRawTransaction', [rawTx])
+/**
+ * Broadcasts a signed transaction. `expectedHash` is the hash computed locally
+ * from the signed bytes; the endpoint's reply is only compared with it and is
+ * never used as the transaction's identity. Returns false when the endpoint
+ * accepted the transaction but reported a different hash.
+ */
+export async function sendRawTransaction(url: string, rawTx: string, expectedHash: string): Promise<boolean> {
+  const reply = await jsonRpc<unknown>(url, 'qrl_sendRawTransaction', [rawTx])
+  return typeof reply === 'string' && reply.toLowerCase() === expectedHash.toLowerCase()
 }
 
 export interface TxReceipt {
@@ -195,28 +142,8 @@ export async function getTransactionReceipt(
   return jsonRpc<TxReceipt | null>(url, 'qrl_getTransactionReceipt', [hash])
 }
 
-export interface TxByHash {
-  hash: string
-  blockNumber: string | null
-  blockHash: string | null
-  from: string
-  to: string | null
-}
-
-// Fallback for nodes/proxies where receipts aren't (yet) returned but the
-// transaction is queryable. A non-null blockNumber means the tx has been
-// mined; we can't distinguish success vs revert from this alone, so we treat
-// any mined tx as confirmed when receipt isn't available.
-export async function getTransactionByHash(
-  url: string,
-  hash: string
-): Promise<TxByHash | null> {
-  return jsonRpc<TxByHash | null>(url, 'qrl_getTransactionByHash', [hash])
-}
-
 // A synced node's latest block is at most a few 60-second slots old.
 const MAX_LATEST_BLOCK_AGE_S = 300
-const METHOD_NOT_FOUND = -32601
 
 export async function isSynced(url: string, signal?: AbortSignal): Promise<boolean> {
   try {
@@ -233,6 +160,6 @@ export async function isSynced(url: string, signal?: AbortSignal): Promise<boole
     { signal }
   )
   if (!block) return false
-  const ageSeconds = Date.now() / 1000 - Number(hexToBigInt(block.timestamp))
+  const ageSeconds = Date.now() / 1000 - Number(hexToBigInt(block.timestamp, 'block timestamp'))
   return ageSeconds < MAX_LATEST_BLOCK_AGE_S
 }

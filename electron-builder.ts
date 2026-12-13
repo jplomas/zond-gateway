@@ -27,11 +27,31 @@ export default {
     output: `dist/v${version}`,
   },
 
+  // Build-time switches that remove ways to run other code under the
+  // application's identity. Flipped in the packaged binary; a build that
+  // cannot apply them fails.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+    // The page is loaded from file://, which needs these privileges.
+    grantFileProtocolExtraPrivileges: true,
+  },
+
   mac: {
     artifactName,
     icon: `${resources}/build/icons/icon.icns`,
     category: 'public.app-category.utilities',
     target: ['zip', 'dmg', 'dir'],
+    // Signing and notarization run when the release environment provides the
+    // credentials (CSC_LINK / CSC_KEY_PASSWORD and APPLE_API_KEY,
+    // APPLE_API_KEY_ID, APPLE_API_ISSUER). See README "Releases".
+    hardenedRuntime: true,
+    gatekeeperAssess: false,
+    entitlements: `${resources}/build/entitlements.mac.plist`,
+    entitlementsInherit: `${resources}/build/entitlements.mac.plist`,
     extendInfo: {
       // Required for camera access used by airgap (offline phone) signing —
       // scanning the signed transaction back from the phone.

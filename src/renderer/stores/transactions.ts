@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getTransactionByHash, getTransactionReceipt } from '@/helpers/rpc'
+import { getTransactionReceipt } from '@/helpers/rpc'
 import { useNetworkStore } from '@/stores/network'
 
 export type TxStatus = 'pending' | 'confirmed' | 'failed'
@@ -9,7 +9,7 @@ export interface TxRecord {
   hash: string
   from: string
   to: string
-  amount: string // in QRL units, as the user typed it
+  amount: string // in QRL units, formatted from the signed value
   status: TxStatus
   timestamp: number
   chainId?: number | string
@@ -73,54 +73,53 @@ export const useTransactionsStore = defineStore('transactions', () => {
     save()
   }
 
+  const sameChain = (a: unknown, b: unknown) => {
+    try { return BigInt(a as string | number) === BigInt(b as string | number) }
+    catch { return false }
+  }
+
   // One-shot mined-status check. Returns true if the tx settled (confirmed
   // /failed) or is no longer pending. Never schedules further polls.
   //
-  // Prefer the receipt (gives us success vs revert), but fall back to
-  // getTransactionByHash so we still detect confirmation on nodes/proxies
-  // that don't expose receipts. A non-null blockNumber from the by-hash
-  // path is treated as confirmed.
+  // A status is recorded only from a receipt for this exact hash carrying an
+  // explicit success or failure flag, read from an endpoint on the chain the
+  // transaction was sent on. Anything else leaves the record pending: the
+  // endpoint is not trusted to imply a result by omission.
   const checkReceipt = async (hash: string): Promise<boolean> => {
     const tx = transactions.value.find(t => t.hash === hash)
     if (!tx || tx.status !== 'pending') return true
     const networkStore = useNetworkStore()
     const url = networkStore.getApiUrl()
+    if (!url || (tx.chainId !== undefined && !sameChain(tx.chainId, networkStore.chainId))) return false
     try {
       const receipt = await getTransactionReceipt(url, hash)
-      if (receipt) {
-        const status: TxStatus =
-          receipt.status === '0x1' || receipt.status === '0x01' ? 'confirmed'
-          : receipt.status === '0x0' || receipt.status === '0x00' ? 'failed'
-          : 'confirmed' // pre-Byzantium / missing status — treat mined as confirmed
-        settle(hash, status, receipt.blockNumber)
-        return true
+      if (url !== networkStore.getApiUrl()) return false
+      if (receipt && typeof receipt.transactionHash === 'string' && receipt.transactionHash.toLowerCase() === hash.toLowerCase()) {
+        const status: TxStatus | null =
+          receipt.status === '0x1' ? 'confirmed' : receipt.status === '0x0' ? 'failed' : null
+        if (status) {
+          settle(hash, status, typeof receipt.blockNumber === 'string' ? receipt.blockNumber : undefined)
+          return true
+        }
       }
     } catch (err) {
       console.warn('qrl_getTransactionReceipt failed for', hash, err)
     }
-    try {
-      const tx = await getTransactionByHash(url, hash)
-      if (tx && tx.blockNumber) {
-        settle(hash, 'confirmed', tx.blockNumber)
-        return true
-      }
-    } catch (err) {
-      console.warn('qrl_getTransactionByHash failed for', hash, err)
-    }
     return false
   }
 
+  const inFlight = new Set<string>()
+
   const pollOnce = async (hash: string) => {
-    const settled = await checkReceipt(hash)
-    if (settled) {
-      stopPolling(hash)
-      return
-    }
+    if (inFlight.has(hash)) return
+    inFlight.add(hash)
+    let settled: boolean
+    try { settled = await checkReceipt(hash) }
+    finally { inFlight.delete(hash) }
+    stopPolling(hash)
+    if (settled) return
     const tx = transactions.value.find(t => t.hash === hash)
-    if (!tx) {
-      stopPolling(hash)
-      return
-    }
+    if (!tx) return
     const age = Date.now() - tx.timestamp
     const interval = age > SLOW_POLL_AFTER_MS ? SLOW_POLL_INTERVAL_MS : POLL_INTERVAL_MS
     pollers.set(hash, setTimeout(() => pollOnce(hash), interval))
@@ -132,14 +131,15 @@ export const useTransactionsStore = defineStore('transactions', () => {
   }
 
   const add = (tx: TxRecord) => {
-    // De-dupe by hash if the same broadcast somehow lands twice.
-    const existing = transactions.value.findIndex(t => t.hash === tx.hash)
-    if (existing !== -1) {
-      transactions.value[existing] = tx
-    } else {
-      transactions.value.unshift(tx)
+    // Hashes are computed locally from the signed bytes, so an equal hash is
+    // the same transaction: keep the existing record and never overwrite it.
+    if (!transactions.value.some(t => t.hash === tx.hash)) {
+      // Written before it is published: if the save throws, History never
+      // shows a record that was not stored (and, for a local send, not sent).
+      const next = [tx, ...transactions.value]
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next.slice(0, MAX_ENTRIES)))
+      transactions.value = next
     }
-    save()
     if (tx.status === 'pending') schedulePoll(tx.hash)
   }
 
@@ -151,6 +151,18 @@ export const useTransactionsStore = defineStore('transactions', () => {
     if (status !== 'pending') stopPolling(hash)
   }
 
+  // Drops a record whose broadcast the node rejected outright.
+  const remove = (hash: string) => {
+    stopPolling(hash)
+    transactions.value = transactions.value.filter(t => t.hash !== hash)
+    save()
+  }
+
+  const hasPendingFrom = (from: string, chainId: string | number) =>
+    transactions.value.some(t =>
+      t.status === 'pending' && t.from.toLowerCase() === from.toLowerCase() &&
+      t.chainId !== undefined && sameChain(t.chainId, chainId))
+
   const clear = () => {
     for (const hash of pollers.keys()) stopPolling(hash)
     transactions.value = []
@@ -159,8 +171,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
 
   const refresh = async (hash: string) => {
     stopPolling(hash)
-    const settled = await checkReceipt(hash)
-    if (!settled) schedulePoll(hash)
+    await pollOnce(hash)
   }
 
   const refreshAll = async () => {
@@ -170,5 +181,5 @@ export const useTransactionsStore = defineStore('transactions', () => {
 
   load()
 
-  return { transactions, load, add, updateStatus, refresh, refreshAll, clear }
+  return { transactions, load, add, remove, hasPendingFrom, updateStatus, refresh, refreshAll, clear }
 })
