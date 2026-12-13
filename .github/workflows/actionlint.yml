@@ -45,7 +45,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read # checkout repository
-      security-events: write # upload SARIF to GitHub Advanced Security
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,3 +58,8 @@ jobs:
         with:
           persona: pedantic
           config: .github/zizmor.yml
+          # Report in the job log and fail on findings. The default uploads
+          # the results to code scanning instead, which a private repository
+          # without GitHub Code Security does not have: the upload fails, and
+          # with it the job, even when zizmor found nothing.
+          advanced-security: false
