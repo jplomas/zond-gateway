@@ -3,6 +3,16 @@
     <div class="flex-1">
       <div class="group flex items-start gap-4 mb-8">
         <Identicon :hex="identiconHex" :size="72" />
+        <!-- qrCodeSvg is generated locally from the wallet address -->
+        <button
+          v-if="settingsStore.showWalletQrCode && qrCodeSvg"
+          type="button"
+          @click="showQrCodeModal = true"
+          class="order-last shrink-0 size-[88px] bg-white p-1.5 rounded-button border border-border-color hover:border-[var(--accent-color)] transition-colors [&>svg]:size-full"
+          title="Show address QR code"
+          aria-label="Show address QR code"
+          v-html="qrCodeSvg"
+        ></button>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <h1 class="text-2xl font-semibold tracking-tight text-text-primary truncate text-balance">
@@ -19,11 +29,11 @@
               <Edit class="w-4 h-4" />
             </button>
           </div>
-          <div class="flex items-center gap-1.5 mt-1">
-            <p class="text-text-secondary text-xs font-mono tracking-tight break-all">{{ wallet?.address }}</p>
+          <div class="flex items-start gap-1.5 mt-1">
+            <AddressGrid :address="wallet?.address" wide class="text-text-secondary text-xs" />
             <button
               type="button"
-              @click="copyToClipboard(wallet?.address, 'address')"
+              @click="copyToClipboard(toChecksumQAddress(wallet?.address), 'address')"
               class="p-1 text-text-secondary hover:text-text-primary transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
               title="Copy address"
               aria-label="Copy address"
@@ -226,8 +236,8 @@
             <!-- qrCodeSvg is generated locally from the wallet address -->
             <div class="bg-white p-3 rounded-button border border-border-color w-[280px] h-[280px]" v-html="qrCodeSvg"></div>
           </div>
-          <div class="text-center text-text-secondary text-sm font-mono leading-relaxed">
-            <div v-for="(group, i) in groupAddress(wallet?.address || '')" :key="i">{{ group }}</div>
+          <div class="flex justify-center">
+            <AddressGrid :address="wallet?.address" class="text-text-secondary text-sm" />
           </div>
         </template>
       </div>
@@ -259,6 +269,7 @@ import {
 } from 'lucide-vue-next'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
+import { useSettingsStore } from '@/stores/settings'
 import { useNetworkStore } from '@/stores/network'
 import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import Identicon from '@/components/Identicon.vue'
@@ -266,13 +277,15 @@ import WatchBadge from '@/components/WatchBadge.vue'
 import TransactionDetailsModal from '@/components/TransactionDetailsModal.vue'
 import { addressHexBody } from '@/helpers/identicon'
 import { getBalance } from '@/helpers/rpc'
-import { groupAddress, shortenAddress, toQAddress } from '@/helpers/address'
+import AddressGrid from '@/components/AddressGrid.vue'
+import { shortenAddress, toChecksumQAddress, toQAddress } from '@/helpers/address'
 import type { WalletItem } from '@/types/wallet'
 
 const route = useRoute()
 const router = useRouter()
 const walletStore = useWalletStore()
 const toastStore = useToastStore()
+const settingsStore = useSettingsStore()
 const networkStore = useNetworkStore()
 const txStore = useTransactionsStore()
 
@@ -342,7 +355,7 @@ const loadWalletDetails = () => {
   if (found) {
     wallet.value = found
     walletDetails.value = { ...found }
-    generateQrCode(found.address)
+    generateQrCode(toChecksumQAddress(found.address))
   } else {
     router.push('/wallets')
   }

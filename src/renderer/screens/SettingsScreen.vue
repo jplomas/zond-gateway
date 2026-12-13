@@ -2,13 +2,32 @@
   <div class="max-w-2xl mx-auto space-y-8">
     <h1 class="text-2xl font-semibold tracking-tight text-text-primary">Settings</h1>
 
+    <div
+      v-if="biometricRemovalError"
+      role="alert"
+      class="rounded-card border border-[var(--color-brand-danger)]/40 bg-[var(--color-brand-danger-soft)] p-4 flex items-start justify-between gap-4 text-sm text-[var(--color-brand-danger-hover)]"
+    >
+      <p class="text-pretty">
+        A Touch ID credential is still stored in the macOS keychain and could not be removed
+        ({{ biometricRemovalError }}). It holds an app password that should no longer be kept.
+      </p>
+      <button
+        type="button"
+        @click="retryBiometricRemoval"
+        :disabled="biometricBusy"
+        class="shrink-0 px-3 py-1.5 rounded-button border border-[var(--color-brand-danger)]/40 hover:bg-[var(--color-brand-danger)]/10 text-xs font-medium whitespace-nowrap disabled:opacity-50"
+      >
+        {{ biometricBusy ? 'Removing…' : 'Retry removal' }}
+      </button>
+    </div>
+
     <section class="rounded-card border border-border-color overflow-hidden">
       <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">Appearance</h2>
 
       <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
         <div class="min-w-0">
           <div class="text-text-primary font-medium text-sm">Wallet QR Code</div>
-          <div class="text-text-secondary text-xs text-pretty">Show QR code in wallet details</div>
+          <div class="text-text-secondary text-xs text-pretty">Show the address QR code on each wallet's page. When off, it is still available from Receive.</div>
         </div>
         <button
           type="button"
@@ -28,6 +47,37 @@
             ]"
           />
         </button>
+      </div>
+
+      <div class="border-t border-border-color/70 px-5 py-4">
+        <div class="text-text-primary font-medium text-sm">Address icon</div>
+        <div class="text-text-secondary text-xs text-pretty">
+          The picture drawn from each address. Zondicon is the default and the most distinctive. Whichever icon
+          you choose, it is only a quick visual aid: always check the full address, character by character,
+          before sending.
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Address icon style">
+          <!-- Native radios: arrow keys move and select within the group. -->
+          <label
+            v-for="option in IDENTICON_STYLES"
+            :key="option"
+            class="flex flex-col items-center gap-1.5 rounded-button border px-3 py-2 text-xs transition-colors cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent-color)]"
+            :class="settingsStore.identiconStyle === option
+              ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/10 text-text-primary'
+              : 'border-border-color text-text-secondary hover:text-text-primary hover:bg-bg-secondary'"
+          >
+            <input
+              type="radio"
+              name="identicon-style"
+              class="sr-only"
+              :value="option"
+              :checked="settingsStore.identiconStyle === option"
+              @change="chooseIdenticonStyle(option, $event)"
+            />
+            <Identicon :hex="identiconPreviewHex" :size="40" :variant="option" />
+            {{ IDENTICON_STYLE_LABELS[option] }}
+          </label>
+        </div>
       </div>
 
       <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
@@ -84,6 +134,30 @@
             <option value="name-desc">Name Z–A</option>
             <option value="balance-desc">Balance high → low</option>
             <option value="balance-asc">Balance low → high</option>
+          </select>
+          <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">Signing</h2>
+
+      <div class="border-t border-border-color/70 px-5 py-4 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <label for="default-signer" class="block text-text-primary font-medium text-sm">Default signer</label>
+          <div class="text-text-secondary text-xs text-pretty">How a wallet signs the first time you send from it. After that each wallet remembers the signer it last used. Latch keeps private keys off this device.</div>
+        </div>
+        <div class="inline-grid grid-cols-[1fr_--spacing(8)]">
+          <select
+            id="default-signer"
+            name="defaultSigner"
+            v-model="defaultSigner"
+            class="col-span-full row-start-1 appearance-none pr-8 bg-input-bg text-input-text border border-input-border rounded-button px-3 py-1.5 text-sm"
+          >
+            <option value="airgap">Offline phone (Latch)</option>
+            <option value="file">Wallet file</option>
+            <option value="paste">Paste secret</option>
           </select>
           <ChevronDown class="pointer-events-none col-start-2 row-start-1 place-self-center w-4 h-4 text-text-secondary" />
         </div>
@@ -196,14 +270,16 @@
                   id="testnet"
                   name="network"
                   value="testnet"
-                  aria-disabled="true"
                   :checked="networkStore.networkType === 'testnet'"
-                  disabled
+                  @change="selectNetwork('testnet')"
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
-                <label for="testnet" class="text-sm font-medium text-text-secondary opacity-50 cursor-not-allowed" @click.stop>Testnet</label>
+                <label for="testnet" class="text-sm font-medium text-text-primary" @click.stop>Testnet</label>
               </div>
+              <p v-if="networkStore.networkType === 'testnet'" class="text-xs text-text-secondary break-all">
+                {{ TESTNET.name }} · Chain ID {{ Number(TESTNET.chainId) }} ({{ TESTNET.chainId }}) · {{ TESTNET.endpoint }}
+              </p>
               <div class="flex items-center gap-3">
                 <input
                   type="radio"
@@ -211,13 +287,13 @@
                   name="network"
                   value="custom"
                   :checked="networkStore.networkType === 'custom'"
-                  @change="networkStore.setNetworkType('custom')"
+                  @change="selectNetwork('custom')"
                   @click.stop
                   class="h-4 w-4 accent-[var(--color-brand-primary)]"
                 />
                 <label for="custom" class="text-sm font-medium text-text-primary" @click.stop>Custom</label>
               </div>
-              <p class="text-xs text-text-secondary">Mainnet and Testnet presets are unavailable during prerelease. Enter both fields for your custom network.</p>
+              <p v-if="networkStore.networkType === 'custom'" class="text-xs text-text-secondary">Enter both fields for your custom network. Mainnet is not available yet.</p>
               <div v-if="networkStore.networkType === 'custom'" class="w-full space-y-2" @click.stop>
                 <label for="custom-chain-id" class="block text-sm font-medium text-text-primary">Chain ID</label>
                 <input id="custom-chain-id" name="customChainId" v-model="draftChainId" type="text" placeholder="Decimal or 0x-prefixed hex" maxlength="80" spellcheck="false" autocomplete="off" class="w-full px-3 py-2 border border-input-border rounded-button bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]" />
@@ -337,7 +413,7 @@
                   <div class="text-text-secondary text-xs">Reset the application to its initial state</div>
                 </div>
                 <button
-                  @click.stop="clearState"
+                  @click.stop="handleSettingClick('Clear All Data')"
                   type="button"
                   class="px-3 py-1.5 text-xs font-medium text-[var(--color-brand-danger)] border border-[var(--color-brand-danger)]/30 rounded-button hover:bg-[var(--color-brand-danger-soft)] transition-colors"
                 >
@@ -376,7 +452,8 @@
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-semibold text-[var(--qrl-dark)] dark:text-text-primary">Clear All Data</h2>
           <button
-            @click="showClearDataModal = false"
+            @click="closeClearDataModal"
+            :disabled="clearDataBusy"
             class="p-2 text-[var(--qrl-dark)] dark:text-text-secondary hover:text-[var(--qrl-dark)]/80 dark:hover:text-text-primary transition-colors"
           >
             <X class="w-5 h-5" />
@@ -414,9 +491,11 @@
             />
           </div>
         </div>
+        <p v-if="clearDataError" class="mb-4 text-sm text-red-600 dark:text-red-400">{{ clearDataError }}</p>
         <div class="flex justify-end gap-4">
           <button 
-            @click="showClearDataModal = false" 
+            @click="closeClearDataModal"
+            :disabled="clearDataBusy"
             class="px-4 py-2 rounded-button border border-border-color bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[var(--qrl-dark)] dark:text-white"
           >
             Cancel
@@ -424,9 +503,9 @@
           <button
             @click="handleClearData" 
             class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="!canClearData"
+            :disabled="!canClearData || clearDataBusy"
           >
-            Clear All Data
+            {{ clearDataBusy ? 'Erasing…' : 'Clear All Data' }}
           </button>
         </div>
       </div>
@@ -507,6 +586,7 @@
           </div>
         </div>
 
+        <p v-if="passwordChangeError" class="mb-4 text-sm text-red-600 dark:text-red-400">{{ passwordChangeError }}</p>
         <div class="flex justify-end gap-4 mt-6">
           <button
             @click="showPasswordModal = false"
@@ -592,11 +672,11 @@
         </div>
         <div class="mb-4">
           <p class="text-[var(--qrl-dark)] dark:text-text-secondary mb-4">
-            This will remove password protection from your wallet. Anyone with access to your device will be able to access your funds.
+            This removes the screen lock. Anyone using this computer will be able to see your address book and history. Your funds are not affected: this app never stores signing keys.
           </p>
-          <div v-if="passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil" class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 rounded-button">
+          <div v-if="clearPasswordError" class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 rounded-button">
             <p class="text-red-600 dark:text-red-400">
-              Account is temporarily locked due to too many failed attempts. Please try again later.
+              {{ clearPasswordError }}
             </p>
           </div>
           <div class="space-y-4">
@@ -745,9 +825,9 @@
         <div class="rounded-button border border-[var(--color-brand-danger)]/40 bg-[var(--color-brand-danger-soft)] p-3 mb-4 flex items-start gap-2">
           <AlertCircle class="w-4 h-4 mt-0.5 text-[var(--color-brand-danger)] shrink-0" />
           <p class="text-xs text-[var(--color-brand-danger-hover)] text-pretty">
-            Restoring replaces your current address book, settings, password, and
-            transaction history. The current state can't be recovered unless you
-            backed it up first.
+            Restoring replaces your current address book, settings and transaction
+            history. The app password on this computer is kept. The current state
+            can't be recovered unless you backed it up first.
           </p>
         </div>
 
@@ -771,6 +851,7 @@
                 name="restoreFile"
                 class="hidden"
                 accept=".json,application/json"
+                :disabled="restoreBusy"
                 @change="handleRestoreFileSelect"
               />
               <p v-if="!restoreFileLoaded" class="text-sm text-text-primary">
@@ -790,12 +871,36 @@
               id="restorePassword"
               name="restorePassword"
               v-model="restorePassword"
+              :disabled="restoreBusy"
               type="password"
               autocomplete="current-password"
               class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
               placeholder="Enter the password used when this backup was created"
               @keydown.enter="canRestore && restoreBackup()"
             />
+          </div>
+
+          <div v-if="passwordStore.hasPassword">
+            <label for="restoreAppPassword" class="block text-sm font-medium text-text-primary mb-1">
+              Current App Password
+            </label>
+            <input
+              id="restoreAppPassword"
+              name="restoreAppPassword"
+              v-model="restoreAppPassword"
+              :disabled="restoreBusy"
+              type="password"
+              autocomplete="off"
+              class="w-full px-4 py-2 rounded-button border border-input-border bg-input-bg text-input-text focus:outline-2 -outline-offset-1 focus:outline-[var(--accent-color)]"
+              placeholder="Required to replace the data on this computer"
+            />
+          </div>
+
+          <div v-if="restorePreview" class="rounded-button border border-border-color p-3 text-xs text-text-secondary">
+            <p class="font-medium text-text-primary mb-1">This backup contains</p>
+            <p>{{ restorePreview.wallets }} address book entries · {{ restorePreview.transactions }} history entries</p>
+            <p class="break-all">RPC endpoint: {{ restorePreview.endpoint || 'none' }}</p>
+            <p class="mt-1">Check the endpoint and, after restoring, the addresses: a backup from someone else can replace both.</p>
           </div>
 
           <label class="flex items-start gap-2 cursor-pointer select-none">
@@ -805,8 +910,8 @@
               class="mt-0.5 h-4 w-4 accent-[var(--color-brand-primary)]"
             />
             <span class="text-xs text-text-secondary text-pretty">
-              I understand this will replace my existing wallets, settings,
-              password, and transaction history.
+              I understand this will replace my existing address book, settings and
+              transaction history. The app password on this computer is kept.
             </span>
           </label>
         </div>
@@ -830,7 +935,7 @@
             class="px-4 py-2 rounded-button bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 font-medium flex items-center gap-2"
           >
             <Loader v-if="restoreBusy" class="w-4 h-4 animate-spin" />
-            {{ restoreBusy ? 'Restoring…' : 'Restore' }}
+            {{ restoreBusy ? 'Restoring…' : restorePreview ? 'Replace my data' : 'Check backup' }}
           </button>
         </div>
       </div>
@@ -839,11 +944,14 @@
 </template>
 
 <script setup lang="ts">
-import { validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
+import { TESTNET, validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
 import { ref, onMounted, watch, onUnmounted, computed, type Component } from 'vue'
 import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useThemeStore } from '@/stores/theme'
-import { useSettingsStore } from '@/stores/settings'
+import { useSettingsStore, type DefaultSigner } from '@/stores/settings'
+import Identicon from '@/components/Identicon.vue'
+import { addressHexBody } from '@/helpers/identicon'
+import { IDENTICON_STYLES, IDENTICON_STYLE_LABELS, type IdenticonStyle } from '@/helpers/identiconStyles'
 import type { AddressBookGrouping, AddressBookSort } from '@/helpers/addressBook'
 import { usePasswordStore } from '@/stores/password'
 import { useNetworkStore } from '@/stores/network'
@@ -852,12 +960,16 @@ import {
   encryptBackup,
   decryptBackup,
   applyBackup,
+  describeBackup,
+  MAX_BACKUP_FILE_BYTES,
+  type BackupPayload,
   snapshotLocalStorage,
   downloadBackup,
   suggestedBackupName,
   type EncryptedBackupFile,
 } from '@/helpers/backupFile'
 import { useToastStore } from '@/stores/toast'
+import { useWalletStore } from '@/stores/wallet'
 
 interface SettingSection {
   icon: Component
@@ -922,6 +1034,10 @@ const addressBookSort = computed<AddressBookSort>({
   get: () => settingsStore.addressBookSort,
   set: value => settingsStore.setAddressBookSort(value),
 })
+const defaultSigner = computed<DefaultSigner>({
+  get: () => settingsStore.defaultSigner,
+  set: value => saveSetting(() => settingsStore.setDefaultSigner(value)),
+})
 
 const appVersion = ref('0.0.0')
 const showClearDataModal = ref(false)
@@ -963,10 +1079,10 @@ const testEndpoint = async () => {
   const config = validateCustomNetwork(draftEndpoint.value, draftChainId.value)
   endpointTestStatus.value = 'testing'; endpointTestMessage.value = ''
   try {
-    const json = await window.electron.ipcRenderer.invoke('rpc-test', {url:config.endpoint})
+    if (!window.zond) throw Error('Not available outside the desktop application')
+    const reported = await window.zond.rpcTest(config.endpoint)
     if (generation !== endpointTestGeneration) return
-    if (json?.error) throw Error(json.error.message || 'RPC error')
-    const actual = validateRpcChainId(json?.result, config.chainId)
+    const actual = validateRpcChainId(reported, config.chainId)
     endpointTestStatus.value = 'success'
     endpointTestMessage.value = `Connected · Chain ID ${actual} matches`
   } catch (err) {
@@ -974,6 +1090,10 @@ const testEndpoint = async () => {
     endpointTestStatus.value = 'failure'
     endpointTestMessage.value = err instanceof Error ? err.message : 'Connection failed'
   }
+}
+const selectNetwork = (type: 'testnet' | 'custom') => {
+  try { networkStore.setNetworkType(type) }
+  catch (err) { toastStore.showToast(err instanceof Error ? err.message : 'Could not change network', 'error') }
 }
 const saveEndpoint = () => {
   if (!endpointDirty.value || !networkDraftValid.value) return
@@ -988,6 +1108,25 @@ const saveEndpoint = () => {
 }
 
 const toastStore = useToastStore()
+// If the choice could not be saved, put the native radio back on the stored one.
+const chooseIdenticonStyle = (option: IdenticonStyle, event: Event) => {
+  saveSetting(() => settingsStore.setIdenticonStyle(option))
+  if (settingsStore.identiconStyle !== option) {
+    const group = (event.target as HTMLInputElement).form ?? document
+    const stored = group.querySelector<HTMLInputElement>(`input[name="identicon-style"][value="${settingsStore.identiconStyle}"]`)
+    if (stored) stored.checked = true
+  }
+}
+// A setting that cannot be saved is not applied; say so instead of failing silently.
+const saveSetting = (apply: () => void) => {
+  try { apply() } catch (err) {
+    console.error('Saving settings failed:', err)
+    toastStore.showToast('Could not save this setting. It was not changed.', 'error')
+  }
+}
+// Previews use the first address in the address book, or a fixed sample.
+const SAMPLE_ICON_HEX = '458f5562d6507318e05b05379789238adb1b896a4b07c53fc5200a42b8685196270524fbdc8455dc60c44ac97c8a17f263ac3a07a13f8383294d92ce68d6e3b8'
+const identiconPreviewHex = computed(() => addressHexBody(useWalletStore().wallets[0]?.address) ?? SAMPLE_ICON_HEX)
 
 const showBackupModal = ref(false)
 const backupPassword = ref('')
@@ -1051,11 +1190,22 @@ const restoreFileLoaded = ref(false)
 const restoreFileName = ref('')
 const restoreFileContent = ref<EncryptedBackupFile | null>(null)
 const restoreFileInput = ref<HTMLInputElement | null>(null)
+const restoreAppPassword = ref('')
+// Set once the file has been decrypted and validated; nothing is replaced
+// until the user has seen this and confirmed a second time.
+const restorePayload = ref<BackupPayload | null>(null)
+const restorePreview = computed(() => (restorePayload.value ? describeBackup(restorePayload.value.data) : null))
+
+// The preview belongs to the password it was decrypted with. Editing the
+// password returns the dialog to the check step.
+watch(restorePassword, () => { if (!restoreBusy.value) restorePayload.value = null })
 
 const canRestore = computed(
   () =>
     restoreFileLoaded.value &&
+    !restoreReading.value &&
     restorePassword.value.length > 0 &&
+    (!passwordStore.hasPassword || restoreAppPassword.value.length > 0) &&
     restoreAcknowledged.value
 )
 
@@ -1067,6 +1217,10 @@ const openRestoreModal = () => {
   restoreFileLoaded.value = false
   restoreFileName.value = ''
   restoreFileContent.value = null
+  restoreAppPassword.value = ''
+  restorePayload.value = null
+  restoreSession++
+  restoreReading.value = false
   if (restoreFileInput.value) restoreFileInput.value.value = ''
   showRestoreModal.value = true
 }
@@ -1080,6 +1234,10 @@ const closeRestoreModal = () => {
   restoreFileLoaded.value = false
   restoreFileName.value = ''
   restoreFileContent.value = null
+  restoreAppPassword.value = ''
+  restorePayload.value = null
+  restoreSession++
+  restoreReading.value = false
   if (restoreFileInput.value) restoreFileInput.value.value = ''
 }
 
@@ -1095,23 +1253,43 @@ const handleRestoreFileSelect = (e: Event) => {
   if (file) readRestoreFile(file)
 }
 
+// Each read (and each opening or closing of the dialog) starts a new session.
+// A read that finishes after it has been superseded commits nothing.
+let restoreSession = 0
+const restoreReading = ref(false)
+
 const readRestoreFile = async (file: File) => {
+  if (restoreBusy.value) return
+  const session = ++restoreSession
   restoreError.value = ''
+  // The previous file is dropped at once, so nothing can be previewed or
+  // applied from it while its replacement is being read.
+  restorePayload.value = null
+  restoreFileLoaded.value = false
+  restoreFileContent.value = null
+  restoreFileName.value = ''
+  restoreReading.value = true
   try {
+    if (file.size > MAX_BACKUP_FILE_BYTES) throw new Error('Backup file is too large')
     const text = await file.text()
     const parsed = JSON.parse(text)
     if (parsed?.type !== 'zond-wallet-backup' || parsed?.Crypto?.kdf !== 'scrypt') {
-      throw new Error('Not a Zond wallet backup file')
+      throw new Error('Not a Zond Gateway backup file')
     }
+    if (session !== restoreSession) return
+    restorePayload.value = null
     restoreFileContent.value = parsed as EncryptedBackupFile
     restoreFileName.value = file.name
     restoreFileLoaded.value = true
   } catch (err) {
+    if (session !== restoreSession) return
     restoreFileLoaded.value = false
     restoreFileContent.value = null
     restoreFileName.value = ''
     restoreError.value =
       err instanceof Error ? err.message : 'Could not read backup file'
+  } finally {
+    if (session === restoreSession) restoreReading.value = false
   }
 }
 
@@ -1121,8 +1299,24 @@ const restoreBackup = async () => {
   restoreBusy.value = true
   try {
     await new Promise(resolve => setTimeout(resolve, 0))
-    const payload = decryptBackup(restoreFileContent.value, restorePassword.value)
-    applyBackup(payload)
+    if (passwordStore.hasPassword && !passwordStore.validatePassword(restoreAppPassword.value)) {
+      throw new Error('Current app password is incorrect')
+    }
+    if (!restorePayload.value) {
+      // First step: decrypt and validate, then show what the file contains.
+      restorePayload.value = decryptBackup(restoreFileContent.value, restorePassword.value)
+      restoreBusy.value = false
+      return
+    }
+    // What was previewed is what gets applied: taken before the await below,
+    // during which the file and password controls are locked (restoreBusy).
+    const confirmed = restorePayload.value
+    // The stored Touch ID credential belongs to the data being replaced. It
+    // goes first: if it cannot be removed, nothing is replaced.
+    if (!(await removeBiometricCredential())) {
+      throw new Error(`Nothing was replaced: the Touch ID credential could not be removed (${biometricRemovalError.value}). Try again.`)
+    }
+    applyBackup(confirmed)
     // A hard reload re-initialises every store from the freshly restored
     // localStorage, which is simpler than poking each store individually.
     window.location.reload()
@@ -1138,12 +1332,49 @@ const showBiometricModal = ref(false)
 const biometricPassword = ref('')
 const biometricError = ref('')
 
+// Why the stored Touch ID credential could not be removed, while it is still
+// there. Shown at the top of the page with a retry button.
+const biometricRemovalError = ref('')
+
+// Removes the Touch ID credential. False, with the reason recorded, if the
+// main process reports a failure or cannot be reached.
+const removeBiometricCredential = async (): Promise<boolean> => {
+  try {
+    const result = await window.zond?.biometric.clear()
+    if (result && !result.success) throw new Error(result.error || 'unknown error')
+    biometricRemovalError.value = ''
+    return true
+  } catch (err) {
+    biometricRemovalError.value = err instanceof Error ? err.message : 'unknown error'
+    return false
+  }
+}
+
+const retryBiometricRemoval = async () => {
+  if (biometricBusy.value) return
+  biometricBusy.value = true
+  try {
+    if (await removeBiometricCredential()) {
+      settingsStore.setBiometricEnabled(false)
+      toastStore.showToast('Touch ID credential removed', 'success')
+    }
+    await refreshBiometricSupport()
+  } finally {
+    biometricBusy.value = false
+  }
+}
+
 const refreshBiometricSupport = async () => {
   try {
-    const probe = await window.electron.ipcRenderer.invoke('biometric-available')
+    const probe = await window.zond?.biometric.status()
     biometricSupported.value = Boolean(probe?.supported)
     if (!probe?.hasCredential && settingsStore.biometricEnabled) {
       settingsStore.setBiometricEnabled(false)
+    }
+    // A credential with Touch ID unlock off is a leftover from a removal that
+    // failed, possibly before a reload.
+    if (probe?.hasCredential && !settingsStore.biometricEnabled && !biometricRemovalError.value) {
+      biometricRemovalError.value = 'an earlier removal did not complete'
     }
   } catch {
     biometricSupported.value = false
@@ -1155,8 +1386,9 @@ const toggleBiometric = async () => {
   if (settingsStore.biometricEnabled) {
     biometricBusy.value = true
     try {
-      await window.electron.ipcRenderer.invoke('biometric-clear')
-      settingsStore.setBiometricEnabled(false)
+      // Stays enabled if the credential is still there; the notice at the top
+      // of the page explains and offers a retry.
+      if (await removeBiometricCredential()) settingsStore.setBiometricEnabled(false)
       await refreshBiometricSupport()
     } finally {
       biometricBusy.value = false
@@ -1175,17 +1407,14 @@ const confirmEnableBiometric = async () => {
   }
   biometricBusy.value = true
   try {
-    const result = await window.electron.ipcRenderer.invoke('biometric-setup', {
-      password: biometricPassword.value,
-      reason: 'Enable Touch ID unlock for Zond Wallet',
-    })
+    const result = await window.zond?.biometric.enable(biometricPassword.value)
     if (result?.success) {
       settingsStore.setBiometricEnabled(true)
       showBiometricModal.value = false
       biometricPassword.value = ''
       await refreshBiometricSupport()
     } else {
-      biometricError.value = result?.error || 'Failed to enable Touch ID'
+      biometricError.value = (result && !result.success && result.error) || 'Failed to enable Touch ID'
     }
   } finally {
     biometricBusy.value = false
@@ -1196,47 +1425,28 @@ const router = useRouter()
 const route = useRoute()
 
 const isValidPassword = computed(() => {
-  console.log('Checking password validity:')
-  console.log('- hasPassword:', passwordStore.hasPassword)
-  console.log('- newPassword length:', newPassword.value.length)
-  console.log('- passwords match:', newPassword.value === confirmPassword.value)
   
   if (!passwordStore.hasPassword) {
     const isValid = newPassword.value.length >= 8 && newPassword.value === confirmPassword.value
-    console.log('- isValid (new password):', isValid)
     return isValid
   }
   const isValid = currentPassword.value && newPassword.value.length >= 8 && newPassword.value === confirmPassword.value
-  console.log('- isValid (change password):', isValid)
   return isValid
 })
 
 const canClearData = computed(() => {
   if (confirmationCode.value !== generatedCode.value) return false
-  if (passwordStore.hasPassword) {
-    return passwordStore.validatePassword(passwordConfirmation.value)
-  }
-  return true
+  // The password itself is checked once, on submit (it is a slow hash).
+  return !passwordStore.hasPassword || passwordConfirmation.value.length > 0
 })
+const clearDataError = ref('')
+const clearPasswordError = ref('')
 
-const canClearPassword = computed(() => {
-  console.log('Checking clear password conditions:')
-  console.log('- Password state:', passwordStore.passwordState)
-  console.log('- Clear password value:', clearPassword.value)
-  console.log('- Confirmation checked:', confirmClear.value)
-  
-  // Only check if account is locked
-  if (passwordStore.passwordState?.lockedUntil && Date.now() < passwordStore.passwordState.lockedUntil) {
-    return false
-  }
-  
-  // Button is enabled as long as we have a password and confirmation is checked
-  return clearPassword.value.length > 0 && confirmClear.value
-})
+const canClearPassword = computed(() => clearPassword.value.length > 0 && confirmClear.value)
 
 // Generate a random 6-digit code
 const generateConfirmationCode = () => {
-  generatedCode.value = Math.floor(100000 + Math.random() * 900000).toString()
+  generatedCode.value = (100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)).toString()
 }
 
 onMounted(() => {
@@ -1251,18 +1461,13 @@ onMounted(() => {
 
   // Check for setPassword query parameter
   const urlParams = new URLSearchParams(window.location.search)
-  console.log('URL Search params:', urlParams.toString())
-  console.log('setPassword param:', urlParams.get('setPassword'))
   
   if (urlParams.get('setPassword') === 'true') {
-    console.log('Should show password modal')
     isSecurityExpanded.value = true
     selectedSetting.value = 'Security'
     // Show password modal after a short delay
     setTimeout(() => {
-      console.log('Setting showPasswordModal to true')
       showPasswordModal.value = true
-      console.log('showPasswordModal is now:', showPasswordModal.value)
     }, 100)
   }
 })
@@ -1272,28 +1477,9 @@ watch(() => themeStore.theme, (newTheme) => {
   selectedTheme.value = newTheme
 })
 
-// Watch for password state changes
-watch(() => passwordStore.hasPassword, (newValue) => {
-  console.log('Password state changed:', newValue)
-  console.log('Password store state:', passwordStore.passwordState)
-}, { immediate: true })
-
-// Watch for password store state changes
-watch(() => passwordStore.passwordState, (newState) => {
-  console.log('Password store state changed:', newState)
-  console.log('hasPassword:', passwordStore.hasPassword)
-}, { deep: true, immediate: true })
-
-// Add a watcher for showPasswordModal
-watch(showPasswordModal, (newVal) => {
-  console.log('showPasswordModal changed to:', newVal)
-})
-
 // Watch for route changes
 watch(() => route.query, (query) => {
-  console.log('Route query changed:', query)
   if (query.setPassword === 'true') {
-    console.log('Should show password modal from route change')
     isSecurityExpanded.value = true
     selectedSetting.value = 'Security'
     showPasswordModal.value = true
@@ -1324,77 +1510,70 @@ const handleSettingClick = (title: string) => {
     isBackupExpanded.value = !isBackupExpanded.value
     selectedSetting.value = isBackupExpanded.value ? 'Backup' : null
   } else if (title === 'Clear All Data') {
-    // Clear password state first
-    passwordStore.clearPassword()
-    // Clear localStorage
-    localStorage.clear()
-    // Reset settings
-    settingsStore.hasChosenNoPassword = false
-    settingsStore.showWalletQrCode = true
-    settingsStore.saveSettings()
-    
-    // Reset network settings
-    networkStore.resetNetworkSettings()
-    networkStore.isDebugMode = false
-    networkStore.saveNetworkSettings()
-    
+    // Only opens the confirmation. Nothing is erased until handleClearData
+    // has checked the code and the password.
+    confirmationCode.value = ''
+    passwordConfirmation.value = ''
+    clearDataError.value = ''
     generateConfirmationCode()
     showClearDataModal.value = true
     // Use setTimeout to ensure the modal is rendered before focusing
     setTimeout(() => {
       confirmationInput.value?.focus()
     }, 0)
-  } else if (title === 'DEBUG') {
-    // Reset app to initial state
-    passwordStore.clearPassword()
-    localStorage.clear()
-    settingsStore.hasChosenNoPassword = false
-    settingsStore.showWalletQrCode = true
-    settingsStore.saveSettings()
-    
-    // Redirect to home screen which will show the initial setup
-    router.push('/')
-  } else {
-    // TODO: Implement actual settings functionality
-    console.log('Selected setting:', title)
   }
 }
 
-const handleClearData = () => {
-  if (!canClearData.value) return
-
-  // Clear password state first
-  passwordStore.clearPassword()
-  
-  // Clear localStorage
+// Erases everything this application has stored, then restarts the page so no
+// store keeps a copy in memory that could be written back.
+// Throws, having erased nothing from local storage, if the main process could
+// not remove what it holds (the Touch ID credential and the saved endpoint):
+// a half-finished wipe must not look like a finished one.
+const wipeAllData = async () => {
+  const cleared = await window.zond?.biometric.clear()
+  if (cleared && !cleared.success) {
+    throw new Error(`Nothing was erased: ${cleared.error || 'the Touch ID credential could not be removed'}. Try again.`)
+  }
+  try {
+    await window.zond?.setRpcEndpoint('')
+  } catch (err) {
+    // The credential is already gone; show Touch ID as off rather than as it was.
+    await refreshBiometricSupport()
+    throw new Error(`The Touch ID credential was removed, but the address book, history and settings remain: the saved RPC endpoint could not be reset (${err instanceof Error ? err.message : 'unknown error'}). Try again.`)
+  }
   localStorage.clear()
-  
-  // Reset settings
-  settingsStore.hasChosenNoPassword = false
-  settingsStore.showWalletQrCode = true
-  settingsStore.saveSettings()
-  
-  // Reset network settings
-  networkStore.resetNetworkSettings()
-  networkStore.isDebugMode = false
-  networkStore.saveNetworkSettings()
+  window.location.hash = '#/'
+  window.location.reload()
+}
 
-  // Close modal and reset form
-  showClearDataModal.value = false
-  confirmationCode.value = ''
-  passwordConfirmation.value = ''
-  
-  // Redirect to home screen which will show the initial setup
-  router.push('/')
+const clearDataBusy = ref(false)
+const closeClearDataModal = () => {
+  if (!clearDataBusy.value) showClearDataModal.value = false
+}
+
+const handleClearData = async () => {
+  if (!canClearData.value || clearDataBusy.value) return
+  clearDataError.value = ''
+  if (passwordStore.hasPassword && !passwordStore.validatePassword(passwordConfirmation.value)) {
+    clearDataError.value = 'Incorrect password'
+    return
+  }
+  clearDataBusy.value = true
+  try {
+    // On success the page reloads, so the busy state is only cleared on failure.
+    await wipeAllData()
+  } catch (err) {
+    clearDataError.value = err instanceof Error ? err.message : 'Nothing was erased: cleanup failed. Try again.'
+    clearDataBusy.value = false
+  }
 }
 
 const handleThemeChange = () => {
-  console.log('Theme changed to:', selectedTheme.value)
   themeStore.setTheme(selectedTheme.value)
 }
 
 const fetchAppVersion = async () => {
-  appVersion.value = await window.App.getAppVersion()
+  appVersion.value = (await window.zond?.getAppVersion()) ?? ''
 }
 
 // Add keyboard event handler
@@ -1406,134 +1585,73 @@ const handleKeydown = (e: KeyboardEvent) => {
 
 const handleEnterKey = (e: KeyboardEvent) => {
   e.preventDefault() // Prevent form submission
-  if (confirmationCode.value === generatedCode.value) {
-    handleClearData()
-  }
+  handleClearData()
 }
 
-const handlePasswordChange = () => {
-  console.log('handlePasswordChange called')
-  console.log('isValidPassword:', isValidPassword.value)
-  console.log('newPassword:', newPassword.value)
-  console.log('hasPassword before change:', passwordStore.hasPassword)
-  console.log('passwordState before change:', passwordStore.passwordState)
+const passwordChangeError = ref('')
 
-  if (!isValidPassword.value) {
-    console.log('Password is not valid')
-    return
-  }
+const handlePasswordChange = async () => {
+  passwordChangeError.value = ''
+  if (!isValidPassword.value) return
 
-  try {
-    if (!passwordStore.hasPassword) {
-      console.log('Setting initial password')
-      passwordStore.setPassword(newPassword.value)
-      console.log('Password set, updating settings')
-      settingsStore.setNoPasswordChoice(false)
-      console.log('Settings updated')
-    } else {
-      console.log('Changing existing password')
-      if (!passwordStore.validatePassword(currentPassword.value)) {
-        console.log('Current password is incorrect')
-        return
-      }
-      passwordStore.setPassword(newPassword.value)
+  if (!passwordStore.hasPassword) {
+    passwordStore.setPassword(newPassword.value)
+    settingsStore.setNoPasswordChoice(false)
+  } else {
+    if (!passwordStore.validatePassword(currentPassword.value)) {
+      passwordChangeError.value = 'Current password is incorrect'
+      return
     }
-
-    // Reset form and close modal
-    currentPassword.value = ''
-    newPassword.value = ''
-    confirmPassword.value = ''
-    showPasswordModal.value = false
-    
-    // Force settings to save and reload password state
-    settingsStore.saveSettings()
-    passwordStore.loadPasswordState()
-    
-    console.log('Password change completed successfully')
-    console.log('hasPassword after change:', passwordStore.hasPassword)
-    console.log('passwordState after change:', passwordStore.passwordState)
-
-    // If this was initial setup, redirect back to home
-    if (route.query.isInitialSetup === 'true') {
-      router.push('/')
-    }
-  } catch (error) {
-    console.error('Error in handlePasswordChange:', error)
-  }
-}
-
-const handleClearPassword = () => {
-  console.log('handleClearPassword called')
-  console.log('Password state before clear:', passwordStore.passwordState)
-  console.log('hasPassword before clear:', passwordStore.hasPassword)
-  console.log('Clear password value:', clearPassword.value)
-  console.log('Confirmation checked:', confirmClear.value)
-  console.log('canClearPassword:', canClearPassword.value)
-
-  if (!canClearPassword.value) {
-    console.log('Cannot clear password - conditions not met')
-    return
+    passwordStore.setPassword(newPassword.value)
+    // The stored Touch ID credential holds the old password. Remove it; the
+    // user re-enables Touch ID with the new one.
+    await retireBiometric()
   }
 
-  // Validate password only when button is clicked
-  if (!passwordStore.validatePassword(clearPassword.value)) {
-    console.log('Password validation failed')
-    // Show error message
-    alert('Incorrect password. Please try again.')
-    return
-  }
-
-  try {
-    console.log('Clearing password...')
-    // Clear password and force state update
-    passwordStore.clearPassword()
-    // Force reload password state
-    passwordStore.loadPasswordState()
-    
-    console.log('Password state after clear:', passwordStore.passwordState)
-    console.log('hasPassword after clear:', passwordStore.hasPassword)
-    
-    // Update settings
-    settingsStore.setNoPasswordChoice(true)
-    settingsStore.saveSettings()
-    
-    // Reset form and close modal
-    clearPassword.value = ''
-    confirmClear.value = false
-    showClearPasswordModal.value = false
-    
-    // Force UI update by toggling security section
-    isSecurityExpanded.value = false
-    setTimeout(() => {
-      isSecurityExpanded.value = true
-    }, 0)
-    
-    console.log('Password cleared successfully')
-  } catch (error) {
-    console.error('Error clearing password:', error)
-  }
-}
-
-// Add clearState function
-const clearState = () => {
-  // Clear all localStorage items
-  localStorage.clear()
-  
-  // Reset network store state
-  networkStore.resetNetworkSettings()
-  networkStore.isDebugMode = false
-  networkStore.saveNetworkSettings()
-  
-  // Reset settings
-  settingsStore.hasChosenNoPassword = false
-  settingsStore.showWalletQrCode = true
+  currentPassword.value = ''
+  newPassword.value = ''
+  confirmPassword.value = ''
+  showPasswordModal.value = false
   settingsStore.saveSettings()
-  
-  // Clear password state
+
+  // If this was initial setup, redirect back to home
+  if (route.query.isInitialSetup === 'true') {
+    router.push('/')
+  }
+}
+
+// Removes the stored Touch ID credential whenever the password it holds stops
+// being the current one.
+const retireBiometric = async () => {
+  const removed = await removeBiometricCredential()
+  const wasEnabled = settingsStore.biometricEnabled
+  // Off either way: the credential holds a password that is no longer current,
+  // so it must not be offered at the lock screen.
+  if (wasEnabled) settingsStore.setBiometricEnabled(false)
+  if (!removed) {
+    toastStore.showToast('The Touch ID credential could not be removed. See the notice at the top of Settings.', 'error')
+  } else if (wasEnabled) {
+    toastStore.showToast('Touch ID unlock was turned off. Enable it again to use the new password.', 'success')
+  }
+  await refreshBiometricSupport()
+}
+
+const handleClearPassword = async () => {
+  clearPasswordError.value = ''
+  if (!canClearPassword.value) return
+  if (!passwordStore.validatePassword(clearPassword.value)) {
+    clearPasswordError.value = 'Incorrect password. Please try again.'
+    return
+  }
+
   passwordStore.clearPassword()
-  
-  // Reload the page
-  window.location.reload()
+  await retireBiometric()
+  settingsStore.setNoPasswordChoice(true)
+  settingsStore.saveSettings()
+
+  clearPassword.value = ''
+  confirmClear.value = false
+  showClearPasswordModal.value = false
 }
 
 // Clean up event listener

@@ -94,7 +94,7 @@ const checkConnection = async () => {
     if (!url) throw new Error('No RPC endpoint configured')
 
     const signal = AbortSignal.timeout(5000)
-    if (await getChainId(url, signal) !== networkStore.customChainId) throw Error('RPC Chain ID does not match the configured network')
+    if (await getChainId(url, signal) !== networkStore.chainId) throw Error('RPC Chain ID does not match the configured network')
     const synced = await isSynced(url, signal)
     if (generation !== connectionGeneration) return
     if (synced) {
@@ -124,8 +124,7 @@ const showErrorMessage = (message: string) => {
 }
 
 // Watch for network type changes or debug mode changes
-watch([() => networkStore.networkType, () => networkStore.isDebugMode, () => networkStore.customEndpoint, () => networkStore.customChainId], ([newType, newDebugMode]) => {
-  console.log(`🔄 Network type changed to: ${newType}${newDebugMode ? ' (Debug Mode)' : ''}`)
+watch([() => networkStore.networkType, () => networkStore.isDebugMode, () => networkStore.customEndpoint, () => networkStore.customChainId], ([newType]) => {
   // Immediately set connecting state before checking connection
   if (newType && newType !== 'custom') {
     status.value = 'connecting'

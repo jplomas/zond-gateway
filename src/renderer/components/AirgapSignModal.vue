@@ -18,6 +18,7 @@ import { encodeMessage, validateUnsignedTx, verifySignedReply } from '@/utils/la
 import { TransactionFactory } from '@theqrl/web3-qrl-accounts'
 import QRCode from 'qrcode'
 import { sendRawTransaction, getChainId } from '@/helpers/rpc'
+import { txHashFromRaw } from '@/helpers/sendDraft'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'
 
@@ -49,7 +50,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'broadcast', txHash: string): void
+  (e: 'broadcast', txHash: string, hashConfirmed: boolean): void
 }>()
 
 const networkStore = useNetworkStore()
@@ -63,26 +64,31 @@ const error = ref('')
 const showManual = ref(false)
 const manualInput = ref('')
 const signedRaw = ref('')
+// The draft this modal was opened for. The summary is rendered from this
+// snapshot, the same object the QR request is built from, not the live prop.
+const shown = ref<UnsignedDraft | null>(null)
 let expectedRequest: UnsignedRequest | null = null
 let expectedEndpoint = ''
 let buildGeneration = 0
 const scannerRef = ref<InstanceType<typeof QrScanner> | null>(null)
 
 async function buildFrames() {
-  if (!props.draft) return
+  const draft = props.draft
+  shown.value = draft
+  if (!draft) return
   const generation = ++buildGeneration
   isBuilding.value = true
   error.value = ''
   try {
     // Match the offline signer's envelope. `from` is added for the signer's
     // review screen; signing itself recovers it from the signature.
-    const tx: Record<string, unknown> = { ...props.draft.txData, from: props.draft.from }
+    const tx: Record<string, unknown> = { ...draft.txData, from: draft.from }
     const operation = tx.to == null ? 'deploy' : tx.data && tx.data !== '0x' ? 'call' : 'transfer'
     const envelope = { type: 'qrl-unsigned-tx', version: 1, operation, tx }
     validateUnsignedTx(envelope, {address: tx.from, addressHexLength:128, chainIds:new Set([BigInt(String(tx.chainId))])})
     const retained = JSON.parse(JSON.stringify(envelope))
     const endpoint = networkStore.getApiUrl()
-    if (endpoint !== props.draft.endpoint || networkStore.customChainId !== tx.chainId) throw new Error('Network changed. Build a new signing request.')
+    if (endpoint !== draft.endpoint || networkStore.chainId !== tx.chainId) throw new Error('Network changed. Build a new signing request.')
     const strings = await encodeMessage(envelope)
     const builtFrames = await Promise.all(strings.map(async (text: string, i: number) => ({ dataUrl:await QRCode.toDataURL(text,{errorCorrectionLevel:'M',margin:4,width:640}),page:i+1,totalPages:strings.length })))
     if (generation !== buildGeneration || !props.modelValue) return
@@ -140,12 +146,16 @@ async function confirmBroadcast() {
   error.value = ''
   try {
     if (!expectedRequest) throw new Error('No pending signing request')
-    if (networkStore.getApiUrl() !== expectedEndpoint || networkStore.customChainId !== expectedRequest.tx.chainId) throw new Error('Network changed. Build a new signing request.')
+    if (networkStore.getApiUrl() !== expectedEndpoint || networkStore.chainId !== expectedRequest.tx.chainId) throw new Error('Network changed. Build a new signing request.')
     const chainId = await getChainId(expectedEndpoint)
     if (BigInt(chainId) !== BigInt(expectedRequest.tx.chainId)) throw new Error('RPC chain ID no longer matches the signed transaction')
-    if (networkStore.getApiUrl() !== expectedEndpoint || networkStore.customChainId !== chainId) throw new Error('Network changed. Build a new signing request.')
-    const txHash = await sendRawTransaction(expectedEndpoint, signedRaw.value)
-    emit('broadcast', txHash)
+    if (networkStore.getApiUrl() !== expectedEndpoint || networkStore.chainId !== chainId) throw new Error('Network changed. Build a new signing request.')
+    // The hash is computed locally from the verified signed bytes; the
+    // endpoint's reply is only compared with it.
+    const txHash = txHashFromRaw(signedRaw.value)
+    const hashConfirmed = await sendRawTransaction(expectedEndpoint, signedRaw.value, txHash)
+    emit('broadcast', txHash, hashConfirmed)
+    isBroadcasting.value = false
     close()
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Broadcast failed'
@@ -182,6 +192,8 @@ async function onFilePicked(e: Event) {
 }
 
 function close() {
+  // Not while a broadcast is in flight: its outcome must reach the history.
+  if (isBroadcasting.value) return
   buildGeneration++
   expectedRequest = null
   emit('update:modelValue', false)
@@ -246,26 +258,26 @@ watch(
           confirm.
         </p>
 
-        <div v-if="draft" class="rounded-card border border-border-color overflow-hidden text-sm">
+        <div v-if="shown" class="rounded-card border border-border-color overflow-hidden text-sm">
           <div class="px-4 py-2.5 flex items-center justify-between border-b border-border-color/70">
             <span class="text-text-secondary text-xs font-medium uppercase tracking-wide">Amount</span>
-            <span class="text-text-primary font-semibold tabular-nums">{{ draft.amountQrl }} QRL</span>
+            <span class="text-text-primary font-semibold tabular-nums">{{ shown.amountQrl }} QRL</span>
           </div>
           <div class="px-4 py-2.5 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1">To</div>
-            <div v-if="draft.toName" class="text-text-primary font-medium">{{ draft.toName }}</div>
-            <div class="font-mono text-xs text-text-secondary break-all">{{ draft.to || 'New contract deployment' }}</div>
+            <div v-if="shown.toName" class="text-text-primary font-medium">{{ shown.toName }}</div>
+            <div class="font-mono text-xs text-text-secondary break-all">{{ shown.to || 'New contract deployment' }}</div>
           </div>
-          <div v-if="draft.txData.data && draft.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
-            <p>{{ draft.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
+          <div v-if="shown.txData.data && shown.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
+            <p>{{ shown.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
             <details class="mt-2">
               <summary class="cursor-pointer">View complete transaction data</summary>
-              <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono">{{ draft.txData.data }}</pre>
+              <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono">{{ shown.txData.data }}</pre>
             </details>
           </div>
           <div class="px-4 py-2.5 flex items-center justify-between">
             <span class="text-text-secondary text-xs font-medium uppercase tracking-wide">Network fee (max)</span>
-            <span class="text-text-primary tabular-nums">{{ draft.maxFeeQrl }} QRL</span>
+            <span class="text-text-primary tabular-nums">{{ shown.maxFeeQrl }} QRL</span>
           </div>
         </div>
 
@@ -376,30 +388,30 @@ watch(
           Signed transaction received. Review the details, then broadcast.
         </div>
 
-        <div v-if="draft" class="rounded-card border border-border-color overflow-hidden text-sm">
+        <div v-if="shown" class="rounded-card border border-border-color overflow-hidden text-sm">
           <div class="px-4 py-2.5 flex items-center justify-between border-b border-border-color/70">
             <span class="text-text-secondary text-xs font-medium uppercase tracking-wide">Amount</span>
-            <span class="text-text-primary font-semibold tabular-nums">{{ draft.amountQrl }} QRL</span>
+            <span class="text-text-primary font-semibold tabular-nums">{{ shown.amountQrl }} QRL</span>
           </div>
           <div class="px-4 py-2.5 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1">To</div>
-            <div v-if="draft.toName" class="text-text-primary font-medium">{{ draft.toName }}</div>
-            <div class="font-mono text-xs text-text-secondary break-all">{{ draft.to || 'New contract deployment' }}</div>
+            <div v-if="shown.toName" class="text-text-primary font-medium">{{ shown.toName }}</div>
+            <div class="font-mono text-xs text-text-secondary break-all">{{ shown.to || 'New contract deployment' }}</div>
           </div>
-          <div v-if="draft.txData.data && draft.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
-            <p>{{ draft.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
+          <div v-if="shown.txData.data && shown.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
+            <p>{{ shown.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
             <details class="mt-2">
               <summary class="cursor-pointer">View complete transaction data</summary>
-              <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono">{{ draft.txData.data }}</pre>
+              <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono">{{ shown.txData.data }}</pre>
             </details>
           </div>
           <div class="px-4 py-2.5 border-b border-border-color/70">
             <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1">From</div>
-            <div class="font-mono text-xs text-text-secondary break-all">{{ draft.from }}</div>
+            <div class="font-mono text-xs text-text-secondary break-all">{{ shown.from }}</div>
           </div>
           <div class="px-4 py-2.5 flex items-center justify-between">
             <span class="text-text-secondary text-xs font-medium uppercase tracking-wide">Network fee (max)</span>
-            <span class="text-text-primary tabular-nums">{{ draft.maxFeeQrl }} QRL</span>
+            <span class="text-text-primary tabular-nums">{{ shown.maxFeeQrl }} QRL</span>
           </div>
         </div>
 

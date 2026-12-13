@@ -1,265 +1,170 @@
+import { scrypt } from '@noble/hashes/scrypt.js'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { bytesToHex } from '@noble/hashes/utils.js'
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+// The app password is a screen lock. It hides the address book and history
+// from someone using this computer; it encrypts nothing, and no key material
+// depends on it (seeds are never stored). The verifier is still kept as a slow,
+// salted hash so that the password itself is not cheap to recover from disk.
+
 interface PasswordState {
+  /** 2 = scrypt verifier. Absent on records written before the upgrade. */
+  v?: number
   hash: string
   salt: string
+  n?: number
+  r?: number
+  p?: number
+  /** Consecutive failed unlock attempts. Persisted. */
   attempts: number
-  lockedUntil: number | null
+  /** No unlock attempt is accepted before this time (ms). Persisted. */
+  retryAfter: number
 }
 
 const PASSWORD_STORAGE_KEY = 'qrl-password-state'
+const KDF = { n: 2 ** 15, r: 8, p: 1, dkLen: 32 }
+const FREE_ATTEMPTS = 3
+const BASE_LOCKOUT_S = 30
+const MAX_LOCKOUT_S = 3600
 
-// Generate a random salt
-const generateSalt = (): string => {
-  return Math.random().toString(36).substring(2, 15)
+const text = (value: string) => new TextEncoder().encode(value)
+
+function verifier(password: string, state: Pick<PasswordState, 'v' | 'salt' | 'n' | 'r' | 'p'>): string {
+  if (state.v === 2) {
+    const n = state.n === KDF.n ? state.n : KDF.n
+    return bytesToHex(scrypt(text(password), hexToBytes(state.salt), { N: n, r: KDF.r, p: KDF.p, dkLen: KDF.dkLen }))
+  }
+  // Records from before the upgrade: one SHA-256 round. Replaced by a scrypt
+  // verifier the first time the password is entered correctly.
+  return bytesToHex(sha256(text(password + state.salt)))
 }
 
-// Hash password with salt
-const hashPassword = (password: string, salt: string): string => {
-  console.log('Hashing password:', {
-    password,
-    salt,
-    combined: password + salt,
-  })
+function sameHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
 
-  const encoder = new TextEncoder()
-  const data = encoder.encode(password + salt)
-  const hash = sha256(data)
-  const hexHash = bytesToHex(hash)
+function newState(password: string): PasswordState {
+  const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
+  const base = { v: 2, salt, n: KDF.n, r: KDF.r, p: KDF.p }
+  return { ...base, hash: verifier(password, base), attempts: 0, retryAfter: 0 }
+}
 
-  console.log('Hash result:', {
-    data: Array.from(data),
-    hash: Array.from(hash),
-    hexHash,
-  })
+/** Seconds to wait after `attempts` consecutive failures: 30, 60, 120 ... 3600. */
+export function lockoutSeconds(attempts: number): number {
+  if (attempts < FREE_ATTEMPTS) return 0
+  return Math.min(BASE_LOCKOUT_S * 2 ** Math.min(attempts - FREE_ATTEMPTS, 10), MAX_LOCKOUT_S)
+}
 
-  return hexHash
+function parseState(saved: string | null): PasswordState | null {
+  if (!saved) return null
+  const parsed = JSON.parse(saved)
+  if (!parsed || typeof parsed.hash !== 'string' || typeof parsed.salt !== 'string' || !parsed.hash) return null
+  const attempts = Number.isSafeInteger(parsed.attempts) && parsed.attempts > 0 ? parsed.attempts : 0
+  // Older records kept the lock in `lockedUntil`; a pending timed lockout there
+  // is carried over. The session lock itself is never read from disk.
+  const legacyUntil = typeof parsed.lockedUntil === 'number' && parsed.lockedUntil < Number.MAX_SAFE_INTEGER ? parsed.lockedUntil : 0
+  const retryAfter = Number.isSafeInteger(parsed.retryAfter) ? parsed.retryAfter : legacyUntil
+  return {
+    ...(parsed.v === 2 ? { v: 2, n: parsed.n, r: parsed.r, p: parsed.p } : {}),
+    hash: parsed.hash,
+    salt: parsed.salt,
+    attempts,
+    // A stored time far in the future (a changed clock) cannot lock the user out for good.
+    retryAfter: Math.min(retryAfter, Date.now() + MAX_LOCKOUT_S * 1000),
+  }
 }
 
 export const usePasswordStore = defineStore('password', () => {
   const passwordState = ref<PasswordState | null>(null)
-  const currentPassword = ref<string | null>(null)
-  const failedAttempts = ref(0)
-  const isLocked = computed(() => {
-    if (!passwordState.value) return false
-    // If lockedUntil is null, wallet is unlocked
-    if (passwordState.value.lockedUntil === null) return false
-    // If lockedUntil is MAX_SAFE_INTEGER, wallet is locked but can be unlocked immediately
-    if (passwordState.value.lockedUntil === Number.MAX_SAFE_INTEGER) return true
-    // If lockedUntil is a timestamp, check if it's expired
-    const now = Date.now()
-    if (passwordState.value.lockedUntil <= now) {
-      // Reset lock if expired
-      passwordState.value.lockedUntil = null
-      passwordState.value.attempts = 0
-      savePasswordState()
-      return false
-    }
-    return true
-  })
+  // Whether this session has been unlocked. Held in memory only: a restart, or
+  // an edit to local storage, always starts locked.
+  const unlocked = ref(false)
 
-  const hasPassword = computed(() => {
-    if (!passwordState.value) return false
-    return Boolean(passwordState.value.hash)
-  })
-
-  const remainingTime = computed(() => {
-    if (!passwordState.value?.lockedUntil) return 0
-    if (passwordState.value.lockedUntil === Number.MAX_SAFE_INTEGER) return 0
-    const now = Date.now()
-    const remaining = Math.max(
-      0,
-      Math.ceil((passwordState.value.lockedUntil - now) / 1000)
-    )
-    console.log('Remaining time calculation:', {
-      lockedUntil: passwordState.value.lockedUntil,
-      now,
-      remaining,
-    })
-    return remaining
-  })
-
-  const loadPasswordState = () => {
-    const saved = localStorage.getItem(PASSWORD_STORAGE_KEY)
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved)
-        // Check if lock has expired
-        if (
-          typeof parsed.lockedUntil === 'number' &&
-          parsed.lockedUntil <= Date.now()
-        ) {
-          // Reset lock if time has expired
-          parsed.lockedUntil = null
-          parsed.attempts = 0
-        }
-        // If a password is set and wallet is not locked, lock it by default on startup
-        if (
-          parsed.hash &&
-          (parsed.lockedUntil === null ||
-            typeof parsed.lockedUntil === 'undefined')
-        ) {
-          parsed.lockedUntil = Number.MAX_SAFE_INTEGER
-        }
-        passwordState.value = parsed
-        savePasswordState()
-      } catch (e) {
-        console.error('Failed to load password state:', e)
-        passwordState.value = null
-      }
-    } else {
-      passwordState.value = null
-    }
-  }
+  const hasPassword = computed(() => Boolean(passwordState.value?.hash))
+  const isLocked = computed(() => hasPassword.value && !unlocked.value)
+  /** Time (ms) before which no attempt is accepted; 0 when attempts are open. */
+  const retryAfter = computed(() => passwordState.value?.retryAfter ?? 0)
 
   const savePasswordState = () => {
     if (passwordState.value) {
-      localStorage.setItem(
-        PASSWORD_STORAGE_KEY,
-        JSON.stringify(passwordState.value)
-      )
+      localStorage.setItem(PASSWORD_STORAGE_KEY, JSON.stringify(passwordState.value))
     } else {
       localStorage.removeItem(PASSWORD_STORAGE_KEY)
     }
   }
 
-  const setPassword = (password: string) => {
-    const salt = generateSalt()
-    const hash = hashPassword(password, salt)
-    passwordState.value = {
-      hash,
-      salt,
-      attempts: 0,
-      lockedUntil: null,
+  const loadPasswordState = () => {
+    try {
+      passwordState.value = parseState(localStorage.getItem(PASSWORD_STORAGE_KEY))
+    } catch (e) {
+      console.error('Failed to load password state:', e)
+      passwordState.value = null
     }
+  }
+
+  const remainingSeconds = () => Math.max(0, Math.ceil((retryAfter.value - Date.now()) / 1000))
+
+  const setPassword = (password: string) => {
+    passwordState.value = newState(password)
+    unlocked.value = true
     savePasswordState()
   }
 
+  /** Checks a password without touching the lock or the attempt counter. */
   const validatePassword = (password: string): boolean => {
-    console.log('Validating password:', {
-      inputPassword: password,
-      storedHash: passwordState.value?.hash,
-      storedSalt: passwordState.value?.salt,
-    })
-
-    if (!passwordState.value) {
-      console.log('No password state found')
-      return false
-    }
-
-    const hash = hashPassword(password, passwordState.value.salt)
-    console.log('Generated hash:', hash)
-    console.log('Hash comparison:', {
-      generated: hash,
-      stored: passwordState.value.hash,
-      match: hash === passwordState.value.hash,
-    })
-
-    return hash === passwordState.value.hash
+    const state = passwordState.value
+    if (!state) return false
+    return sameHex(verifier(password, state), state.hash)
   }
 
   const clearPassword = () => {
     passwordState.value = null
+    unlocked.value = false
     localStorage.removeItem(PASSWORD_STORAGE_KEY)
   }
 
   const lockWallet = () => {
-    if (passwordState.value) {
-      console.log('Locking wallet')
-      // Set lockedUntil to a very large number to indicate locked state without a time delay
-      passwordState.value.lockedUntil = Number.MAX_SAFE_INTEGER
-      passwordState.value.attempts = 0 // Reset attempts when locking
-      savePasswordState()
-      // Force a state update
-      passwordState.value = { ...passwordState.value }
-    }
+    unlocked.value = false
   }
 
+  /**
+   * One unlock attempt. Refused outright during a lockout. Every failure is
+   * counted and saved before returning, so restarting does not reset it.
+   */
   const unlockWallet = (password: string): boolean => {
-    if (!passwordState.value) {
-      console.log('No password state found')
-      return false
-    }
-
-    // If locked with MAX_SAFE_INTEGER, allow immediate unlock attempt
-    if (passwordState.value.lockedUntil === Number.MAX_SAFE_INTEGER) {
-      console.log('Wallet is locked but can be unlocked immediately')
-      // Validate password
-      const isValid = validatePassword(password)
-      console.log('Password validation result:', isValid)
-
-      if (isValid) {
-        console.log('Password correct, unlocking wallet')
-        // Reset attempts and lock state
-        passwordState.value.attempts = 0
-        passwordState.value.lockedUntil = null
-        // Store the password temporarily
-        currentPassword.value = password
-        savePasswordState()
-        return true
-      } else {
-        console.log('Password incorrect')
-        // Increment attempts
-        passwordState.value.attempts++
-        savePasswordState()
-        return false
-      }
-    }
-
-    // Check if wallet is locked
-    if (isLocked.value) {
-      console.log('Wallet is locked')
-      return false
-    }
-
-    // Validate password
-    const isValid = validatePassword(password)
-    console.log('Password validation result:', isValid)
-
-    if (isValid) {
-      console.log('Password correct, unlocking wallet')
-      // Reset attempts and lock state
-      passwordState.value.attempts = 0
-      passwordState.value.lockedUntil = null
-      // Store the password temporarily
-      currentPassword.value = password
+    const state = passwordState.value
+    if (!state || remainingSeconds() > 0) return false
+    if (validatePassword(password)) {
+      // Upgrade an old verifier now that the password is known.
+      passwordState.value = state.v === 2 ? { ...state, attempts: 0, retryAfter: 0 } : newState(password)
+      unlocked.value = true
       savePasswordState()
       return true
-    } else {
-      console.log('Password incorrect')
-      // Increment attempts
-      passwordState.value.attempts++
-      savePasswordState()
-      return false
     }
+    const attempts = state.attempts + 1
+    passwordState.value = { ...state, attempts, retryAfter: Date.now() + lockoutSeconds(attempts) * 1000 }
+    savePasswordState()
+    return false
   }
 
-  const handleFailedAttempt = (lockoutTime: number) => {
-    if (!passwordState.value) return
-
-    passwordState.value.lockedUntil = Date.now() + lockoutTime * 1000
-    passwordState.value.attempts = failedAttempts.value
-    // Force state update
-    passwordState.value = { ...passwordState.value }
-  }
-
-  // Load state on initialization
   loadPasswordState()
 
   return {
     passwordState,
     isLocked,
     hasPassword,
-    remainingTime,
+    retryAfter,
+    remainingSeconds,
     setPassword,
     validatePassword,
     clearPassword,
     loadPasswordState,
     lockWallet,
     unlockWallet,
-    handleFailedAttempt,
   }
 })

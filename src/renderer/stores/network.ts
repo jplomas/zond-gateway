@@ -1,72 +1,84 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { validateCustomNetwork } from '@/helpers/network-config'
+import { TESTNET, validateCustomNetwork } from '@/helpers/network-config'
 export type NetworkType = 'mainnet' | 'testnet' | 'custom'
 export const useNetworkStore = defineStore('network', () => {
-  const networkType = ref<NetworkType>('custom')
+  // Testnet is the default. Mainnet does not exist yet and cannot be selected.
+  const networkType = ref<NetworkType>('testnet')
+  // The saved custom network. It is kept while Testnet is selected.
   const customEndpoint = ref('')
   const customChainId = ref('')
   const isDebugMode = ref(false)
   const lastNetworkCheck = ref(0)
-  const configured = computed(() => {
+  const customConfigured = computed(() => {
     try { validateCustomNetwork(customEndpoint.value, customChainId.value); return true }
     catch { return false }
   })
+  const configured = computed(() => networkType.value === 'testnet' || customConfigured.value)
+  /** Chain ID of the selected network. */
+  const chainId = computed(() => networkType.value === 'testnet' ? TESTNET.chainId : customChainId.value)
+  const getApiUrl = () => networkType.value === 'testnet' ? TESTNET.endpoint : customConfigured.value ? customEndpoint.value : ''
+  const tellMain = () => { window?.zond?.setRpcEndpoint(getApiUrl())?.catch(() => {}) }
   const loadNetworkSettings = () => {
-    networkType.value = 'custom'
+    networkType.value = 'testnet'
     customEndpoint.value = ''; customChainId.value = ''
     try {
       const settings = JSON.parse(localStorage.getItem('qrl-network-settings') || 'null')
-      // Disabled presets never silently become a custom network. Keep an old
-      // custom endpoint visible, but require its Chain ID before making requests.
-      if (settings?.type === 'custom') {
-        customEndpoint.value = typeof settings.endpoint === 'string' ? settings.endpoint : ''
-        customChainId.value = typeof settings.chainId === 'string' ? settings.chainId : ''
-        try {
-          const checked = validateCustomNetwork(customEndpoint.value, customChainId.value)
-          customEndpoint.value = checked.endpoint; customChainId.value = checked.chainId
-        } catch { /* Keep incomplete values editable; configured stays false. */ }
-      }
+      customEndpoint.value = typeof settings?.endpoint === 'string' ? settings.endpoint : ''
+      customChainId.value = typeof settings?.chainId === 'string' ? settings.chainId : ''
+      try {
+        const checked = validateCustomNetwork(customEndpoint.value, customChainId.value)
+        customEndpoint.value = checked.endpoint; customChainId.value = checked.chainId
+      } catch { /* Keep incomplete values editable; a custom network stays unconfigured. */ }
+      // A saved custom choice is kept, complete or not: it never silently
+      // becomes another network. So is a saved Mainnet choice, which has no
+      // network to connect to. Everything else starts on Testnet.
+      if (settings?.type === 'custom' || settings?.type === 'mainnet') networkType.value = 'custom'
+      if (settings?.type === 'mainnet') { customEndpoint.value = ''; customChainId.value = '' }
       isDebugMode.value = settings?.isDebugMode === true
       lastNetworkCheck.value = 0
     } catch { isDebugMode.value = false; lastNetworkCheck.value = 0 }
   }
+  const persist = (type: NetworkType, endpoint: string, id: string, checkedAt: number) =>
+    localStorage.setItem('qrl-network-settings', JSON.stringify({
+      type, endpoint, chainId: id, isDebugMode: isDebugMode.value, lastNetworkCheck: checkedAt }))
   const saveNetworkSettings = () => {
-    const settings = {type: 'custom', endpoint: customEndpoint.value, chainId: customChainId.value,
-      isDebugMode: isDebugMode.value, lastNetworkCheck: lastNetworkCheck.value}
-    localStorage.setItem('qrl-network-settings', JSON.stringify(settings))
-    window?.electron?.ipcRenderer?.invoke?.('save-network-settings', settings)?.catch(() => {})
-    window?.electron?.ipcRenderer?.send?.('update-csp-endpoint', configured.value ? customEndpoint.value : '')
+    persist(networkType.value, customEndpoint.value, customChainId.value, lastNetworkCheck.value)
+    tellMain()
   }
   const setNetworkType = (type: NetworkType) => {
-    if (type !== 'custom') throw Error('Mainnet and Testnet presets are unavailable during prerelease.')
-    networkType.value = type
-  }
-  const setCustomNetwork = (endpoint: string, chainId: string) => {
-    const checked = validateCustomNetwork(endpoint, chainId)
+    if (type === 'mainnet') throw Error('Mainnet is not available yet.')
+    if (type !== 'testnet' && type !== 'custom') throw Error('Unknown network.')
     // Persist first so a failed save does not leave a partially changed network.
-    localStorage.setItem('qrl-network-settings', JSON.stringify({type:'custom', ...checked, isDebugMode:isDebugMode.value,lastNetworkCheck:0}))
+    persist(type, customEndpoint.value, customChainId.value, 0)
+    networkType.value = type
+    lastNetworkCheck.value = 0
+    tellMain()
+  }
+  const setCustomNetwork = (endpoint: string, id: string) => {
+    const checked = validateCustomNetwork(endpoint, id)
+    persist('custom', checked.endpoint, checked.chainId, 0)
     networkType.value = 'custom'
     customEndpoint.value = checked.endpoint
     customChainId.value = checked.chainId
     lastNetworkCheck.value = 0
-    const settings = {type:'custom', ...checked, isDebugMode:isDebugMode.value,lastNetworkCheck:0}
-    window?.electron?.ipcRenderer?.invoke?.('save-network-settings', settings)?.catch(() => {})
-    window?.electron?.ipcRenderer?.send?.('update-csp-endpoint', checked.endpoint)
+    tellMain()
   }
   const resetNetworkSettings = () => {
-    networkType.value = 'custom'; customEndpoint.value = ''; customChainId.value = ''
+    // Persist first so a failed save leaves the current network untouched.
+    localStorage.setItem('qrl-network-settings', JSON.stringify({
+      type: 'testnet', endpoint: '', chainId: '', isDebugMode: false, lastNetworkCheck: 0 }))
+    networkType.value = 'testnet'; customEndpoint.value = ''; customChainId.value = ''
     lastNetworkCheck.value = 0; isDebugMode.value = false
-    saveNetworkSettings()
+    tellMain()
   }
-  const getApiUrl = () => configured.value ? customEndpoint.value : ''
   const getCurrentEndpoint = () => getApiUrl() || 'Configure a custom network'
   const toggleDebugMode = () => { isDebugMode.value = !isDebugMode.value; saveNetworkSettings() }
   const shouldCheckNetwork = (force = false) => force || Date.now() - lastNetworkCheck.value > 10 * 60 * 1000
   const updateLastNetworkCheck = () => { lastNetworkCheck.value = Date.now(); saveNetworkSettings() }
   loadNetworkSettings()
-  window?.electron?.ipcRenderer?.send?.('update-csp-endpoint', getApiUrl())
-  return {networkType,customEndpoint,customChainId,configured,isDebugMode,lastNetworkCheck,
+  tellMain()
+  return {networkType,customEndpoint,customChainId,chainId,configured,isDebugMode,lastNetworkCheck,
     loadNetworkSettings,saveNetworkSettings,setNetworkType,setCustomNetwork,resetNetworkSettings,
     getApiUrl,getCurrentEndpoint,toggleDebugMode,shouldCheckNetwork,updateLastNetworkCheck}
 })

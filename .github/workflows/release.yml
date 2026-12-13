@@ -1,48 +1,153 @@
+name: Release
+
 on:
   push:
-    tags: ["*"]
+    tags: ['v*']
+
+# Queue, never cancel: a release that is half published is worse than a slow one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ${{ matrix.os }}
+  # ===========================================================================
+  # The same lint, type check, tests and runtime audit as every push. A tag
+  # on a commit that fails them publishes nothing.
+  # ===========================================================================
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
 
+  # ===========================================================================
+  # Build the installers. This job cannot write to the repository: it has a
+  # read-only token and publishes nothing.
+  # ===========================================================================
+  build:
+    name: Build (${{ matrix.os }})
+    needs: ci
+    runs-on: ${{ matrix.os }}
+    # Signing credentials are scoped to this environment, not the repository.
+    environment: release-signing
     strategy:
+      fail-fast: true
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
-
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - run: npm i -g --force corepack && corepack enable
-
-      - name: Install Node.js, NPM and PNPM
-        uses: actions/setup-node@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: "pnpm"
-      - run: pnpm install
+          persist-credentials: false
 
-      - name: apt-update
-        if: startsWith(matrix.os, 'ubuntu-latest')
-        run: sudo apt-get update
+      - name: Tag matches package.json version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match package.json version $version"
+            exit 1
+          fi
 
-      - name: autoremove
-        if: startsWith(matrix.os, 'ubuntu-latest')
-        run: sudo apt autoremove
-
-      - name: Install libarchive rpm on Linux
-        if: startsWith(matrix.os, 'ubuntu-latest')
-        run: sudo apt-get install libarchive-tools rpm
-
-      - name: Release Electron app
-        uses: theQRL/action-electron-builder@v1.0.1
+      # No dependency cache in the release path: a poisoned cache entry must
+      # never reach a published installer.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          package_manager: "pnpm"
-          # GitHub token, automatically provided to the action
-          # (No need to define this secret in the repo settings)
-          github_token: ${{ secrets.github_token }}
+          node-version-file: .nvmrc
+          package-manager-cache: false
 
-          # If the commit is tagged with a version (e.g. "v1.0.0"),
-          # release the app after building
-          release: true
+      - name: Enable pnpm
+        run: corepack enable pnpm
+
+      - name: Install packaging tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libarchive-tools rpm
+
+      # Exactly the locked dependency tree. Only the lifecycle scripts listed
+      # in trusted-dependencies-scripts.json run.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Signing and notarization happen here when the release-signing
+      # environment provides the credentials; see README "Releases".
+      # Each platform gets only its own certificate. electron-builder falls
+      # back from WIN_CSC_LINK to CSC_LINK, so the macOS certificate is kept
+      # out of the Windows and Linux builds altogether.
+      - name: Package
+        env:
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_KEY_ID: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
+          WIN_CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: pnpm exec electron-builder --publish never
+
+      - name: Collect installers
+        shell: bash
+        run: |
+          mkdir -p release
+          version="$(node -p "require('./package.json').version")"
+          find "dist/v$version" -maxdepth 1 -type f \
+            \( -name '*.zip' -o -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \
+               -o -name '*.rpm' -o -name '*.pacman' -o -name '*.freebsd' \) \
+            -exec cp {} release/ \;
+          ls -l release
+          test -n "$(ls -A release)"
+
+      - name: Upload installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.os }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ===========================================================================
+  # Publish. The only job that can write, and it runs no project code: it
+  # hashes the installers, attests where they were built, and creates a draft
+  # release for a maintainer to review and publish.
+  # ===========================================================================
+  publish:
+    name: Publish draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft release and upload its assets
+      id-token: write # sign the build provenance attestation
+      attestations: write # store the attestation
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installers-*
+          path: release
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: release
+        run: |
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* \
+            --draft --verify-tag --generate-notes \
+            --title "Zond Gateway $TAG"

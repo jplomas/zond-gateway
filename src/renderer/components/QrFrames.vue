@@ -3,9 +3,13 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Pause, Play } from 'lucide-vue-next'
 import type { QrFrame } from '@/utils/qr'
 
-const props = defineProps<{
-  codes: QrFrame[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    codes: QrFrame[]
+    alt?: string
+  }>(),
+  { alt: 'Transaction QR code' }
+)
 
 const SPEEDS = [
   { label: 'Slow', intervalMs: 900 },
@@ -92,7 +96,7 @@ defineExpose({ play, stop })
   <div v-if="currentQR">
     <div class="flex justify-center">
       <div class="rounded-card bg-white p-3 border border-border-color shadow-card">
-        <img :src="currentQR.dataUrl" alt="Transaction QR code" class="size-64" />
+        <img :src="currentQR.dataUrl" :alt="alt" class="size-64" />
       </div>
     </div>
 

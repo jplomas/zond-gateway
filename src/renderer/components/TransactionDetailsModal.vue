@@ -71,10 +71,10 @@
         <div class="px-5 py-3 border-b border-border-color/70">
           <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">From</div>
           <div class="flex items-center gap-2 group">
-            <code class="font-mono text-xs text-text-primary break-all flex-1">{{ tx.from }}</code>
+            <code class="font-mono text-xs text-text-primary break-all flex-1">{{ toChecksumQAddress(tx.from) }}</code>
             <button
               type="button"
-              @click="copy(tx.from, 'address')"
+              @click="copy(toChecksumQAddress(tx.from), 'address')"
               class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-text-secondary hover:text-text-primary transition-colors shrink-0"
               aria-label="Copy from address"
             >
@@ -86,10 +86,10 @@
         <div class="px-5 py-3 border-b border-border-color/70">
           <div class="text-text-secondary text-xs font-medium uppercase tracking-wide mb-1.5">To</div>
           <div class="flex items-center gap-2 group">
-            <code class="font-mono text-xs text-text-primary break-all flex-1">{{ tx.to }}</code>
+            <code class="font-mono text-xs text-text-primary break-all flex-1">{{ toChecksumQAddress(tx.to) }}</code>
             <button
               type="button"
-              @click="copy(tx.to, 'address')"
+              @click="copy(toChecksumQAddress(tx.to), 'address')"
               class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-text-secondary hover:text-text-primary transition-colors shrink-0"
               aria-label="Copy to address"
             >
@@ -143,6 +143,7 @@
 import { computed } from 'vue'
 import { X, Copy, ArrowDownLeft, ArrowUpRight, CheckCircle2, Loader } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
+import { toChecksumQAddress } from '@/helpers/address'
 import type { TxRecord } from '@/stores/transactions'
 
 const props = defineProps<{

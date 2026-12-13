@@ -1,4 +1,4 @@
-import { isValidAddress, isValidChecksumAddress } from '@theqrl/wallet.js'
+import { isValidAddress, isValidChecksumAddress, toChecksumAddress } from '@theqrl/wallet.js'
 
 // QRL addresses are "Q" + 128 hex chars: 64 bytes of SHAKE-256(descriptor || pk).
 export const ADDRESS_HEX_LEN = 128
@@ -15,6 +15,18 @@ export function toQAddress(addr: string): string {
     throw new Error(`Not a valid QRL address (expected Q + ${ADDRESS_HEX_LEN} hex characters): ${addr}`)
   }
   return `Q${body.toLowerCase()}`
+}
+
+/**
+ * The checksummed (mixed-case) form of an address, for display, copying and
+ * QR codes. A checksummed address that is mistyped or damaged in transit is
+ * rejected on entry; an all-lowercase one cannot be checked. Returns the input
+ * unchanged if it is not a valid address.
+ */
+export function toChecksumQAddress(addr: string | undefined | null): string {
+  if (!addr) return ''
+  try { return toChecksumAddress(toQAddress(addr)) }
+  catch { return addr }
 }
 
 /** Compare complete validated 64-byte addresses. No prefix matching. */

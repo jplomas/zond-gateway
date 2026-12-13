@@ -71,7 +71,7 @@ export const router = createRouter({
 })
 
 // Add navigation guard
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   const passwordStore = usePasswordStore()
 
   // If the wallet is locked and trying to access any route other than home
