@@ -88,7 +88,16 @@ jobs:
           APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
           WIN_CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
           WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
-        run: pnpm exec electron-builder --publish never
+        shell: bash
+        # A variable that is set but empty is not the same as unset:
+        # electron-builder reads an empty CSC_LINK as a certificate path and
+        # fails. Unset whatever this platform was not given, so a build
+        # without credentials is unsigned instead of broken.
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then unset "$name"; fi
+          done
+          pnpm exec electron-builder --publish never
 
       - name: Collect installers
         shell: bash
