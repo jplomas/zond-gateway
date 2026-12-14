@@ -141,7 +141,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Copy, ArrowDownLeft, ArrowUpRight, CheckCircle2, Loader } from 'lucide-vue-next'
+import { X, Copy, ArrowDownLeft, ArrowUpRight, CheckCircle2, Loader } from '@lucide/vue'
 import { useToastStore } from '@/stores/toast'
 import { toChecksumQAddress } from '@/helpers/address'
 import type { TxRecord } from '@/stores/transactions'

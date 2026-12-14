@@ -239,7 +239,7 @@ import {
   Download,
   ChevronRight,
   ShieldCheck,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { useThemeStore } from '@/stores/theme'
 import { usePasswordStore } from '@/stores/password'
 import { useWalletStore } from '@/stores/wallet'

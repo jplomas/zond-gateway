@@ -1,8 +1,7 @@
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
-import tsconfigPaths from 'vite-tsconfig-paths'
 import injectProcessEnvPlugin from 'rollup-plugin-inject-process-env'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import { CSP_META } from './src/shared/csp'
@@ -16,16 +15,12 @@ const cspMetaPlugin = {
     html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP_META}" />`),
 }
 
-const tsconfigPathsPlugin = tsconfigPaths({
-  projects: [resolve('tsconfig.json')],
-})
-
 export default defineConfig({
   main: {
-    plugins: [tsconfigPathsPlugin, externalizeDepsPlugin()],
+    resolve: { tsconfigPaths: true },
     build: {
       outDir: 'node_modules/.dev/main',
-      rollupOptions: {
+      rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
         },
@@ -34,10 +29,10 @@ export default defineConfig({
   },
 
   preload: {
-    plugins: [tsconfigPathsPlugin, externalizeDepsPlugin()],
+    resolve: { tsconfigPaths: true },
     build: {
       outDir: 'node_modules/.dev/preload',
-      rollupOptions: {
+      rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
         },
@@ -57,7 +52,6 @@ export default defineConfig({
 
     plugins: [
       cspMetaPlugin,
-      tsconfigPathsPlugin,
       tailwindcss(),
       vue(),
       nodePolyfills({
@@ -75,7 +69,7 @@ export default defineConfig({
       outDir: 'node_modules/.dev/renderer',
       // Diagnostic output never ships.
       minify: 'esbuild',
-      rollupOptions: {
+      rolldownOptions: {
         plugins: [
           injectProcessEnvPlugin({
             NODE_ENV: 'production',
@@ -91,6 +85,7 @@ export default defineConfig({
     assetsInclude: ['**/*.mp4'],
 
     resolve: {
+      tsconfigPaths: true,
       alias: {
         '@': resolve(__dirname, 'src/renderer'),
         '@public': resolve(__dirname, 'public'),

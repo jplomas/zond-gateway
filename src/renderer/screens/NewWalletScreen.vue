@@ -298,7 +298,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PlusCircle, Loader, Copy, X, AlertTriangle, Download, Check, QrCode, ShieldAlert } from 'lucide-vue-next'
+import { PlusCircle, Loader, Copy, X, AlertTriangle, Download, Check, QrCode, ShieldAlert } from '@lucide/vue'
 import QRCode from 'qrcode'
 import { useToastStore } from '@/stores/toast'
 import { useWalletStore } from '@/stores/wallet'

@@ -27,5 +27,5 @@
 </template>
 
 <script setup lang="ts">
-import { ShieldCheck, Info } from 'lucide-vue-next'
+import { ShieldCheck, Info } from '@lucide/vue'
 </script>

@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, Check, Info, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, Info, X } from '@lucide/vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 
 type MessageType = 'success' | 'error' | 'warning' | 'info'

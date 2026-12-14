@@ -125,7 +125,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import PublicAddressScanner from '@/components/PublicAddressScanner.vue'
 import { useRouter } from 'vue-router'
-import { Upload, Loader, Eye } from 'lucide-vue-next'
+import { Upload, Loader, Eye } from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
 import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
@@ -271,9 +271,8 @@ const importWallet = async () => {
       try {
         hexSeed = await decryptWalletFile(encryptedFile.value, filePassword.value)
       } catch (err) {
-        throw new Error(
-          err instanceof Error && err.message ? err.message : 'Failed to decrypt wallet file'
-        )
+        if (err instanceof Error && err.message) throw err
+        throw new Error('Failed to decrypt wallet file', { cause: err })
       }
       const { wallet } = walletStore.importFromHexSeed(hexSeed, walletName.value)
       walletId = wallet.id

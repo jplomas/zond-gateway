@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PlusCircle, Wallet, RefreshCw, Download } from 'lucide-vue-next'
+import { PlusCircle, Wallet, RefreshCw, Download } from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
 import { useToastStore } from '@/stores/toast'

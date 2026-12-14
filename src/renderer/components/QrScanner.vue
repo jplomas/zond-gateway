@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { Camera, CheckCircle2 } from 'lucide-vue-next'
+import { Camera, CheckCircle2 } from '@lucide/vue'
 import { Html5Qrcode } from 'html5-qrcode'
 import type { NormalizedQr } from '@/utils/qr'
 import { Receiver, parseFrame } from '@/utils/latch/airgap-v1.js'

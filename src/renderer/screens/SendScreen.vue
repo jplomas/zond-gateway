@@ -381,7 +381,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Send as SendIcon, Loader, Unlock, CheckCircle2, X, AlertTriangle, Smartphone, Copy, ChevronRight, BookUser } from 'lucide-vue-next'
+import { Send as SendIcon, Loader, Unlock, CheckCircle2, X, AlertTriangle, Smartphone, Copy, ChevronRight, BookUser } from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useNetworkStore } from '@/stores/network'
 import { useSettingsStore } from '@/stores/settings'

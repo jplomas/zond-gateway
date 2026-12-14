@@ -320,7 +320,9 @@ export function validateBackupData(data: unknown): BackupPayload['data'] {
     try {
       out[key] = CHECKS[key](raw)
     } catch (err) {
-      throw new Error(err instanceof Error && err.message.startsWith('Backup') ? err.message : `Backup contains invalid data (${key})`)
+      if (err instanceof Error && err.message.startsWith('Backup')) throw err
+      // Parser errors can contain decrypted input. Keep only the failing key.
+      return fail(`data (${key})`)
     }
   }
   return out

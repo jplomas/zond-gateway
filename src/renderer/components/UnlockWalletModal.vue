@@ -156,7 +156,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch, type Component } from 'vue'
-import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from 'lucide-vue-next'
+import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from '@lucide/vue'
 import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
 import { addressMatches, shortenAddress } from '@/helpers/address'

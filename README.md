@@ -43,10 +43,16 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Development checks
 
+Use the Node version in `.nvmrc` and the pnpm version pinned in `package.json`.
+Electron Vite 6 builds the main process, preload and renderer with Vite 8.
+All three resolve path aliases directly from `tsconfig.json`.
+
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm run check          # lint, type check, tests
 pnpm run audit:runtime  # advisories in what ships
+node scripts/check-electron-support.mjs
+pnpm run compile:app    # production build without packaging or publishing
 ```
 
 The tests pin the signing digest, check a Latch-signed reply and every way a reply may differ from its request, and cover draft construction, unit conversion, the password store, the transaction store and the backup format. CI runs the same checks on every push and before a release is packaged, lints the workflows themselves with actionlint and zizmor, and fails if the pinned Electron major is no longer supported.

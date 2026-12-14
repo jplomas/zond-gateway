@@ -266,7 +266,7 @@ import {
   QrCode,
   ArrowDownLeft,
   ArrowUpRight,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
 import { useSettingsStore } from '@/stores/settings'

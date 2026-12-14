@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Pause, Play } from 'lucide-vue-next'
+import { Pause, Play } from '@lucide/vue'
 import type { QrFrame } from '@/utils/qr'
 
 const props = withDefaults(

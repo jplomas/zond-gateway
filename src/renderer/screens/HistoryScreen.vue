@@ -101,7 +101,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowUpRight, Copy, Loader, RefreshCw } from 'lucide-vue-next'
+import { ArrowUpRight, Copy, Loader, RefreshCw } from '@lucide/vue'
 import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import { useToastStore } from '@/stores/toast'
 import { shortenAddress } from '@/helpers/address'

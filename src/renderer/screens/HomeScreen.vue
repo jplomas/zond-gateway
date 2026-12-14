@@ -161,7 +161,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { Lock, Unlock, X, Fingerprint, Wallet } from 'lucide-vue-next'
+import { Lock, Unlock, X, Fingerprint, Wallet } from '@lucide/vue'
 import { usePasswordStore } from '@/stores/password'
 import { useSettingsStore } from '@/stores/settings'
 import { useThemeStore } from '@/stores/theme'

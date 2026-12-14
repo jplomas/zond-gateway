@@ -10,7 +10,7 @@ import {
   Smartphone,
   Upload,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import QrFrames from '@/components/QrFrames.vue'
 import QrScanner from '@/components/QrScanner.vue'
 import type { QrFrame } from '@/utils/qr'

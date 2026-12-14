@@ -946,7 +946,7 @@
 <script setup lang="ts">
 import { TESTNET, validateCustomNetwork, validateRpcChainId } from '@/helpers/network-config'
 import { ref, onMounted, watch, onUnmounted, computed, type Component } from 'vue'
-import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from '@lucide/vue'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore, type DefaultSigner } from '@/stores/settings'
 import Identicon from '@/components/Identicon.vue'
@@ -1539,7 +1539,7 @@ const wipeAllData = async () => {
   } catch (err) {
     // The credential is already gone; show Touch ID as off rather than as it was.
     await refreshBiometricSupport()
-    throw new Error(`The Touch ID credential was removed, but the address book, history and settings remain: the saved RPC endpoint could not be reset (${err instanceof Error ? err.message : 'unknown error'}). Try again.`)
+    throw new Error(`The Touch ID credential was removed, but the address book, history and settings remain: the saved RPC endpoint could not be reset (${err instanceof Error ? err.message : 'unknown error'}). Try again.`, { cause: err })
   }
   localStorage.clear()
   window.location.hash = '#/'

@@ -59,6 +59,14 @@ test('a tampered ciphertext fails the integrity check', () => {
   assert.throws(() => decryptBackup(f, 'backup-password'), /Incorrect password/)
 })
 
+test('malformed backup JSON reports the key without retaining decrypted input', () => {
+  assert.throws(() => validateBackupData({ 'qrl-wallets': 'private wallet data' }), err => {
+    assert.equal(err.message, 'Backup contains invalid data (qrl-wallets)')
+    assert.equal(err.cause, undefined)
+    return true
+  })
+})
+
 test('restored content that does not match the expected shape is rejected', () => {
   const bad = over => assert.throws(() => validateBackupData({ ...good().data, ...over }), /Backup/, JSON.stringify(over))
   bad({ 'qrl-wallets': '{"not":"a list"}' })
