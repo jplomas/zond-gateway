@@ -10,6 +10,7 @@ export interface TxRecord {
   from: string
   to: string
   amount: string // in QRL units, formatted from the signed value
+  asset?: { description: string; destination: string }
   status: TxStatus
   timestamp: number
   chainId?: number | string

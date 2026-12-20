@@ -122,10 +122,9 @@
               Encrypted backup (recommended)
             </label>
             <p class="text-xs text-text-secondary text-pretty">
-              Encrypted with AES-256-GCM and scrypt. Use at least 16 characters. Download it as a file
-              (it can be imported into Zond Gateway or Latch), or show it as QR codes to import straight
-              into Latch on an offline phone. The backup is useless without this password — there is no
-              way to reset it.
+              Download a QRL v2.0 wallet file (go-qrl v1, Argon2id and AES-256-GCM).
+              The file includes your public address. Latch QR transfers use scrypt for compatibility.
+              Use at least 16 characters and keep the passphrase separate. It cannot be reset.
             </p>
             <div class="flex flex-wrap gap-2">
               <input
@@ -306,7 +305,7 @@ import Identicon from '@/components/Identicon.vue'
 import AddressGrid from '@/components/AddressGrid.vue'
 import { addressHexBody } from '@/helpers/identicon'
 import QrFrames from '@/components/QrFrames.vue'
-import { encryptWalletFile, downloadWalletFile } from '@/helpers/walletFile'
+import { encryptLatchTransfer, encryptWalletFile, downloadWalletFile } from '@/helpers/walletFile'
 import { encodeMessage } from '@/utils/latch/protocol.js'
 import type { QrFrame } from '@/utils/qr'
 
@@ -392,8 +391,7 @@ const confirmExport = async () => {
   else await downloadEncryptedWallet()
 }
 
-// Latch's "Scan wallet QR" import expects its own wallet-backup message: the
-// same password-sealed envelope as the file export, sent as airgap-v1 frames.
+// Latch QR transfers keep their scrypt wallet envelope and airgap-v1 framing.
 const showLatchQr = async () => {
   // Everything the export uses is captured before the first await.
   const attempt = ++exportAttempt
@@ -405,7 +403,7 @@ const showLatchQr = async () => {
   isExporting.value = true
   try {
     await new Promise(resolve => setTimeout(resolve, 0))
-    const wallet = await encryptWalletFile(seed, password)
+    const wallet = await encryptLatchTransfer(seed, password)
     const strings: string[] = await encodeMessage({ type: 'qrl-encrypted-wallet', version: 1, wallet })
     const frames = await Promise.all(
       strings.map(async (text, i) => ({
@@ -440,7 +438,7 @@ const downloadEncryptedWallet = async () => {
   const walletId = newWalletId.value
   const seed = hexSeed.value
   const password = filePassword.value
-  const name = `zond-wallet-${walletAddress.value.slice(0, 8)}.json`
+  const name = `qrl-keystore-${walletAddress.value.slice(0, 8)}.json`
   if (!seed || !password) return
   const current = () => attempt === exportAttempt && walletId === newWalletId.value
   isExporting.value = true

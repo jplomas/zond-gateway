@@ -23,7 +23,6 @@
           type="file"
           name="walletFile"
           class="hidden"
-          accept=".txt,.json"
           @change="handleFileSelect"
         />
         <Upload class="w-10 h-10 mx-auto mb-3 text-[var(--accent-color)]" />
@@ -128,7 +127,7 @@ import { useRouter } from 'vue-router'
 import { Upload, Loader, Eye } from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
-import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
+import { parseWalletFile, decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
 import { toQAddress } from '@/helpers/address'
 
 const router = useRouter()
@@ -176,16 +175,6 @@ const looksLikeMnemonic = (value: string): boolean => {
 
 const addressOnly = computed(() => looksLikeAddress(trimmed.value))
 
-const isEncryptedWalletJson = (obj: unknown): obj is EncryptedWalletFile => {
-  if (!obj || typeof obj !== 'object') return false
-  const o = obj as Record<string, unknown>
-  if (o.format === 'qrl-latch-encrypted' && o.purpose === 'wallet') return true
-  if (o.version !== 3) return false
-  const crypto = o.Crypto as Record<string, unknown> | undefined
-  if (!crypto || typeof crypto !== 'object') return false
-  return crypto.kdf === 'scrypt' && crypto.cipher === 'aes-128-ctr'
-}
-
 const canSubmit = computed(() => {
   if (encryptedFile.value) return filePassword.value.length > 0
   const value = trimmed.value
@@ -221,26 +210,18 @@ const clearFile = () => {
 }
 
 const readFile = async (file: File) => {
-  error.value = ''
+  clearFile()
   try {
+    if (file.size > 100000) throw Error('Wallet file too large')
     const content = await file.text()
     scannedAddress.value = false
     fileName.value = file.name
     const trimmedContent = content.trim()
 
-    // Try parsing as JSON first — could be an encrypted keystore.
     if (trimmedContent.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(trimmedContent) as unknown
-        if (isEncryptedWalletJson(parsed)) {
-          encryptedFile.value = parsed
-          walletInput.value = ''
-          hasFile.value = true
-          return
-        }
-      } catch {
-        // Not valid JSON — fall through to plaintext handling.
-      }
+      encryptedFile.value = parseWalletFile(trimmedContent)
+      hasFile.value = true
+      return
     }
 
     encryptedFile.value = null
@@ -265,7 +246,6 @@ const importWallet = async () => {
     let walletId: string
 
     if (encryptedFile.value) {
-      // Yield so the spinner paints before scrypt blocks the main thread.
       await new Promise(resolve => setTimeout(resolve, 0))
       let hexSeed: string
       try {

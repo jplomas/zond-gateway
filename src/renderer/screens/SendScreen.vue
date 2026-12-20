@@ -43,7 +43,7 @@
       <code class="font-mono text-xs break-all">{{ lastTxHash }}</code>
     </div>
 
-    <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Send QRL</h1>
+    <h1 class="text-2xl font-semibold tracking-tight text-text-primary mb-8">Send &amp; contracts</h1>
 
     <form @submit.prevent="handleSend">
       <!-- The whole form is frozen while a draft is being prepared or sent, so
@@ -51,10 +51,10 @@
       <fieldset :disabled="isPreparing || isSending || showConfirm || showAirgap" class="space-y-6 min-w-0">
       <label class="block text-sm text-text-secondary">Operation
         <select name="operation" v-model="operation" class="w-full bg-input-bg border border-input-border rounded-button p-3">
-          <option value="transfer">Transfer QRL</option><option value="call">Call a contract</option><option value="deploy">Deploy a contract</option>
+          <option value="transfer">Transfer QRL</option><option value="asset">Tokens &amp; NFTs</option><option value="call">Call a contract</option><option value="deploy">Deploy a contract</option>
         </select>
       </label>
-      <label v-if="operation !== 'transfer'" class="block text-sm text-text-secondary">{{operation === 'deploy' ? 'Initialization bytecode' : 'Call data'}}
+      <label v-if="operation === 'call' || operation === 'deploy'" class="block text-sm text-text-secondary">{{operation === 'deploy' ? 'Initialization bytecode' : 'Call data'}}
         <textarea name="call-data" v-model="callData" rows="4" spellcheck="false" class="w-full bg-input-bg border border-input-border rounded-button p-3 font-mono" placeholder="0x…"></textarea>
         <span>Review the complete data on Latch. Contract actions may transfer assets beyond the native QRL amount.</span>
       </label>
@@ -97,6 +97,11 @@
         </div>
       </div>
 
+      <AssetPanel v-if="operation === 'asset' && selectedWallet && networkStore.configured"
+        :key="JSON.stringify([selectedWallet.address, networkStore.chainId, networkStore.getApiUrl()])"
+        :owner="selectedWallet.address" :chain="networkStore.chainId" :endpoint="networkStore.getApiUrl()"
+        @change="assetTransfer = $event" />
+      <template v-if="operation !== 'asset'">
       <div>
         <label for="amount" class="block text-sm font-medium text-text-secondary mb-2">Amount</label>
         <div class="relative">
@@ -159,8 +164,14 @@
             </button>
           </div>
         </div>
+        <NameLookup v-if="selectedWallet && operation === 'transfer'" :owner="selectedWallet.address" @select="recipient = $event" />
       </div>
 
+      <div v-if="operation === 'call'" class="space-y-2 text-sm">
+        <button type="button" class="rounded-button border border-border-color px-4 py-2" @click="simulate">Read / simulate without signing</button>
+        <pre v-if="simulation" class="whitespace-pre-wrap break-all max-h-48 overflow-auto">{{ simulation }}</pre>
+      </div>
+      </template>
       <div>
         <div class="flex items-center justify-between mb-2">
           <label class="block text-sm font-medium text-text-secondary">Network fee</label>
@@ -288,6 +299,10 @@
 
         <div v-if="draft.txData.data && draft.txData.data !== '0x'" class="mb-4 p-3 border border-border-color rounded-button">
           <strong>{{ draft.to ? 'Contract call' : 'Contract deployment' }}</strong>
+          <div v-if="draft.asset" class="break-all my-2">
+            <strong>{{ draft.asset.description }}</strong>
+            <div class="text-xs font-mono">Asset recipient · {{ draft.asset.destination }}</div>
+          </div>
           <p class="text-sm">Native QRL amount does not describe token transfers or approvals. Review all data before signing.</p>
           <details><summary>Inspect full data</summary><pre class="whitespace-pre-wrap break-all max-h-48 overflow-auto text-xs">{{ draft.txData.data }}</pre></details>
         </div>
@@ -392,6 +407,7 @@ import { addressHexBody } from '@/helpers/identicon'
 import { sortWallets, isWatchOnly } from '@/helpers/addressBook'
 import { buildDraft, signDraft, type SendDraft } from '@/helpers/sendDraft'
 import {
+  callContract,
   estimateGas,
   getBalance,
   getBalanceShor,
@@ -407,6 +423,9 @@ import {
   sendRawTransaction,
   toQAddress,
 } from '@/helpers/rpc'
+import NameLookup from '@/components/NameLookup.vue'
+import AssetPanel from '@/components/AssetPanel.vue'
+import { decodeResult, type AssetTransfer } from '@/helpers/contracts'
 import Identicon from '@/components/Identicon.vue'
 import WatchBadge from '@/components/WatchBadge.vue'
 import UnlockWalletModal from '@/components/UnlockWalletModal.vue'
@@ -428,7 +447,9 @@ const txStore = useTransactionsStore()
 const selectedWalletId = ref('')
 const amount = ref('')
 const recipient = ref('')
-const operation = ref<'transfer'|'call'|'deploy'>('transfer')
+const operation = ref<'transfer'|'call'|'deploy'|'asset'>(route.query.assets === '1' ? 'asset' : 'transfer')
+const assetTransfer = ref<AssetTransfer | null>(null)
+const simulation = ref('')
 const callData = ref('')
 const isPreparing = ref(false)
 const isSending = ref(false)
@@ -522,7 +543,7 @@ const suggestedMaxFeeShor = computed(() =>
 
 // Approximate max fee for the current selection, shown before review.
 const feePreviewQrl = computed(() => {
-  if (customFeeError.value || baseFeeLive.value == null || suggestedTipLive.value == null) return ''
+  if (operation.value !== 'transfer' || customFeeError.value || baseFeeLive.value == null || suggestedTipLive.value == null) return ''
   const { maxFeePerGas } = computeFees(baseFeeLive.value, suggestedTipLive.value)
   return formatShorAsQrl(maxFeePerGas * PREVIEW_GAS)
 })
@@ -581,15 +602,39 @@ const rememberSigner = (signer: Signer, wallet = selectedWallet.value) => {
 
 const signingReady = computed(() => Boolean(unlockedHexSeed.value) || airgapSelected.value)
 
+watch(operation, () => {
+  assetTransfer.value = null
+  amount.value = recipient.value = callData.value = error.value = ''
+})
+watch([operation, selectedWalletId, recipient, amount, callData, () => networkStore.getApiUrl(), () => networkStore.chainId],
+  () => { simulation.value = '' })
+
+async function simulate() {
+  const wallet = selectedWallet.value
+  if (!wallet) return
+  isPreparing.value = true
+  error.value = simulation.value = ''
+  try {
+    const api = networkStore.getApiUrl()
+    const chain = networkStore.chainId
+    const to = toQAddress(recipient.value)
+    const data = callData.value || '0x'
+    const value = qrlToShor(amount.value || '0')
+    if (await getChainId(api) !== chain) throw Error('RPC network mismatch.')
+    const result = await callContract(api, wallet.address, to, data, value)
+    if (api === networkStore.getApiUrl() && chain === networkStore.chainId && wallet.id === selectedWalletId.value)
+      simulation.value = result
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Call failed.'
+  } finally { isPreparing.value = false }
+}
+
 const canSend = computed(() => {
-  return Boolean(
-    networkStore.configured && !customFeeError.value && signingReady.value &&
-      selectedWallet.value &&
-      (operation.value === 'deploy' || recipient.value.trim()) &&
-      /^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(amount.value) &&
-      (operation.value !== 'transfer' || qrlToShor(amount.value) > 0n) &&
-      (operation.value === 'transfer' || /^0x([0-9a-f]{2})+$/.test(callData.value))
-  )
+  if (!networkStore.configured || customFeeError.value || !signingReady.value || !selectedWallet.value) return false
+  if (operation.value === 'asset') return !!assetTransfer.value
+  if (operation.value !== 'deploy' && !recipient.value.trim()) return false
+  if (!/^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(amount.value)) return false
+  return operation.value === 'transfer' ? qrlToShor(amount.value) > 0n : /^0x([0-9a-f]{2})+$/.test(callData.value)
 })
 
 const missingReason = computed(() => {
@@ -597,6 +642,7 @@ const missingReason = computed(() => {
   if (!networkStore.configured) return 'Configure a Chain ID and RPC endpoint in Settings.'
   if (!selectedWallet.value) return 'Pick a wallet to send from.'
   if (!signingReady.value) return 'Choose how to sign (unlock or offline phone (Latch)).'
+  if (operation.value === 'asset') return 'Select an asset, amount or verified NFT, and recipient.'
   if (operation.value !== 'deploy' && !recipient.value.trim()) return 'Enter a recipient address.'
   if (!/^(0|[1-9][0-9]*)(\.[0-9]{1,18})?$/.test(amount.value)) return 'Enter an exact QRL amount with up to 18 decimals.'
   if(operation.value !== 'transfer' && !/^0x([0-9a-f]{2})+$/.test(callData.value)) return 'Enter lowercase hexadecimal contract data.'
@@ -695,6 +741,7 @@ const recordSent = (d: SendDraft, hash: string) => {
     from: d.from,
     to: d.to,
     amount: d.amountQrl,
+    ...(d.asset ? { asset: d.asset } : {}),
     status: 'pending',
     timestamp: Date.now(),
     chainId: d.chainId,
@@ -744,14 +791,16 @@ const handleSend = async () => {
     // below this block reads the form again.
     const api = networkStore.getApiUrl()
     const wallet = selectedWallet.value
-    const op = operation.value
-    const recipientText = op === 'deploy' ? '' : recipient.value.trim()
+    const asset = operation.value === 'asset' ? assetTransfer.value : null
+    const op = operation.value === 'asset' ? 'call' : operation.value
+    if (operation.value === 'asset' && !asset) throw Error('Refresh the selected asset.')
+    const recipientText = op === 'deploy' ? '' : asset?.contract ?? recipient.value.trim()
     const from = toQAddress(wallet.address)
     const fromName = wallet.name || 'Unnamed Wallet'
     const to = recipientText ? toQAddress(recipientText) : ''
-    const toUnchecksummed = !/[A-F]/.test(recipientText.replace(/^(q|0x)/i, ''))
-    const data = op === 'transfer' ? '0x' : callData.value
-    const valueShor = qrlToShor(amount.value)
+    const toUnchecksummed = !asset && !/[A-F]/.test(recipientText.replace(/^(q|0x)/i, ''))
+    const data = op === 'transfer' ? '0x' : asset?.data ?? callData.value
+    const valueShor = asset ? 0n : qrlToShor(amount.value)
     const fees = feeInputs()
     if (customFeeError.value) throw new Error(customFeeError.value)
 
@@ -771,12 +820,17 @@ const handleSend = async () => {
     const { tip, maxFeePerGas } = computeFees(baseFee, suggestedTip, fees)
 
     if(maxFeePerGas < baseFee + tip) throw new Error('Maximum fee must cover the base fee plus priority fee')
+    if (asset) {
+      const result = await callContract(api, from, to, data)
+      if (result !== '0x' && decodeResult('bool', result) !== 'true') throw Error('Contract refused the transfer.')
+    }
     const estimate = await estimateGas(api, { from, to: to || undefined, value: `0x${valueShor.toString(16)}`, data })
     if (api !== networkStore.getApiUrl() || chainId !== networkStore.chainId) throw Error('Network changed. Review a new transaction.')
     if (selectedWalletId.value !== wallet.id) throw Error('Sender changed. Review a new transaction.')
     const gas = op === 'transfer' ? estimate : (estimate * 120n + 99n) / 100n
 
     draft.value = buildDraft({
+      asset,
       operation: op,
       from,
       fromName,

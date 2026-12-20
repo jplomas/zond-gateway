@@ -70,6 +70,10 @@
           <Send class="w-4 h-4" />
           Send
         </button>
+        <RouterLink v-if="wallet" :to="{ name: 'send', query: { walletId: wallet.id, assets: '1' } }"
+          class="bg-bg-secondary font-medium text-sm py-2 px-4 rounded-button border border-border-color">
+          Tokens &amp; NFTs
+        </RouterLink>
         <button
           type="button"
           @click="showQrCodeModal = true"
@@ -162,6 +166,7 @@
                 >
                   {{ tx.direction === 'receive' ? '+' : '−' }}{{ tx.amount }}
                   <span class="text-text-secondary text-xs font-medium">QRL</span>
+                  <div v-if="tx.asset" class="text-xs whitespace-normal break-all">{{ tx.asset.description }}</div>
                 </td>
               </tr>
             </tbody>

@@ -74,7 +74,7 @@ export default defineConfig({
           injectProcessEnvPlugin({
             NODE_ENV: 'production',
             platform: process.platform,
-          }),
+          }, { exclude: '**/*.cjs' }),
         ],
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),

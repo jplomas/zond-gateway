@@ -163,3 +163,12 @@ export async function isSynced(url: string, signal?: AbortSignal): Promise<boole
   const ageSeconds = Date.now() / 1000 - Number(hexToBigInt(block.timestamp, 'block timestamp'))
   return ageSeconds < MAX_LATEST_BLOCK_AGE_S
 }
+
+export async function callContract(url: string, from: string, to: string, data: string, value = 0n) {
+  if (!/^0x(?:[0-9a-f]{2})*$/.test(data) || data.length > 96002) throw Error('Invalid call data.')
+  const raw = await jsonRpc<string>(url, 'qrl_call', [{
+    from: toQAddress(from), to: toQAddress(to), data, value: '0x' + value.toString(16),
+  }, 'latest'])
+  if (typeof raw !== 'string' || !/^0x(?:[0-9a-f]{2})*$/i.test(raw)) throw Error('Invalid call result.')
+  return raw
+}

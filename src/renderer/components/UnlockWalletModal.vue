@@ -76,10 +76,9 @@
             type="file"
             name="walletFile"
             class="hidden"
-            accept=".json"
             @change="handleFileSelect"
           />
-          <p v-if="!fileLoaded" class="text-sm text-text-primary">Drop a .json wallet file or click to browse</p>
+          <p v-if="!fileLoaded" class="text-sm text-text-primary">Drop an encrypted wallet file or click to browse</p>
           <p v-else class="text-sm text-text-primary">Loaded: {{ fileName }}</p>
         </div>
         <label for="filePassword" class="block text-sm font-medium text-text-secondary">File password</label>
@@ -160,7 +159,7 @@ import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from '@lucide/vue'
 import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
 import { addressMatches, shortenAddress } from '@/helpers/address'
-import { decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
+import { parseWalletFile, decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
 import type { Signer } from '@/helpers/signers'
 
 type Mode = 'paste' | 'file' | 'ledger' | 'airgap'
@@ -231,12 +230,10 @@ const handleFileSelect = (e: Event) => {
 const readFile = async (file: File) => {
   error.value = ''
   try {
-    const text = await file.text()
-    const parsed = JSON.parse(text) as EncryptedWalletFile
-    if (parsed?.format !== 'qrl-latch-encrypted' && (parsed?.Crypto?.kdf !== 'scrypt' || parsed.Crypto.cipher !== 'aes-128-ctr')) {
-      throw new Error('Unsupported wallet file format')
-    }
-    fileContent.value = parsed
+    fileContent.value = null
+    fileLoaded.value = false
+    if (file.size > 100000) throw Error('Wallet file too large')
+    fileContent.value = parseWalletFile(await file.text())
     fileName.value = file.name
     fileLoaded.value = true
   } catch (err) {

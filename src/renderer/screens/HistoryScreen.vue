@@ -89,6 +89,7 @@
             <td class="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap text-text-primary">
               −{{ tx.amount }}
               <span class="text-text-secondary text-xs font-medium">QRL</span>
+              <div v-if="tx.asset" class="text-xs whitespace-normal break-all">{{ tx.asset.description }}</div>
             </td>
           </tr>
         </tbody>

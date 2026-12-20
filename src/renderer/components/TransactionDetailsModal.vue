@@ -17,6 +17,7 @@
         </button>
       </div>
 
+      <p v-if="tx.asset" class="text-xs break-all mb-3">Asset recipient · {{ tx.asset.destination }}</p>
       <div class="rounded-card border border-border-color overflow-hidden">
         <div class="px-5 py-4 border-b border-border-color/70 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
@@ -42,6 +43,7 @@
             >
               {{ isReceive ? '+' : '−' }}{{ tx.amount }}
               <span class="text-text-secondary text-xs font-medium">QRL</span>
+              <div v-if="tx.asset" class="text-xs whitespace-normal break-all">{{ tx.asset.description }}</div>
             </div>
             <div class="mt-1">
               <span

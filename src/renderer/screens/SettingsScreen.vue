@@ -427,6 +427,16 @@
       </div>
     </section>
 
+    <section class="rounded-card border border-border-color overflow-hidden">
+      <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-text-secondary">External NFT media</h2>
+      <p class="px-5 pb-4 text-sm text-text-secondary">Only approved hosts can load metadata and artwork. Each site can see your IP address and the requested URL.</p>
+      <p v-if="!mediaHosts.length" class="px-5 pb-4 text-sm">No approved hosts.</p>
+      <div v-for="entry in mediaHosts" :key="entry.host" class="border-t border-border-color px-5 py-3 flex items-center justify-between gap-3 text-sm">
+        <div class="break-all">{{ entry.host }} <span class="text-text-secondary">· {{ entry.persistent ? 'Always' : 'Until quit' }}</span></div>
+        <button type="button" class="rounded-button border border-border-color px-3 py-2" @click="revokeMedia(entry.host)">Revoke</button>
+      </div>
+    </section>
+
     <section class="rounded-card border border-[var(--color-brand-danger)]/30 overflow-hidden">
       <h2 class="px-5 pt-4 pb-3 text-xs font-medium uppercase tracking-wide text-[var(--color-brand-danger)]">Danger Zone</h2>
       <button
@@ -948,6 +958,7 @@ import { TESTNET, validateCustomNetwork, validateRpcChainId } from '@/helpers/ne
 import { ref, onMounted, watch, onUnmounted, computed, type Component } from 'vue'
 import { Key, Network, Lock, Download, ChevronDown, X, Bug, Fingerprint, Loader, CheckCircle2, AlertCircle } from '@lucide/vue'
 import { useThemeStore } from '@/stores/theme'
+import type { MediaHost } from 'shared/bridge'
 import { useSettingsStore, type DefaultSigner } from '@/stores/settings'
 import Identicon from '@/components/Identicon.vue'
 import { addressHexBody } from '@/helpers/identicon'
@@ -1449,7 +1460,14 @@ const generateConfirmationCode = () => {
   generatedCode.value = (100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)).toString()
 }
 
+const mediaHosts = ref<MediaHost[]>([])
+async function revokeMedia(host: string) {
+  try { mediaHosts.value = await window.zond?.revokeNftHost(host) ?? [] }
+  catch { toastStore.showToast('Could not revoke media permission.', 'error') }
+}
+
 onMounted(() => {
+  window.zond?.nftHosts().then(hosts => { mediaHosts.value = hosts })
   // Initialize theme from store
   selectedTheme.value = themeStore.theme
   // Load settings
@@ -1535,11 +1553,12 @@ const wipeAllData = async () => {
     throw new Error(`Nothing was erased: ${cleared.error || 'the Touch ID credential could not be removed'}. Try again.`)
   }
   try {
+    await window.zond?.revokeNftHost(null)
     await window.zond?.setRpcEndpoint('')
   } catch (err) {
     // The credential is already gone; show Touch ID as off rather than as it was.
     await refreshBiometricSupport()
-    throw new Error(`The Touch ID credential was removed, but the address book, history and settings remain: the saved RPC endpoint could not be reset (${err instanceof Error ? err.message : 'unknown error'}). Try again.`, { cause: err })
+    throw new Error(`The Touch ID credential was removed, but the address book, history and settings remain: network settings or media permissions could not be reset (${err instanceof Error ? err.message : 'unknown error'}). Try again.`, { cause: err })
   }
   localStorage.clear()
   window.location.hash = '#/'

@@ -15,7 +15,14 @@ export interface BiometricStatus {
 export type BiometricResult = { success: true } | { success: false; error: string }
 export type BiometricUnlockResult = { success: true; password: string } | { success: false; error: string }
 
+export type MediaKind = 'metadata' | 'image'
+export type MediaReply = { status: 'loaded'; data: string } | { status: 'permission'; host: string } | { status: 'denied' | 'failed' }
+export type MediaHost = { host: string; persistent: boolean }
+
 export interface ZondBridge {
+  nftMedia(input: string, kind: MediaKind, ask: boolean): Promise<MediaReply>
+  nftHosts(): Promise<MediaHost[]>
+  revokeNftHost(host: string | null): Promise<MediaHost[]>
   getAppVersion(): Promise<string>
   cameraAccessStatus(): Promise<string>
   rpcCall(url: string, method: string, params: unknown[]): Promise<RpcReply>

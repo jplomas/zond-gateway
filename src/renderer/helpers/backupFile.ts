@@ -222,8 +222,15 @@ function checkedWallets(raw: string): string {
     const address = toQAddress(item.address)
     if (seen.has(address)) return fail('wallets (duplicate address)')
     seen.add(address)
+    if (item.assets !== undefined && !Array.isArray(item.assets)) return fail('wallet assets')
+    const assets = item.assets?.map((entry: unknown) => {
+      if (!isRecord(entry) || typeof entry.contract !== 'string' ||
+          (entry.kind !== 'QRC-20' && entry.kind !== 'QRC-721')) return fail('wallet assets')
+      return { chain: normalizeChainId(entry.chain), kind: entry.kind, contract: toQAddress(entry.contract) }
+    })
     return {
       id: item.id,
+      ...(assets ? { assets } : {}),
       name: item.name,
       address,
       shortAddress: `${address.slice(0, 6)}...${address.slice(-6)}`,
@@ -250,6 +257,8 @@ function checkedTransactions(raw: string): string {
       from: toQAddress(item.from),
       to: item.to === '' ? '' : toQAddress(item.to),
       amount: item.amount,
+      ...(isRecord(item.asset) && shortText(item.asset.description, 512) && typeof item.asset.destination === 'string'
+        ? { asset: { description: item.asset.description, destination: toQAddress(item.asset.destination) } } : {}),
       status: item.status,
       timestamp: item.timestamp,
       ...(chainId !== undefined ? { chainId } : {}),

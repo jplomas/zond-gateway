@@ -43,10 +43,13 @@ const GRANTED = new Set(['media', 'clipboard-sanitized-write'])
 
 export function hardenSession(ses: Session): void {
   ses.webRequest.onHeadersReceived((details, callback) => {
+    const policy = isDev ? CSP_DEV : CSP_HEADER
+    // Only the bundled key derivation worker needs WebAssembly.
+    const worker = /\/argon\.worker(?:-[\w-]+\.js|\.ts)$/.test(new URL(details.url).pathname)
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        'Content-Security-Policy': [isDev ? CSP_DEV : CSP_HEADER],
+        'Content-Security-Policy': [worker ? policy.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'") : policy],
       },
     })
   })

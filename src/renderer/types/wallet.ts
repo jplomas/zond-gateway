@@ -1,3 +1,4 @@
+import type { AssetKind } from '@/helpers/contracts'
 import type { Signer } from '@/helpers/signers'
 
 // Persisted, NEVER contains a seed, mnemonic, or signing key.
@@ -16,6 +17,7 @@ export interface WalletItem {
   watchOnly?: boolean
   // How this wallet last signed. Absent until its first use, when the default
   // signer from Settings applies. Names a method only; never a secret.
+  assets?: Array<{ chain: string; kind: AssetKind; contract: string }>
   lastSigner?: Signer
 }
 

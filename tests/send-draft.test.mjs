@@ -85,3 +85,15 @@ test('addresses are shown in checksummed form', () => {
   assert.equal(d.fromChecksum.toLowerCase(), d.from.toLowerCase())
   assert.notEqual(d.fromChecksum, d.from)
 })
+
+test('asset review is immutable and scoped to this exact contract call', () => {
+  const tx = base({ operation: 'call', data: '0xc230b8c8', valueShor: 0n })
+  const asset = { contract: tx.to, sender: tx.from, chain: tx.chainId, endpoint: tx.endpoint,
+    data: tx.data, description: 'QRC-20 1', destination: lower(A), unchecksummed: true }
+  const draft = buildDraft({ ...tx, asset })
+  assert.ok(Object.isFrozen(draft.asset))
+  assert.match(draft.warnings.join(' '), /asset recipient/)
+  for (const change of [{ data: '0x12' }, { from: lower(A) }, { to: lower(A) }, { valueShor: 1n },
+    { endpoint: 'https://other.invalid' }, { chainId: '0x1' }])
+    assert.throws(() => buildDraft({ ...tx, ...change, asset }), /does not match/)
+})
