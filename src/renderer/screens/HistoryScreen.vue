@@ -64,10 +64,10 @@
             </td>
             <td class="py-3 px-4 text-text-secondary font-mono text-xs tracking-tight">
               <div class="flex items-center gap-1.5 group">
-                <span class="truncate max-w-[24ch]">{{ shortenAddress(tx.to, 16) }}</span>
+                <span class="truncate max-w-[24ch]">{{ shortenAddress(transactionRecipient(tx), 16) }}</span>
                 <button
                   type="button"
-                  @click.stop="copyToClipboard(tx.to, 'address')"
+                  @click.stop="copyToClipboard(transactionRecipient(tx), 'address')"
                   class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-text-secondary hover:text-text-primary transition-colors"
                   aria-label="Copy recipient address"
                 >
@@ -105,6 +105,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ArrowUpRight, Copy, Loader, RefreshCw } from '@lucide/vue'
 import { useTransactionsStore, type TxRecord } from '@/stores/transactions'
 import { useToastStore } from '@/stores/toast'
+import { transactionRecipient } from '@/helpers/transactionActivity'
 import { shortenAddress } from '@/helpers/address'
 import TransactionDetailsModal from '@/components/TransactionDetailsModal.vue'
 

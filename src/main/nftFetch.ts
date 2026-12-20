@@ -37,7 +37,16 @@ export function rasterType(bytes: Buffer) {
 export async function fetchMedia(url: URL, kind: MediaKind) {
   const limit = kind === 'image' ? 4 * 1024 * 1024 : 256 * 1024
   const signal = AbortSignal.timeout(12000)
-  const { address } = await lookup(url.hostname, { family: 4 })
+  // DNS lookup cannot be cancelled. Stop waiting at the request deadline
+  // and discard late answers before they can start an HTTPS connection.
+  const address = await new Promise<string>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+    lookup(url.hostname, { family: 4 })
+      .then(result => resolve(result.address), reject)
+      .finally(() => signal.removeEventListener('abort', onAbort))
+  })
+  signal.throwIfAborted()
   if (!isPublicAddress(address)) throw Error('Non-public address')
   // Connect only to the checked address. Preserve the approved DNS name for
   // TLS certificate validation, SNI and the Host header. No Chromium cookies.

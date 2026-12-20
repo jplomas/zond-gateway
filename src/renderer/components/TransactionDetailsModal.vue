@@ -17,7 +17,7 @@
         </button>
       </div>
 
-      <p v-if="tx.asset" class="text-xs break-all mb-3">Asset recipient · {{ tx.asset.destination }}</p>
+      <p v-if="tx.asset" class="text-xs break-all mb-3">Asset recipient · {{ toChecksumQAddress(tx.asset.destination) }}</p>
       <div class="rounded-card border border-border-color overflow-hidden">
         <div class="px-5 py-4 border-b border-border-color/70 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
@@ -145,6 +145,7 @@
 import { computed } from 'vue'
 import { X, Copy, ArrowDownLeft, ArrowUpRight, CheckCircle2, Loader } from '@lucide/vue'
 import { useToastStore } from '@/stores/toast'
+import { walletActivity } from '@/helpers/transactionActivity'
 import { toChecksumQAddress } from '@/helpers/address'
 import type { TxRecord } from '@/stores/transactions'
 
@@ -163,8 +164,7 @@ const toastStore = useToastStore()
 const isReceive = computed(() => {
   if (!props.tx) return false
   if (!props.perspectiveAddress) return false
-  return props.tx.from.toLowerCase() !== props.perspectiveAddress.toLowerCase()
-    && props.tx.to.toLowerCase() === props.perspectiveAddress.toLowerCase()
+  return walletActivity(props.tx, props.perspectiveAddress)?.direction === 'receive'
 })
 
 const blockLabel = computed(() => {

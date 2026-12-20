@@ -284,6 +284,7 @@ import { addressHexBody } from '@/helpers/identicon'
 import { getBalance } from '@/helpers/rpc'
 import AddressGrid from '@/components/AddressGrid.vue'
 import { shortenAddress, toChecksumQAddress, toQAddress } from '@/helpers/address'
+import { walletActivity } from '@/helpers/transactionActivity'
 import type { WalletItem } from '@/types/wallet'
 
 const route = useRoute()
@@ -314,18 +315,12 @@ const openTxDetails = (tx: TxRecord) => {
 const identiconHex = computed(() => addressHexBody(wallet.value?.address || ''))
 
 const walletTransactions = computed(() => {
-  const address = wallet.value?.address?.toLowerCase()
+  const address = wallet.value?.address
   if (!address) return []
-  return txStore.transactions
-    .filter(tx =>
-      tx.from?.toLowerCase() === address || tx.to?.toLowerCase() === address
-    )
-    .map(tx => {
-      const direction: 'send' | 'receive' =
-        tx.from?.toLowerCase() === address ? 'send' : 'receive'
-      const counterparty = direction === 'send' ? tx.to : tx.from
-      return { ...tx, direction, counterparty }
-    })
+  return txStore.transactions.flatMap(tx => {
+    const activity = walletActivity(tx, address)
+    return activity ? [{ ...tx, ...activity }] : []
+  })
 })
 
 const formatDate = (ts: number) => {
