@@ -87,6 +87,8 @@ Signing uses these secrets from the `release-signing` environment when they are 
 | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Windows code-signing certificate and its password (given to the Windows build only) |
 | `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | App Store Connect API key for notarization |
 
+Without the macOS certificate the application carries an ad-hoc signature only. It runs, but it is not notarized, so Gatekeeper blocks a downloaded copy until the user allows it under System Settings › Privacy & Security › Open Anyway, or removes the quarantine flag with `xattr -dr com.apple.quarantine "/Applications/Zond Gateway.app"`.
+
 Packaged builds have the Electron fuses set so the binary cannot be run as a Node interpreter, ignores `NODE_OPTIONS` and `--inspect`, loads only its own ASAR archive and verifies that archive's integrity.
 
 To verify a download:
