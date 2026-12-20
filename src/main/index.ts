@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { version } from '../../package.json'
 import { registerBiometricHandlers } from './biometric'
 import { migrateLegacyUserData } from './migrate'
+import { registerNftMedia } from './nftMedia'
 import { loadSavedEndpoint, registerRpcHandlers } from './rpc'
 import { APP_ENTRY, DEV_URL, handle, hardenSession, hardenWebContents, isDev } from './security'
 
@@ -252,6 +253,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     loadSavedEndpoint()
     registerRpcHandlers()
+    registerNftMedia()
     registerBiometricHandlers()
     hardenSession(session.defaultSession)
 

@@ -1,6 +1,6 @@
 # Zond Gateway
 
-Zond Gateway (formerly Zond Wallet) is an address book and signing gateway for QRL v2.0 networks. It keeps a list of your addresses, shows their balances and history, builds transactions for you to review, and broadcasts them once signed. It does not hold your keys: a seed is supplied only at the moment of signing, or signing is handed to [Latch](https://github.com/theQRL/latch) on an offline phone, and nothing it writes to disk can sign.
+Zond Gateway (formerly Zond Wallet) is an address book and signing gateway for QRL v2.0 networks. It keeps a list of your addresses, shows their balances and history, builds transactions for you to review, and broadcasts them once signed. It does not hold your keys: a seed is supplied only at the moment of signing, or signing is handed to [Latch](https://github.com/theQRL/latch) on an offline phone, and the address book contains only public account information.
 
 Because Zond Gateway stores no keys, it cannot restore a lost one. Each wallet's seed or mnemonic exists only in the backups you make when you create or import it; if every copy is lost, the funds at that address are lost permanently.
 
@@ -21,6 +21,24 @@ The endpoint is a public node reached over HTTPS. It is still not trusted: it ca
 
 Use Test to compare a custom endpoint's reported Chain ID with your configured value. On every network Zond Gateway checks the endpoint's Chain ID before preparing a transaction and before broadcasting. An RPC response is not independent proof of a network's identity; obtain the expected Chain ID from a trusted source. An installation that already has a custom network keeps it; one with an incomplete custom network, or an old Mainnet selection, stays unconfigured until you choose a network.
 
+## Tokens, NFTs and contract calls
+
+Open a wallet and choose **Tokens & NFTs**, or select that operation under **Send**. Choose QRC-20 or QRC-721, enter the contract address and select **Import**. Gateway saves the contract address and type in the address book for that wallet and chain ID. The encrypted address-book backup includes these entries. The × button forgets an entry without affecting the contract.
+
+- For QRC-20, enter an amount in token units. Review shows the exact base units too.
+- For QRC-721, select an item from the collection or enter its token ID and check ownership. Collections without enumeration require a token ID. Inline JSON and embedded raster artwork display locally. Select an NFT and choose **Load metadata** or **Load artwork** to review an external host. **Deny** skips the request, **Allow once** permits that host until Gateway quits, and **Always allow** remembers the exact host across restarts. Revoke either grant under **Settings → External NFT media**. Approved hosts can load automatically when browsing a collection and can see your IP address and the requested URL.
+- IPFS links use the same HTTPS gateway as Web3 Wallet (ipfs.io) under the same permission rules. A different image host requires its own approval. Gateway accepts public IPv4 destinations on HTTPS port 443, rejects redirects, and limits metadata to 256 KiB and raster artwork to 4 MiB.
+- For a native or asset transfer, **Look up a QRNS name** accepts an ASCII .qrl name and a trusted registry address. Check the resolved address before selecting it. The last successful registry is remembered locally per chain ID.
+- Under **Call a contract**, **Read / simulate without signing** uses the selected wallet as the caller and displays the raw result. An empty amount means zero for simulation. Signing requires an explicit amount. Use QRL ABI data with 64-byte words and Keccak-512 selectors.
+
+A token transfer is a contract call with zero native value. Check the contract, asset recipient, amount or token ID, and network fee. A successful simulation cannot guarantee execution. Anyone can deploy a contract that copies a familiar name or symbol.
+
+## Encrypted QRL v2.0 wallet files
+
+**Download** on the new wallet screen saves one account in the canonical go-qrl v1 keystore. Argon2id uses 256 MiB plus overhead. AES-256-GCM protects the raw extended seed. Keep the exact file passphrase, including spaces and Unicode spelling, separate from the app password. The address and key ID are public.
+
+Import and transaction unlock accept standard and light go-qrl files, earlier bare and wrapped Latch wallet files and supported legacy v3 files. Verify the full address before use. **Show QR** keeps the Latch transfer format. Address-book backups contain no signing keys.
+
 ## Transaction signing and Latch compatibility
 
 Transactions are signed over the 64-byte Keccak-512 digest that go-qrl requires, using `@theqrl/web3-qrl-accounts` 6.0.0. Version 1.x of that library signs and verifies the earlier 32-byte Keccak-256 digest: its transactions are not valid under the current rules, and it rejects replies from a Latch signer built with 6.0.0. Keep Zond Gateway and Latch on the same major version of the library. Transaction hashes returned by the node are 64 bytes.
@@ -29,12 +47,12 @@ The transaction hash shown and stored by Zond Gateway is computed locally from t
 
 ## Security model
 
-- **Seeds are never stored.** A seed or mnemonic is held in memory while a wallet is created or imported, or for one transaction after you unlock a wallet, and is then discarded. Nothing the application writes to disk can sign.
+- **The address book stores no seeds.** A seed or mnemonic is held in memory while a wallet is created or imported, or for one transaction after you unlock a wallet, and is then discarded. An explicitly downloaded wallet file contains an encrypted seed. Protect that file and its passphrase.
 - **What you review is what is signed.** A send builds one frozen draft before any network call. The review dialog and the offline-phone request are rendered from that draft, the form is locked while it exists, and local signing refuses a seed that does not control the draft's sender.
 - **The RPC endpoint is not trusted.** It supplies the nonce, fees, gas estimate and receipts. Values are decoded strictly (a missing value is an error, never zero), the review dialog shows the exact maximum fee, chain ID, nonce and gas limit, and unusual fees must be acknowledged. A transaction is shown as confirmed or failed only from a receipt for its own hash with an explicit status, read on the chain it was sent on. Prefer an HTTPS endpoint you run or trust.
 - **The app password is a screen lock.** It hides the address book and history from someone using this computer. It does not encrypt anything and does not protect funds; the seed handling above does. The password is stored as a salted scrypt hash, failed attempts are counted across restarts with an increasing delay, and it is not included in backups.
 - **Touch ID unlock (macOS)** keeps the app password in the OS keychain and releases it to the application after a Touch ID prompt. It is removed when the password is changed or cleared, when all data is cleared, and when a backup is restored.
-- **The page is contained.** It runs sandboxed with a content policy that allows only its own files, cannot navigate or open windows, is granted only the camera and clipboard-write permissions, and reaches the main process through a short list of named operations. Network requests go through the main process, which allows only the configured endpoint and never follows redirects.
+- **The page is contained.** It runs sandboxed with a content policy that allows only its own files, cannot navigate or open windows, is granted only the camera and clipboard-write permissions, and reaches the main process through a short list of named operations. Network requests go through the main process, which restricts RPC calls to configured endpoints and NFT media to approved hosts. Neither follows redirects.
 - **Backups are untrusted input.** A backup is decrypted with bounded parameters and every restored value is validated. Restoring requires the current app password and shows what the file contains (including its RPC endpoint) before anything is replaced. Check restored addresses if the file came from someone else.
 
 Addresses are shown, copied and encoded in QR codes in checksummed (mixed-case) form. A checksummed address that is mistyped is rejected; an all-lowercase one cannot be checked, so Zond Gateway asks you to confirm a lowercase recipient that is not in your address book.

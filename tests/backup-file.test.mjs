@@ -153,3 +153,17 @@ test('network settings restore to what the network store would load directly', a
     { type: 'testnet', endpoint: 42 },
   ]) assert.throws(() => validateBackupData({ 'qrl-network-settings': JSON.stringify(saved) }), /Backup/)
 })
+
+test('asset contracts and history survive restore, dropping untrusted extra fields', () => {
+  const data = good().data
+  const asset = { chain: '0xab', kind: 'QRC-20', contract: B }
+  const summary = { description: 'QRC-20 5', destination: A }
+  const wallet = { id: 'one', name: 'Test', address: A, assets: [{ ...asset, extra: true }] }
+  data['qrl-wallets'] = wallets([wallet])
+  data['qrl-transactions'] = JSON.stringify([{ ...JSON.parse(data['qrl-transactions'])[0], asset: summary }])
+  const restored = validateBackupData(data)
+  assert.deepEqual(JSON.parse(restored['qrl-wallets'])[0].assets, [asset])
+  assert.deepEqual(JSON.parse(restored['qrl-transactions'])[0].asset, summary)
+  wallet.assets[0].contract = 'bad'
+  assert.throws(() => validateBackupData({ 'qrl-wallets': wallets([wallet]) }))
+})

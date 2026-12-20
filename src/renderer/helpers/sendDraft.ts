@@ -4,11 +4,13 @@
 
 import { newWalletFromExtendedSeed, toChecksumAddress } from '@theqrl/wallet.js'
 import { signTransaction, TransactionFactory } from '@theqrl/web3-qrl-accounts'
+import type { AssetTransfer } from './contracts.ts'
 import { formatShorAsQrl } from './units.ts'
 
 export type SendOperation = 'transfer' | 'call' | 'deploy'
 
 export interface DraftInput {
+  asset?: AssetTransfer | null
   operation: SendOperation
   from: string
   fromName: string
@@ -32,6 +34,7 @@ export interface DraftInput {
 }
 
 export interface SendDraft {
+  readonly asset?: Readonly<Pick<AssetTransfer, 'description' | 'destination'>>
   readonly operation: SendOperation
   readonly from: string
   readonly fromChecksum: string
@@ -92,6 +95,13 @@ export function buildDraft(input: DraftInput): SendDraft {
   }
 
   const warnings: string[] = []
+  const asset = input.asset
+  if (asset) {
+    if (operation !== 'call' || input.valueShor !== 0n || asset.sender !== from ||
+        asset.contract !== to || asset.data !== data || asset.chain !== input.chainId || asset.endpoint !== input.endpoint)
+      throw Error('Asset transfer does not match the transaction.')
+    if (asset.unchecksummed) warnings.push('The asset recipient was entered without a checksum. Verify every group of the destination address.')
+  }
   if (maxFeeShor >= HIGH_FEE_NSHOR) {
     warnings.push(`The maximum network fee is unusually high (${formatShorAsQrl(maxFeeShor)} QRL). The fee values come from the RPC endpoint.`)
   } else if (operation === 'transfer' && maxFeeShor > input.valueShor) {
@@ -120,6 +130,7 @@ export function buildDraft(input: DraftInput): SendDraft {
   return Object.freeze({
     operation,
     from,
+    ...(asset ? { asset: Object.freeze({ description: asset.description, destination: asset.destination }) } : {}),
     fromChecksum: checksum(from),
     fromName: input.fromName,
     to,

@@ -25,6 +25,7 @@ import { useToastStore } from '@/stores/toast'
 // The subset of the send draft the airgap flow needs. Structurally compatible
 // with SendScreen's SendDraft.
 interface UnsignedDraft {
+  asset?: { description: string; destination: string }
   from: string
   to: string
   toName: string | null
@@ -269,6 +270,7 @@ watch(
             <div class="font-mono text-xs text-text-secondary break-all">{{ shown.to || 'New contract deployment' }}</div>
           </div>
           <div v-if="shown.txData.data && shown.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
+            <p v-if="shown.asset" class="break-all">{{ shown.asset.description }} · {{ shown.asset.destination }}</p>
             <p>{{ shown.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
             <details class="mt-2">
               <summary class="cursor-pointer">View complete transaction data</summary>
@@ -399,6 +401,7 @@ watch(
             <div class="font-mono text-xs text-text-secondary break-all">{{ shown.to || 'New contract deployment' }}</div>
           </div>
           <div v-if="shown.txData.data && shown.txData.data !== '0x'" class="px-4 py-2.5 border-b border-border-color/70 text-xs text-text-secondary">
+            <p v-if="shown.asset" class="break-all">{{ shown.asset.description }} · {{ shown.asset.destination }}</p>
             <p>{{ shown.to ? 'Contract call' : 'Contract deployment' }}. Verify the complete data on Latch before signing.</p>
             <details class="mt-2">
               <summary class="cursor-pointer">View complete transaction data</summary>

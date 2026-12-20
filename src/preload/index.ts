@@ -10,6 +10,9 @@ declare global {
 // One named function per operation. Channel names never leave this file, and
 // listeners receive plain values, never the IPC event object.
 const bridge: ZondBridge = {
+  nftMedia: (input, kind, ask) => ipcRenderer.invoke('nft-media', input, kind, ask),
+  nftHosts: () => ipcRenderer.invoke('nft-hosts'),
+  revokeNftHost: host => ipcRenderer.invoke('nft-revoke', host),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   cameraAccessStatus: () => ipcRenderer.invoke('camera-access-status'),
   rpcCall: (url, method, params) => ipcRenderer.invoke('rpc-call', { url, method, params }),
