@@ -31,7 +31,7 @@
           {{ encryptedFile ? 'Encrypted wallet:' : 'File loaded:' }} {{ fileName }}
         </p>
         <p v-if="!hasFile" class="text-xs text-text-secondary mt-1">
-          Encrypted wallet (.json), mnemonic, or hex seed (.txt)
+          Encrypted wallet or Web3 Wallet backup (.json), mnemonic, or hex seed (.txt)
         </p>
         <button
           v-if="hasFile"
@@ -43,9 +43,29 @@
         </button>
       </div>
 
+      <div v-if="backupAccounts" class="space-y-2">
+        <label v-if="backupAccounts.length > 1" for="backupAccount" class="block text-sm font-medium text-text-primary">
+          Account to add
+        </label>
+        <select
+          v-if="backupAccounts.length > 1"
+          id="backupAccount"
+          v-model.number="backupIndex"
+          :disabled="isLoading"
+          class="w-full p-3 rounded-button border border-border-color bg-input-bg text-input-text"
+          @change="error = ''"
+        >
+          <option v-for="(entry, index) in backupAccounts" :key="index" :value="index">
+            Account {{ index + 1 }} · {{ shortenAddress(entry.address) }}
+          </option>
+        </select>
+        <p class="text-sm text-text-secondary">Verify the account address before adding it.</p>
+        <p class="font-mono text-xs break-all text-text-primary">{{ toChecksumQAddress(backupAccounts[backupIndex]?.address) }}</p>
+      </div>
+
       <div v-if="encryptedFile">
         <label for="filePassword" class="block text-sm font-medium text-text-primary mb-2">
-          File password
+          {{ backupAccounts ? 'Original Web3 Wallet password' : 'File password' }}
         </label>
         <input
           id="filePassword"
@@ -127,8 +147,8 @@ import { useRouter } from 'vue-router'
 import { Upload, Loader, Eye } from '@lucide/vue'
 import { useWalletStore } from '@/stores/wallet'
 import { useToastStore } from '@/stores/toast'
-import { parseWalletFile, decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
-import { toQAddress } from '@/helpers/address'
+import { parseWalletFile, decryptWalletFile, MAX_BACKUP_BYTES, MAX_WALLET_BYTES, type ParsedWalletFile } from '@/helpers/walletFile'
+import { toQAddress, shortenAddress, toChecksumQAddress } from '@/helpers/address'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -148,7 +168,11 @@ const error = ref('')
 const isLoading = ref(false)
 const hasFile = ref(false)
 const fileName = ref('')
-const encryptedFile = ref<EncryptedWalletFile | null>(null)
+const encryptedFile = ref<ParsedWalletFile | null>(null)
+const backupIndex = ref(0)
+const backupAccounts = computed(() =>
+  encryptedFile.value && 'keystores' in encryptedFile.value ? encryptedFile.value.keystores : null,
+)
 const filePassword = ref('')
 
 const trimmed = computed(() => walletInput.value.trim())
@@ -204,27 +228,31 @@ const clearFile = () => {
   fileName.value = ''
   walletInput.value = ''
   encryptedFile.value = null
+  backupIndex.value = 0
   filePassword.value = ''
   error.value = ''
   if (fileInput.value) fileInput.value.value = ''
 }
 
 const readFile = async (file: File) => {
+  if (isLoading.value) return
   clearFile()
   try {
-    if (file.size > 100000) throw Error('Wallet file too large')
+    if (file.size > MAX_BACKUP_BYTES) throw Error('Wallet file too large')
     const content = await file.text()
     scannedAddress.value = false
     fileName.value = file.name
     const trimmedContent = content.trim()
 
     if (trimmedContent.startsWith('{')) {
-      encryptedFile.value = parseWalletFile(trimmedContent)
+      encryptedFile.value = parseWalletFile(content)
+      backupIndex.value = 0
       hasFile.value = true
       return
     }
 
     encryptedFile.value = null
+    if (file.size > MAX_WALLET_BYTES) throw Error('Wallet file too large')
     walletInput.value = trimmedContent
     hasFile.value = true
   } catch (err) {
@@ -240,16 +268,18 @@ const clearSecrets = () => {
 }
 
 const importWallet = async () => {
+  if (isLoading.value) return
   error.value = ''
   isLoading.value = true
   try {
     let walletId: string
 
     if (encryptedFile.value) {
-      await new Promise(resolve => setTimeout(resolve, 0))
+      const selected = encryptedFile.value
       let hexSeed: string
       try {
-        hexSeed = await decryptWalletFile(encryptedFile.value, filePassword.value)
+        hexSeed = await decryptWalletFile(selected, filePassword.value, backupIndex.value)
+        if (encryptedFile.value !== selected) return
       } catch (err) {
         if (err instanceof Error && err.message) throw err
         throw new Error('Failed to decrypt wallet file', { cause: err })

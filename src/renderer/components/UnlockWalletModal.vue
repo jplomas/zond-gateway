@@ -78,10 +78,12 @@
             class="hidden"
             @change="handleFileSelect"
           />
-          <p v-if="!fileLoaded" class="text-sm text-text-primary">Drop an encrypted wallet file or click to browse</p>
+          <p v-if="!fileLoaded" class="text-sm text-text-primary">Drop an encrypted wallet or Web3 Wallet backup, or click to browse</p>
           <p v-else class="text-sm text-text-primary">Loaded: {{ fileName }}</p>
         </div>
-        <label for="filePassword" class="block text-sm font-medium text-text-secondary">File password</label>
+        <label for="filePassword" class="block text-sm font-medium text-text-secondary">
+          {{ fileContent && 'keystores' in fileContent ? 'Original Web3 Wallet password' : 'File password' }}
+        </label>
         <input
           id="filePassword"
           name="filePassword"
@@ -159,7 +161,7 @@ import { X, Unlock, Clipboard, FileKey, Usb, QrCode } from '@lucide/vue'
 import { newWalletFromExtendedSeed } from '@theqrl/wallet.js'
 import { walletFromSecret } from '@/helpers/signer'
 import { addressMatches, shortenAddress } from '@/helpers/address'
-import { parseWalletFile, decryptWalletFile, type EncryptedWalletFile } from '@/helpers/walletFile'
+import { parseWalletFile, decryptWalletFile, MAX_BACKUP_BYTES, type ParsedWalletFile } from '@/helpers/walletFile'
 import type { Signer } from '@/helpers/signers'
 
 type Mode = 'paste' | 'file' | 'ledger' | 'airgap'
@@ -184,7 +186,7 @@ const addressMismatch = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const fileLoaded = ref(false)
 const fileName = ref('')
-const fileContent = ref<EncryptedWalletFile | null>(null)
+const fileContent = ref<ParsedWalletFile | null>(null)
 const filePassword = ref('')
 const isDecrypting = ref(false)
 
@@ -228,12 +230,14 @@ const handleFileSelect = (e: Event) => {
 }
 
 const readFile = async (file: File) => {
+  if (isDecrypting.value) return
+  filePassword.value = ''
   error.value = ''
   try {
     fileContent.value = null
     fileLoaded.value = false
-    if (file.size > 100000) throw Error('Wallet file too large')
-    fileContent.value = parseWalletFile(await file.text())
+    if (file.size > MAX_BACKUP_BYTES) throw Error('Wallet file too large')
+    fileContent.value = parseWalletFile(await file.text(), props.expectedAddress)
     fileName.value = file.name
     fileLoaded.value = true
   } catch (err) {
@@ -242,13 +246,14 @@ const readFile = async (file: File) => {
 }
 
 const confirmFile = async () => {
-  if (!fileContent.value || !filePassword.value) return
+  if (isDecrypting.value || !fileContent.value || !filePassword.value) return
   error.value = ''
   addressMismatch.value = false
   isDecrypting.value = true
   try {
-    await new Promise(resolve => setTimeout(resolve, 0))
-    const hexSeed = await decryptWalletFile(fileContent.value, filePassword.value)
+    const selected = fileContent.value
+    const hexSeed = await decryptWalletFile(selected, filePassword.value)
+    if (fileContent.value !== selected) return
     const derived = newWalletFromExtendedSeed(hexSeed).getAddressStr()
     if (!acceptDerived(derived)) {
       addressMismatch.value = true

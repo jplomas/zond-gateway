@@ -2,7 +2,7 @@
   "displayName": "Zond Gateway",
   "name": "zond-gateway",
   "description": "Address book and signing gateway for QRL v2.0 networks",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "main": "./node_modules/.dev/main/index.js",
   "resources": "src/resources",
   "author": {

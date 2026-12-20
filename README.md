@@ -39,6 +39,8 @@ A token transfer is a contract call with zero native value. Check the contract, 
 
 Import and transaction unlock accept standard and light go-qrl files, earlier bare and wrapped Latch wallet files and supported legacy v3 files. Verify the full address before use. **Show QR** keeps the Latch transfer format. Address-book backups contain no signing keys.
 
+For a QRL Web3 Wallet `qrl-wallet-backup-YYYY-MM-DD.json` backup (format 0.1.1), use **Add Wallet**, choose one software account and enter the original extension password. Repeat for other accounts. On the Send screen, open the signing method beside the balance and choose **Wallet file**. Gateway finds the matching account in the same backup. Gateway verifies the address against the decrypted seed and discards the secret after use. Keep the backup for signing. Extension settings and hardware accounts are skipped.
+
 ## Transaction signing and Latch compatibility
 
 Transactions are signed over the 64-byte Keccak-512 digest that go-qrl requires, using `@theqrl/web3-qrl-accounts` 6.0.0. Version 1.x of that library signs and verifies the earlier 32-byte Keccak-256 digest: its transactions are not valid under the current rules, and it rejects replies from a Latch signer built with 6.0.0. Keep Zond Gateway and Latch on the same major version of the library. Transaction hashes returned by the node are 64 bytes.
