@@ -38,6 +38,12 @@ export default {
     onlyLoadAppFromAsar: true,
     // The page is loaded from file://, which needs these privileges.
     grantFileProtocolExtraPrivileges: true,
+    // Flipping the fuses edits the binary, which invalidates the ad-hoc
+    // signature Electron ships with; Apple Silicon refuses to run a binary
+    // whose signature is invalid. Re-apply an ad-hoc signature so a build
+    // without a Developer ID certificate still runs. With a certificate, the
+    // signing step that follows replaces it.
+    resetAdHocDarwinSignature: process.platform === 'darwin',
   },
 
   mac: {

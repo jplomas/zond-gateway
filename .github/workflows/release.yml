@@ -99,6 +99,22 @@ jobs:
           done
           pnpm exec electron-builder --publish never
 
+      # Signed or not, the application must carry a signature that verifies:
+      # macOS on Apple Silicon kills a binary whose signature is invalid.
+      - name: Verify code signature (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          found=0
+          for app in "dist/v$version"/mac*/*.app; do
+            [ -d "$app" ] || continue
+            found=1
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Authority|Signature|TeamIdentifier)='
+          done
+          test "$found" = 1
+
       - name: Collect installers
         shell: bash
         run: |
