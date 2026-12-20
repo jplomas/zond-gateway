@@ -246,6 +246,7 @@ const readFile = async (file: File) => {
 
     if (trimmedContent.startsWith('{')) {
       encryptedFile.value = parseWalletFile(content)
+      backupIndex.value = 0
       hasFile.value = true
       return
     }
