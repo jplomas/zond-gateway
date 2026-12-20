@@ -1,9 +1,10 @@
-// go-qrl encryptedKeyJSONV1. Keep identical to Latch's portable file codec.
+// go-qrl encryptedKeyJSONV1 and QRL Web3 Wallet backup imports.
 // KDF scheduling belongs to the host. Never forward unvalidated file options.
 import {
   isValidChecksumAddress,
   newWalletFromExtendedSeed,
 } from "@theqrl/wallet.js";
+import { scryptAsync } from "@noble/hashes/scrypt.js";
 import { bytes, hex, open, openLegacy, strongPassword } from "./encryption.js";
 
 function exact(value, fields) {
@@ -42,7 +43,7 @@ function addressOf(seed, expected) {
   return address;
 }
 
-export function validateKeystore(file) {
+export function validateKeystore(file, backup = false) {
   const c = file?.crypto,
     k = c?.kdfparams;
   if (
@@ -53,15 +54,22 @@ export function validateKeystore(file) {
     !validAddress(file.address) ||
     !exact(c, ["cipher", "cipherparams", "ciphertext", "kdf", "kdfparams"]) ||
     c.cipher !== "aes-256-gcm" ||
-    c.kdf !== "argon2id" ||
-    !exact(c.cipherparams, ["iv"]) ||
-    !exact(k, ["salt", "m", "p", "t", "dklen"]) ||
-    ![262144, 4096].includes(k.m) ||
-    k.t !== 8 ||
-    k.p !== 1 ||
-    k.dklen !== 32
+    !exact(c.cipherparams, ["iv"])
   )
-    throw Error("Unsupported go-qrl v1 keystore or Argon2id cost");
+    throw Error("Unsupported wallet keystore");
+  const argon =
+    c.kdf === "argon2id" &&
+    exact(k, ["salt", "m", "p", "t", "dklen"]) &&
+    [262144, 4096].includes(k.m) &&
+    k.t === 8;
+  const scrypt =
+    backup &&
+    c.kdf === "scrypt" &&
+    exact(k, ["salt", "n", "r", "p", "dklen"]) &&
+    k.n === 8192 &&
+    k.r === 8;
+  if ((!argon && !scrypt) || k.p !== 1 || k.dklen !== 32)
+    throw Error("Unsupported wallet KDF or cost");
   bytes(k.salt, 32);
   bytes(c.cipherparams.iv, 12);
   bytes(c.ciphertext, 67);
@@ -160,8 +168,39 @@ export async function importWallet(file, password, derive) {
     addressOf(seed);
     return seed;
   }
-  const { address, crypto: c } = validateKeystore(file);
-  const key = await passwordKey(password, c.kdfparams, derive, "decrypt");
+  return openKeystore(validateKeystore(file), password, derive);
+}
+
+// Only extension backups use the original NFC-normalized login password.
+export async function importBackupAccount(file, password, derive) {
+  validateKeystore(file, true);
+  return openKeystore(file, password.normalize("NFC"), derive);
+}
+
+async function openKeystore({ address, crypto: c }, password, derive) {
+  let key;
+  if (c.kdf === "scrypt") {
+    if (!password || password.length > 1024)
+      throw Error("Enter a backup password");
+    const input = new TextEncoder().encode(password);
+    let raw;
+    try {
+      raw = await scryptAsync(input, bytes(c.kdfparams.salt, 32), {
+        N: 8192,
+        r: 8,
+        p: 1,
+        dkLen: 32,
+      });
+      key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, [
+        "decrypt",
+      ]);
+    } finally {
+      input.fill(0);
+      raw?.fill(0);
+    }
+  } else {
+    key = await passwordKey(password, c.kdfparams, derive, "decrypt");
+  }
   let plain;
   try {
     plain = new Uint8Array(
