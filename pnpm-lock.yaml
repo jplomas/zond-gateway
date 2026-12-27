@@ -24,8 +24,8 @@ importers:
         specifier: 6.3.1
         version: 6.3.1
       '@theqrl/web3-qrl-accounts':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.1.0
+        version: 6.1.0
       aes-js:
         specifier: 3.1.2
         version: 3.1.2
@@ -1074,36 +1074,44 @@ packages:
     resolution: {integrity: sha512-rujMGT6vdMTQbtVyMiOL1Q3e7VxLrNZqP/disR4m20+nen4e+bjR4wvt/av8M5e0qDNVjO7sjGctlzC81/qVgw==}
     engines: {node: '>=20.19.0'}
 
+  '@theqrl/mldsa87@2.2.1':
+    resolution: {integrity: sha512-ymEl8d91+rqLz9D8G3z+Bb8SiQbtsTiGm/tmY2S4XFgViillSrgAIFKoEVI+HuxJ2plD5JMu7cM29Eh5VcDrVQ==}
+    engines: {node: '>=20.19.0'}
+
   '@theqrl/qrl-cryptography@0.3.3':
     resolution: {integrity: sha512-jdfGQrvrlkjz/YFf15aDEwb/2X436XaTlA+JYFcuKHDjpouHHKv8sbkPtPUpjB/b0y+VX2XoMZBwHhZt0UFwkQ==}
-    engines: {node: '>=20.19'}
-
-  '@theqrl/wallet.js@6.3.0':
-    resolution: {integrity: sha512-zTZsLIQKm4CaRAs4sfnalunVrFotxRIY6adwDCN01Ts55TrYn0qp8Jbs6Tv3/9cQDGJzEYszN1oIw49WcUActg==}
     engines: {node: '>=20.19'}
 
   '@theqrl/wallet.js@6.3.1':
     resolution: {integrity: sha512-h11etlwGTzMN2Y2EmTygYlwEijnzplRcv9SZbriKDRd9VxGyGVeLVmFjaCP0XjQILbqypeABVnCOU2d4w2iJ9A==}
     engines: {node: '>=20.19'}
 
-  '@theqrl/web3-errors@4.0.1':
-    resolution: {integrity: sha512-XyGRI1FiGXsEzKuwJkT0wSGXVuZLX3Ij10HMEQNwMFa2KcAHhJvacO/MZ28sdYJWu1TsbHBONT50filRyIVIVA==}
+  '@theqrl/wallet.js@6.4.0':
+    resolution: {integrity: sha512-wzOE4Cnw6/J9Bw5PJVLVDMggpGwJzFu6ErRlyPgpAktqr8duDVkbpl/SqLmjfRFO38oxb9uXlXL8xsKqM1BYTg==}
+    engines: {node: '>=20.19'}
+
+  '@theqrl/web3-errors@4.1.0':
+    resolution: {integrity: sha512-06JwSlggR7XPFZF4ifuDUi/sa/sFJtPOk4pcC8+BQSKRj3+H8jIz0wmH8V7F4DYeCL5+CUcDosH5oZ45kBLbFg==}
     engines: {node: '>=22.12.0'}
 
-  '@theqrl/web3-qrl-accounts@6.0.0':
-    resolution: {integrity: sha512-4fwdEHxCq9/m/OqRkpoyeAFxlCvTuMBfqNCiLmQ1M0ninxO+qY2hxlPH5gm5bFEq4cyzAX1shGEQrIID2VX52A==}
+  '@theqrl/web3-qrl-accounts@6.1.0':
+    resolution: {integrity: sha512-QN8EVIQtS6BKl4yXJJ4mxx6FFx+NP6QSkOcNbB6sIZYS6bl9GVycyVhHPNAB+fsRSUMW1uBYwoxAM9htgJdvEA==}
     engines: {node: '>=22.12.0'}
 
-  '@theqrl/web3-types@6.0.0':
-    resolution: {integrity: sha512-lTymz0aa9e8LEODDAOB5r3GDQfaLb1Ool07JIkt18FLZCL7rHvVJ5Zknp2WmchGUlx2/+5TGNg3If8Wc47bjSQ==}
+  '@theqrl/web3-types@6.1.0':
+    resolution: {integrity: sha512-UrT/afR8+lTo2aCsN+J7ZvwqDCE9qZyLCgBUWF6lVVGfN96MmjCK+f6RwJrmO+P6BzM6dcA3PVWXIhFeMQyUvg==}
     engines: {node: '>=22.12.0'}
 
   '@theqrl/web3-utils@5.0.0':
     resolution: {integrity: sha512-PrcH5rddybD8JNgtxks0jlbmUHvbHdJNoZWNN4xfuxNM0K92s7sTex0mkvyn/28WoX1/AeSRZNBi1lwDsgB/fw==}
     engines: {node: '>=22.12.0'}
 
-  '@theqrl/web3-validator@4.0.1':
-    resolution: {integrity: sha512-0dimG6OojfqB4VJvIziwPRtYm0+Gtt7dniBJzKogpdDKleLFpjh8VZkMqZepWun4PguW+ncUlwzlWiLbEWlrYg==}
+  '@theqrl/web3-utils@5.1.0':
+    resolution: {integrity: sha512-qKx1Ehvls9E2+t64G1j+HeCKDCgGtU0OixBHOSIJHMT6XJa2DtJ9uv5Qi/FLI7IkcW1fWdnLjb2ZVbpcVZw42w==}
+    engines: {node: '>=22.12.0'}
+
+  '@theqrl/web3-validator@4.1.0':
+    resolution: {integrity: sha512-H1oiHjRfQt7fD72vHEessvywng5DjCeuttJ6QAAH/+x9/ye/lI79bipPH3SVIZEa5f6BLGNX17hw8BIcu1NmlQ==}
     engines: {node: '>=22.12.0'}
 
   '@tybys/wasm-util@0.10.5':
@@ -4177,12 +4185,11 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.4.0
 
-  '@theqrl/qrl-cryptography@0.3.3':
+  '@theqrl/mldsa87@2.2.1':
     dependencies:
-      '@noble/hashes': 2.4.0
-      '@theqrl/mldsa87': 2.2.0
+      '@noble/hashes': 2.5.0
 
-  '@theqrl/wallet.js@6.3.0':
+  '@theqrl/qrl-cryptography@0.3.3':
     dependencies:
       '@noble/hashes': 2.4.0
       '@theqrl/mldsa87': 2.2.0
@@ -4192,36 +4199,48 @@ snapshots:
       '@noble/hashes': 2.4.0
       '@theqrl/mldsa87': 2.2.0
 
-  '@theqrl/web3-errors@4.0.1':
+  '@theqrl/wallet.js@6.4.0':
     dependencies:
-      '@theqrl/web3-types': 6.0.0
+      '@noble/hashes': 2.5.0
+      '@theqrl/mldsa87': 2.2.1
 
-  '@theqrl/web3-qrl-accounts@6.0.0':
+  '@theqrl/web3-errors@4.1.0':
+    dependencies:
+      '@theqrl/web3-types': 6.1.0
+
+  '@theqrl/web3-qrl-accounts@6.1.0':
     dependencies:
       '@ethereumjs/rlp': 10.1.3
       '@theqrl/mldsa87': 2.2.0
       '@theqrl/qrl-cryptography': 0.3.3
-      '@theqrl/wallet.js': 6.3.0
-      '@theqrl/web3-errors': 4.0.1
-      '@theqrl/web3-types': 6.0.0
-      '@theqrl/web3-utils': 5.0.0
-      '@theqrl/web3-validator': 4.0.1
+      '@theqrl/wallet.js': 6.4.0
+      '@theqrl/web3-errors': 4.1.0
+      '@theqrl/web3-types': 6.1.0
+      '@theqrl/web3-utils': 5.1.0
+      '@theqrl/web3-validator': 4.1.0
       crc-32: 1.2.2
 
-  '@theqrl/web3-types@6.0.0': {}
+  '@theqrl/web3-types@6.1.0': {}
 
   '@theqrl/web3-utils@5.0.0':
     dependencies:
       '@theqrl/qrl-cryptography': 0.3.3
-      '@theqrl/web3-errors': 4.0.1
-      '@theqrl/web3-types': 6.0.0
-      '@theqrl/web3-validator': 4.0.1
+      '@theqrl/web3-errors': 4.1.0
+      '@theqrl/web3-types': 6.1.0
+      '@theqrl/web3-validator': 4.1.0
 
-  '@theqrl/web3-validator@4.0.1':
+  '@theqrl/web3-utils@5.1.0':
     dependencies:
       '@theqrl/qrl-cryptography': 0.3.3
-      '@theqrl/web3-errors': 4.0.1
-      '@theqrl/web3-types': 6.0.0
+      '@theqrl/web3-errors': 4.1.0
+      '@theqrl/web3-types': 6.1.0
+      '@theqrl/web3-validator': 4.1.0
+
+  '@theqrl/web3-validator@4.1.0':
+    dependencies:
+      '@theqrl/qrl-cryptography': 0.3.3
+      '@theqrl/web3-errors': 4.1.0
+      '@theqrl/web3-types': 6.1.0
       zod: 4.6.7
 
   '@tybys/wasm-util@0.10.5':

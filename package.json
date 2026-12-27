@@ -50,7 +50,7 @@
     "@noble/hashes": "^2.5.0",
     "@theqrl/abi": "4.0.1",
     "@theqrl/wallet.js": "6.3.1",
-    "@theqrl/web3-qrl-accounts": "6.0.0",
+    "@theqrl/web3-qrl-accounts": "6.1.0",
     "aes-js": "3.1.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
