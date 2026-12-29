@@ -21,8 +21,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       '@theqrl/wallet.js':
-        specifier: 6.3.1
-        version: 6.3.1
+        specifier: 6.4.0
+        version: 6.4.0
       '@theqrl/web3-qrl-accounts':
         specifier: 6.1.0
         version: 6.1.0
@@ -1117,10 +1117,6 @@ packages:
 
   '@theqrl/qrl-cryptography@0.3.3':
     resolution: {integrity: sha512-jdfGQrvrlkjz/YFf15aDEwb/2X436XaTlA+JYFcuKHDjpouHHKv8sbkPtPUpjB/b0y+VX2XoMZBwHhZt0UFwkQ==}
-    engines: {node: '>=20.19'}
-
-  '@theqrl/wallet.js@6.3.1':
-    resolution: {integrity: sha512-h11etlwGTzMN2Y2EmTygYlwEijnzplRcv9SZbriKDRd9VxGyGVeLVmFjaCP0XjQILbqypeABVnCOU2d4w2iJ9A==}
     engines: {node: '>=20.19'}
 
   '@theqrl/wallet.js@6.4.0':
@@ -4451,11 +4447,6 @@ snapshots:
       '@noble/hashes': 2.5.0
 
   '@theqrl/qrl-cryptography@0.3.3':
-    dependencies:
-      '@noble/hashes': 2.4.0
-      '@theqrl/mldsa87': 2.2.0
-
-  '@theqrl/wallet.js@6.3.1':
     dependencies:
       '@noble/hashes': 2.4.0
       '@theqrl/mldsa87': 2.2.0
